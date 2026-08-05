@@ -98,3 +98,44 @@ async def test_concurrent_consume(client: AsyncClient):
     failures = [r for r in results if r.status_code != 200]
     assert len(successes) == 1
     assert len(failures) == 7
+
+
+@pytest.mark.asyncio
+async def test_ticket_uses_newly_selected_character_not_stale_jwt_cid(client: AsyncClient):
+    """Select B after A: ticket must bind to B even if access token still has cid=A."""
+    await client.post(
+        "/api/v1/auth/register",
+        json={"username": "switcher", "email": "switcher@example.com", "password": "uma senha longa"},
+    )
+    login = await client.post("/api/v1/auth/login", json={"login": "switcher", "password": "uma senha longa"})
+    headers = {"Authorization": f"Bearer {login.json()['accessToken']}"}
+
+    a = await client.post("/api/v1/characters", headers=headers, json={"name": "OldHero", "slotNumber": 1})
+    b = await client.post("/api/v1/characters", headers=headers, json={"name": "NewHero", "slotNumber": 2})
+    cid_a = a.json()["id"]
+    cid_b = b.json()["id"]
+
+    await client.post(f"/api/v1/characters/{cid_a}/select", headers=headers)
+    # Simula JWT com cid=A (refresh embute selected atual)
+    refreshed = await client.post(
+        "/api/v1/auth/refresh",
+        json={"refreshToken": login.json()["refreshToken"]},
+    )
+    assert refreshed.status_code == 200
+    headers = {"Authorization": f"Bearer {refreshed.json()['accessToken']}"}
+
+    # Troca para B sem novo access token (cid no JWT permanece A)
+    sel = await client.post(f"/api/v1/characters/{cid_b}/select", headers=headers)
+    assert sel.status_code == 200
+
+    issued = await client.post("/api/v1/game/tickets", headers=headers)
+    assert issued.status_code == 201
+    ticket = issued.json()["ticket"]
+
+    consume = await client.post(
+        "/internal/v1/game/tickets/consume",
+        headers={"X-Service-Key": "test-service-key"},
+        json={"ticket": ticket, "serverId": "skyrp-local-1"},
+    )
+    assert consume.status_code == 200
+    assert consume.json()["characterId"] == cid_b

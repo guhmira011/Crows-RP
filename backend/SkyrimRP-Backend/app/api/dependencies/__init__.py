@@ -109,8 +109,10 @@ async def get_current_auth(
     if session.account_id != account_id:
         raise AppError(TOKEN_REVOKED, "Sessão inválida.", status_code=401)
 
+    # Sessão é a fonte de verdade após /characters/{id}/select.
+    # O claim JWT "cid" pode estar stale até o próximo refresh.
     cid = payload.get("cid")
-    character_id = UUID(cid) if cid else session.selected_character_id
+    character_id = session.selected_character_id or (UUID(cid) if cid else None)
     return AuthContext(
         account=account,
         session=session,

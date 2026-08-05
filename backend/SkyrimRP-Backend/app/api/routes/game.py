@@ -42,7 +42,8 @@ async def create_ticket(
         f"ticket:acct:{auth.account_id}",
         settings.rate_limit_ticket_per_minute,
     )
-    character_id = auth.character_id or auth.session.selected_character_id
+    # Preferir selected_character_id da sessão (atualizado no select).
+    character_id = auth.session.selected_character_id or auth.character_id
     if character_id is None:
         raise AppError(CHARACTER_NOT_FOUND, "Selecione um personagem antes de jogar.", status_code=400)
 
