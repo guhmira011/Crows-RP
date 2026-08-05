@@ -3,6 +3,10 @@
 .env.*
 !.env*.example
 !.env.docker.example
+deploy/secrets-dev/*
+!deploy/secrets-dev/.gitkeep
+!deploy/secrets-dev/README.md
+/opt/
 
 # Runtime, builds, distribution (never publish)
 runtime/

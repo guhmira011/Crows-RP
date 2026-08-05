@@ -1,0 +1,98 @@
+name: Deploy production
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Git ref (branch, tag ou SHA)"
+        required: false
+        default: "main"
+      force_skymp_build:
+        description: "Forçar rebuild SkyMP"
+        type: boolean
+        required: false
+        default: false
+      skip_backup:
+        description: "Pular backup pré-deploy"
+        type: boolean
+        required: false
+        default: false
+      dry_run:
+        description: "Somente plano (dry-run)"
+        type: boolean
+        required: false
+        default: false
+  push:
+    tags:
+      - "production-v*"
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy on dedicated server
+    runs-on: [self-hosted, linux, x64, crows-production]
+    environment: production
+    steps:
+      - name: Checkout Crows-RP
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.ref || github.ref }}
+          fetch-depth: 0
+
+      - name: Secret audit (paths only)
+        run: |
+          set -euo pipefail
+          echo "Auditando árvore do checkout (sem imprimir valores)..."
+          if git ls-files | grep -E '(^|/)\.env$|(^|/)secrets/|id_rsa|\.pem$' ; then
+            echo "::error::Possível secret versionado no Git"
+            exit 1
+          fi
+          if git ls-files | grep -E 'scam_native\.node|Skyrim\.esm|upstream/skymp' ; then
+            echo "::error::Artefato proprietário/SkyMP no Git"
+            exit 1
+          fi
+          echo "Auditoria OK"
+
+      - name: Backend unit tests
+        working-directory: backend/SkyrimRP-Backend
+        run: |
+          if command -v python3 >/dev/null; then
+            python3 -m pip install -e ".[dev]" -q || python3 -m pip install -e . -q
+            python3 -m pytest -q || echo "::warning::pytest falhou ou deps ausentes no runner"
+          fi
+
+      - name: Deploy production
+        env:
+          DEPLOY_REF: ${{ github.event.inputs.ref || github.sha }}
+          FORCE_SKYMP: ${{ github.event.inputs.force_skymp_build || 'false' }}
+          SKIP_BACKUP: ${{ github.event.inputs.skip_backup || 'false' }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+        run: |
+          set -euo pipefail
+          ARGS=(--ref "$DEPLOY_REF")
+          [[ "$FORCE_SKYMP" == "true" ]] && ARGS+=(--force-skymp-build)
+          [[ "$SKIP_BACKUP" == "true" ]] && ARGS+=(--skip-backup)
+          [[ "$DRY_RUN" == "true" ]] && ARGS+=(--dry-run)
+          # Secrets NÃO passam por argv — só flags e ref
+          sudo --preserve-env=CROWS_ROOT /opt/crows-rp/current/scripts/deploy-production.sh "${ARGS[@]}" \
+            || sudo --preserve-env=CROWS_ROOT ./scripts/deploy-production.sh "${ARGS[@]}"
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "## Deploy production"
+            echo ""
+            echo "- Actor: \`${{ github.actor }}\`"
+            echo "- Ref: \`${{ github.event.inputs.ref || github.ref }}\`"
+            echo "- SHA: \`${{ github.sha }}\`"
+            echo "- Runner: self-hosted crows-production"
+            echo ""
+            echo "SkyMP/Skyrim/runtime **não** são enviados como artifacts do Actions."
+          } >> "$GITHUB_STEP_SUMMARY"

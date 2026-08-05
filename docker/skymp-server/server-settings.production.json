@@ -1,0 +1,19 @@
+{
+  "dataDir": "data",
+  "loadOrder": [
+    "/srv/skyrim/Data/Skyrim.esm",
+    "/srv/skyrim/Data/Update.esm",
+    "/srv/skyrim/Data/Dawnguard.esm",
+    "/srv/skyrim/Data/HearthFires.esm",
+    "/srv/skyrim/Data/Dragonborn.esm"
+  ],
+  "master": "http://backend:8080",
+  "masterKey": "crows-rp-1",
+  "maxPlayers": 100,
+  "name": "Crows RP",
+  "npcEnabled": false,
+  "npcSettings": {},
+  "offlineMode": false,
+  "port": 4000,
+  "gamemodePath": "./gamemode.js"
+}

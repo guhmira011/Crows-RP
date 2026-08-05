@@ -1,0 +1,4 @@
+scripts/*.sh text eol=lf
+scripts/lib/*.sh text eol=lf
+docker/skymp-server/*.sh text eol=lf
+deploy/**/*.sh text eol=lf

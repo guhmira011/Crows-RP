@@ -1,12 +1,12 @@
-# Stack Skyrim RP — tudo em Docker exceto o launcher (Windows nativo).
+# Stack local/dev (Windows). Produção Linux usa:
+#   compose.yml + compose.production.yml  (ver docs/PRODUCTION_DEPLOY.md)
 #
-# Uso:
+# Uso local:
 #   1. .\scripts\Prepare-SkyMpDockerServer.ps1
-#   2. .\scripts\Build-SkyMpServerLinuxDocker.ps1   # 1ª vez; gera scam_native.node Linux
+#   2. .\scripts\Build-SkyMpServerLinuxDocker.ps1
 #   3. .\scripts\Start-DockerStack.ps1
 #
-# Launcher: rode no Windows apontando API para http://127.0.0.1:8080
-#           e jogo para 127.0.0.1:4000
+# Launcher: API http://127.0.0.1:8080 — jogo 127.0.0.1:4000
 
 name: skyrp
 
