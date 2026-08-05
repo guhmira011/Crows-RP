@@ -1,0 +1,23 @@
+# Dockerfile para gerar scam_native.node Linux a partir do upstream.
+# Base oficial com vcpkg cache do projeto SkyMP.
+FROM skymp/skymp-vcpkg-deps:733f2d5 AS builder
+
+USER root
+WORKDIR /src
+COPY --chown=skymp:skymp . /src
+RUN chown -R skymp:skymp /src
+
+USER skymp
+ENV VCPKG_DISABLE_METRICS=1
+
+# Configura + compila só o que o server precisa (pode demorar bastante na 1ª vez)
+RUN chmod +x build.sh \
+ && sed -i 's/\r$//' build.sh \
+ && ./build.sh --configure \
+ && cmake --build build --config Release --target skymp5-server -j$(nproc)
+
+FROM busybox:1.36 AS export
+COPY --from=builder /src/build/dist/server/scam_native.node /out/scam_native.node
+COPY --from=builder /src/build/dist/server/dist_back /out/dist_back
+COPY --from=builder /src/build/dist/server/package.json /out/package.json
+CMD ["true"]

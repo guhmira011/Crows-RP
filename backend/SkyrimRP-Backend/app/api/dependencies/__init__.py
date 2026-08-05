@@ -1,0 +1,129 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+from uuid import UUID
+
+from fastapi import Depends, Header, Request
+from jwt import ExpiredSignatureError, InvalidTokenError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.config import Settings, get_settings
+from app.core.errors import SERVER_NOT_AUTHORIZED, TOKEN_EXPIRED, TOKEN_REVOKED, AppError
+from app.core.security_utils import constant_time_compare, decode_access_token
+from app.database.redis import get_redis
+from app.database.session import get_db
+from app.models import Account, RefreshSession, RefreshSessionStatus
+from app.security.password import PasswordService
+from app.services.audit import AuditService
+from app.services.character import CharacterService
+from app.services.game_ticket import GameTicketService
+from app.services.identity import IdentityService
+from app.services.rate_limit import RateLimitService
+
+
+@dataclass
+class AuthContext:
+    account: Account
+    session: RefreshSession
+    account_id: UUID
+    session_id: UUID
+    character_id: UUID | None
+
+
+async def get_settings_dep() -> Settings:
+    return get_settings()
+
+
+async def get_password_service() -> PasswordService:
+    return PasswordService()
+
+
+async def get_audit_service(db: AsyncSession = Depends(get_db)) -> AuditService:
+    return AuditService(db)
+
+
+async def get_identity_service(
+    db: AsyncSession = Depends(get_db),
+    settings: Settings = Depends(get_settings_dep),
+    password: PasswordService = Depends(get_password_service),
+    audit: AuditService = Depends(get_audit_service),
+) -> IdentityService:
+    return IdentityService(db, settings, password, audit)
+
+
+async def get_character_service(
+    db: AsyncSession = Depends(get_db),
+    settings: Settings = Depends(get_settings_dep),
+    audit: AuditService = Depends(get_audit_service),
+) -> CharacterService:
+    return CharacterService(db, settings, audit)
+
+
+async def get_game_ticket_service(
+    db: AsyncSession = Depends(get_db),
+    settings: Settings = Depends(get_settings_dep),
+    audit: AuditService = Depends(get_audit_service),
+    redis=Depends(get_redis),
+) -> GameTicketService:
+    return GameTicketService(db, redis, settings, audit)
+
+
+async def get_rate_limit(
+    settings: Settings = Depends(get_settings_dep),
+    redis=Depends(get_redis),
+) -> RateLimitService:
+    return RateLimitService(redis, settings)
+
+
+def client_ip(request: Request) -> str | None:
+    forwarded = request.headers.get("x-forwarded-for")
+    if forwarded:
+        return forwarded.split(",")[0].strip()
+    if request.client:
+        return request.client.host
+    return None
+
+
+async def get_current_auth(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    settings: Settings = Depends(get_settings_dep),
+    authorization: str | None = Header(default=None),
+) -> AuthContext:
+    if not authorization or not authorization.lower().startswith("bearer "):
+        raise AppError(TOKEN_REVOKED, "Token ausente ou inválido.", status_code=401)
+    token = authorization.split(" ", 1)[1].strip()
+    try:
+        payload = decode_access_token(settings, token)
+    except ExpiredSignatureError as exc:
+        raise AppError(TOKEN_EXPIRED, "Access token expirado.", status_code=401) from exc
+    except InvalidTokenError as exc:
+        raise AppError(TOKEN_REVOKED, "Access token inválido.", status_code=401) from exc
+
+    account_id = UUID(payload["sub"])
+    session_id = UUID(payload["sid"])
+    account = await db.get(Account, account_id)
+    session = await db.get(RefreshSession, session_id)
+    if account is None or session is None or session.status != RefreshSessionStatus.active:
+        raise AppError(TOKEN_REVOKED, "Sessão inválida.", status_code=401)
+    if session.account_id != account_id:
+        raise AppError(TOKEN_REVOKED, "Sessão inválida.", status_code=401)
+
+    cid = payload.get("cid")
+    character_id = UUID(cid) if cid else session.selected_character_id
+    return AuthContext(
+        account=account,
+        session=session,
+        account_id=account_id,
+        session_id=session_id,
+        character_id=character_id,
+    )
+
+
+async def require_service_key(
+    settings: Settings = Depends(get_settings_dep),
+    x_service_key: str | None = Header(default=None, alias="X-Service-Key"),
+) -> None:
+    expected = settings.game_server_service_key
+    if not x_service_key or not constant_time_compare(x_service_key, expected):
+        raise AppError(SERVER_NOT_AUTHORIZED, "Serviço não autorizado.", status_code=401)

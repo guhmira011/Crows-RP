@@ -1,0 +1,51 @@
+name: release-launcher
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Resolve version from tag
+        id: ver
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $v = $tag.TrimStart("v")
+          echo "version=$v" >> $env:GITHUB_OUTPUT
+
+      - name: Test
+        run: dotnet test SkyrimRPLauncher.Tests/SkyrimRPLauncher.Tests.csproj -c Release --verbosity minimal
+
+      - name: Publish
+        shell: pwsh
+        run: ./scripts/Publish-Launcher.ps1 -Version "${{ steps.ver.outputs.version }}"
+
+      - name: Install vpk
+        run: dotnet tool install -g vpk --version 1.2.0
+
+      - name: Pack stable
+        shell: pwsh
+        run: ./scripts/Pack-Launcher.ps1 -Version "${{ steps.ver.outputs.version }}" -Channel stable
+
+      - name: Upload release assets
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            artifacts/launcher/releases/stable/*
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

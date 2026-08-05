@@ -1,0 +1,39 @@
+# Secrets / local env
+.env
+.env.*
+!.env*.example
+!.env.docker.example
+
+# Runtime, builds, distribution (never publish)
+runtime/
+artifacts/
+dist/
+upstream/
+
+# Python / Node local installs
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+node_modules/
+
+# .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+*.pdb
+
+# Native / game local
+*.exe
+*.dll
+*.log
+Saves/
+*.ess
+*.skse
+.DS_Store
+
+# Keep docs and scripts tracked; ignore local report dumps
+docs/_local/

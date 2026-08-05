@@ -1,0 +1,108 @@
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends, Request
+
+from app.api.dependencies import (
+    AuthContext,
+    client_ip,
+    get_current_auth,
+    get_game_ticket_service,
+    get_rate_limit,
+    get_settings_dep,
+    require_service_key,
+)
+from app.core.config import Settings
+from app.core.errors import CHARACTER_NOT_FOUND, VALIDATION_ERROR, AppError
+from app.core.security_utils import hash_ip
+from app.schemas import (
+    GameTicketResponse,
+    ProfileAllocateRequest,
+    ProfileAllocateResponse,
+    ProfileLookupResponse,
+    TicketConsumeRequest,
+    TicketConsumeResponse,
+)
+from app.services.game_ticket import GameTicketService
+from app.services.rate_limit import RateLimitService
+
+router = APIRouter(tags=["game"])
+
+
+@router.post("/api/v1/game/tickets", response_model=GameTicketResponse, status_code=201)
+async def create_ticket(
+    request: Request,
+    auth: AuthContext = Depends(get_current_auth),
+    service: GameTicketService = Depends(get_game_ticket_service),
+    rate: RateLimitService = Depends(get_rate_limit),
+    settings: Settings = Depends(get_settings_dep),
+):
+    await rate.check(
+        f"ticket:acct:{auth.account_id}",
+        settings.rate_limit_ticket_per_minute,
+    )
+    character_id = auth.character_id or auth.session.selected_character_id
+    if character_id is None:
+        raise AppError(CHARACTER_NOT_FOUND, "Selecione um personagem antes de jogar.", status_code=400)
+
+    ticket, record = await service.issue(
+        account_id=auth.account_id,
+        character_id=character_id,
+        ip_hash=hash_ip(client_ip(request)),
+    )
+    return GameTicketResponse(
+        ticket=ticket,
+        expiresAt=record.expires_at,
+        server={
+            "address": settings.game_server_address,
+            "port": settings.game_server_port,
+        },
+    )
+
+
+@router.post(
+    "/internal/v1/game/tickets/consume",
+    response_model=TicketConsumeResponse,
+    dependencies=[Depends(require_service_key)],
+)
+async def consume_ticket(
+    body: TicketConsumeRequest,
+    service: GameTicketService = Depends(get_game_ticket_service),
+):
+    account, character, _profile = await service.consume(body.ticket, body.serverId)
+    return TicketConsumeResponse(
+        valid=True,
+        accountId=account.id,
+        characterId=character.id,
+        username=account.username,
+    )
+
+
+@router.post(
+    "/internal/v1/profiles/allocate",
+    response_model=ProfileAllocateResponse,
+    dependencies=[Depends(require_service_key)],
+)
+async def allocate_profile(
+    body: ProfileAllocateRequest,
+    service: GameTicketService = Depends(get_game_ticket_service),
+    settings: Settings = Depends(get_settings_dep),
+):
+    profile_id = await service.allocate_profile_committed(body.characterId, settings.game_server_id)
+    return ProfileAllocateResponse(profileId=profile_id)
+
+
+@router.get(
+    "/internal/v1/profiles/{profile_id}",
+    response_model=ProfileLookupResponse,
+    dependencies=[Depends(require_service_key)],
+)
+async def lookup_profile(
+    profile_id: int,
+    service: GameTicketService = Depends(get_game_ticket_service),
+):
+    account, character = await service.lookup_profile(profile_id)
+    return ProfileLookupResponse(
+        accountId=account.id,
+        characterId=character.id,
+        status=character.status.value,
+    )
