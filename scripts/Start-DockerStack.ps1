@@ -47,7 +47,15 @@ if ($rootEnv -match 'GAME_SERVER_SERVICE_KEY=(.+)') {
   }
 }
 
-$args = @("compose", "--env-file", ".env", "--profile", "full", "up")
+# Força docker-compose.yml (local/Windows). Evita compose.yml de produção
+# (secrets /opt) quando ambos existem na raiz.
+$args = @(
+  "compose",
+  "-f", "docker-compose.yml",
+  "--env-file", ".env",
+  "--profile", "full",
+  "up"
+)
 if ($Build) { $args += "--build" }
 if ($Detach) { $args += "-d" }
 
@@ -55,4 +63,5 @@ Write-Host "docker $($args -join ' ')"
 Write-Host "API:   http://127.0.0.1:8080"
 Write-Host "SkyMP: UDP 4000 / UI TCP 4001"
 Write-Host "Launcher: use ApiBaseUrl=http://127.0.0.1:8080 e server 127.0.0.1:4000"
+Write-Host "Nota: produção Linux usa compose.yml + compose.production.yml (docs/PRODUCTION_DEPLOY.md)"
 & docker @args
