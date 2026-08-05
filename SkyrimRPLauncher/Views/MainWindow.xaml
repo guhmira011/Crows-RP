@@ -297,6 +297,13 @@
                                        HorizontalAlignment="Right"/>
                         </Grid>
 
+                        <Grid Margin="0,10,0,0">
+                            <TextBlock Text="JOGADORES" Foreground="{StaticResource BrushTextMuted}" FontSize="11"
+                                       VerticalAlignment="Center"/>
+                            <TextBlock Text="{Binding PlayersText}" Foreground="#FFD6DADD" FontSize="14"
+                                       HorizontalAlignment="Right"/>
+                        </Grid>
+
                         <Border Height="1" Background="#17FFFFFF" Margin="0,16"/>
 
                         <Grid>

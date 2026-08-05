@@ -41,5 +41,9 @@ async def master_heartbeat(
         return Response(status_code=404)
     await redis.set(f"heartbeat:server:{server_id}", "1", ex=30)
     if body.online is not None:
-        await redis.set(f"presence:server:{server_id}:online", str(body.online), ex=30)
+        await redis.set(f"presence:server:{server_id}:online", str(int(body.online)), ex=30)
+    if body.maxPlayers is not None:
+        await redis.set(f"presence:server:{server_id}:maxPlayers", str(int(body.maxPlayers)), ex=30)
+    if body.name:
+        await redis.set(f"presence:server:{server_id}:name", body.name[:120], ex=30)
     return Response(status_code=200)

@@ -50,6 +50,7 @@ public sealed class MainViewModel : ViewModelBase
     private bool _isServerOnline;
     private string _serverStatusText = "—";
     private string _pingText = "—";
+    private string _playersText = "—";
     private string _versionText = "0.1.0";
     private string _updateChannelText = UpdateChannels.Stable;
     private string _primaryActionLabel = "CONFIGURAR SKYMP";
@@ -503,6 +504,12 @@ public sealed class MainViewModel : ViewModelBase
     {
         get => _pingText;
         private set => SetProperty(ref _pingText, value);
+    }
+
+    public string PlayersText
+    {
+        get => _playersText;
+        private set => SetProperty(ref _playersText, value);
     }
 
     public string VersionText
@@ -1117,6 +1124,7 @@ public sealed class MainViewModel : ViewModelBase
     {
         ServerStatusText = "VERIFICANDO";
         PingText = "—";
+        PlayersText = "—";
 
         try
         {
@@ -1126,6 +1134,13 @@ public sealed class MainViewModel : ViewModelBase
             IsServerOnline = status.IsOnline;
             ServerStatusText = status.IsOnline ? "ONLINE" : "OFFLINE";
             PingText = status.Ping.HasValue ? $"{status.Ping} ms" : "—";
+            PlayersText = FormatPlayers(status.PlayerCount, status.MaxPlayers);
+            if (status.IsOnline && status.PlayerCount.HasValue)
+            {
+                ServerStatusText = status.MaxPlayers.HasValue
+                    ? $"ONLINE · {status.PlayerCount}/{status.MaxPlayers}"
+                    : $"ONLINE · {status.PlayerCount}";
+            }
         }
         catch (Exception ex)
         {
@@ -1133,11 +1148,19 @@ public sealed class MainViewModel : ViewModelBase
             IsServerOnline = false;
             ServerStatusText = "OFFLINE";
             PingText = "—";
+            PlayersText = "—";
         }
         finally
         {
             UpdatePrimaryActionState();
         }
+    }
+
+    private static string FormatPlayers(int? players, int? maxPlayers)
+    {
+        if (!players.HasValue)
+            return "—";
+        return maxPlayers.HasValue ? $"{players}/{maxPlayers}" : players.Value.ToString();
     }
 
     private void OpenSettings()

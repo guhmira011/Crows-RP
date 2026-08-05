@@ -14,11 +14,13 @@ from app.api.dependencies import (
 from app.core.config import Settings
 from app.core.errors import CHARACTER_NOT_FOUND, VALIDATION_ERROR, AppError
 from app.core.security_utils import hash_ip
+from app.database.redis import get_redis
 from app.schemas import (
     GameTicketResponse,
     ProfileAllocateRequest,
     ProfileAllocateResponse,
     ProfileLookupResponse,
+    ServerStatusResponse,
     TicketConsumeRequest,
     TicketConsumeResponse,
 )
@@ -105,4 +107,38 @@ async def lookup_profile(
         accountId=account.id,
         characterId=character.id,
         status=character.status.value,
+    )
+
+
+@router.get("/api/v1/server/status", response_model=ServerStatusResponse)
+async def public_server_status(
+    settings: Settings = Depends(get_settings_dep),
+    redis=Depends(get_redis),
+):
+    """Status público para o launcher (players via heartbeat do SkyMP)."""
+    server_id = settings.game_server_id
+    hb = await redis.get(f"heartbeat:server:{server_id}")
+    online_raw = await redis.get(f"presence:server:{server_id}:online")
+    max_raw = await redis.get(f"presence:server:{server_id}:maxPlayers")
+    name = await redis.get(f"presence:server:{server_id}:name")
+
+    def _as_int(value: object | None) -> int | None:
+        if value is None:
+            return None
+        try:
+            return int(value)
+        except (TypeError, ValueError):
+            return None
+
+    if isinstance(name, bytes):
+        name = name.decode("utf-8", errors="ignore")
+    if isinstance(hb, bytes):
+        hb = hb.decode("utf-8", errors="ignore")
+
+    return ServerStatusResponse(
+        serverId=server_id,
+        online=bool(hb),
+        players=_as_int(online_raw),
+        maxPlayers=_as_int(max_raw),
+        name=str(name) if name else None,
     )

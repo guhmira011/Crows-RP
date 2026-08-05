@@ -107,6 +107,14 @@ class MasterHeartbeatRequest(BaseModel):
     online: int | None = None
 
 
+class ServerStatusResponse(BaseModel):
+    serverId: str
+    online: bool
+    players: int | None = None
+    maxPlayers: int | None = None
+    name: str | None = None
+
+
 class ErrorBody(BaseModel):
     code: str
     message: str

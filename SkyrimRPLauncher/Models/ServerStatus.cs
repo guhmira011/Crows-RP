@@ -9,10 +9,7 @@ public sealed class ServerStatus
     public DateTime CheckedAt { get; init; }
     public string? ErrorMessage { get; init; }
 
-    /// <summary>
-    /// Reservado para consulta futura do protocolo multiplayer.
-    /// O teste TCP atual não preenche esses valores.
-    /// </summary>
+    /// <summary>Jogadores online (API / heartbeat SkyMP).</summary>
     public int? PlayerCount { get; init; }
 
     public int? MaxPlayers { get; init; }
