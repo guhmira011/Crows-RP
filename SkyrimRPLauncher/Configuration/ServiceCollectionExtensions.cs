@@ -19,6 +19,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IProcessRunner, ProcessRunner>();
         services.AddSingleton<IGameLauncherService, GameLauncherService>();
         services.AddSingleton<IServerStatusService, ServerStatusService>();
+        services.AddSingleton<IClientProfileService, ClientProfileService>();
         services.AddSingleton<IConfigurationTestService, ConfigurationTestService>();
         services.AddSingleton<ILaunchTargetResolver, SkyrimLaunchTargetResolver>();
 

@@ -174,6 +174,13 @@ Alterar `SKYMP_COMMIT` ou `SKYMP_BUILD_VERSION` força novo artefato. Cache em `
 
 O launcher usa **Velopack 1.2.0**. O usuário instala o Setup uma vez e recebe updates pelo feed.
 
+Ao clicar em **JOGAR**, o cliente Crows RP é validado/reparado automaticamente (SHA-256) — sem opção de ignorar.  
+Ver [docs/CLIENT_PROFILE_REPAIR.md](docs/CLIENT_PROFILE_REPAIR.md). Pacote oficial local:
+
+```powershell
+.\scripts\Sync-ClientOfficialPackage.ps1
+```
+
 Pipeline do launcher é **separado** do deploy do servidor de jogo.
 
 Feed de exemplo (homologação): `http://152.243.189.244:8090`

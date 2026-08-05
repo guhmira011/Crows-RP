@@ -21,6 +21,7 @@ public sealed class MainViewModel : ViewModelBase
     private readonly IAuthenticationService _auth;
     private readonly ICharacterService _characters;
     private readonly IGameTicketService _tickets;
+    private readonly IClientProfileService _clientProfile;
     private readonly IApplicationUpdateService _updates;
     private readonly ILoggingService _logger;
     private CancellationTokenSource? _updateDownloadCts;
@@ -89,6 +90,7 @@ public sealed class MainViewModel : ViewModelBase
         IAuthenticationService auth,
         ICharacterService characters,
         IGameTicketService tickets,
+        IClientProfileService clientProfile,
         IApplicationUpdateService updates,
         ILoggingService logger)
     {
@@ -102,6 +104,7 @@ public sealed class MainViewModel : ViewModelBase
         _auth = auth;
         _characters = characters;
         _tickets = tickets;
+        _clientProfile = clientProfile;
         _updates = updates;
         _logger = logger;
 
@@ -876,13 +879,35 @@ public sealed class MainViewModel : ViewModelBase
 
         try
         {
+            var skyrimPath = _configuration.Config.SkyrimPath;
+            ShowMessage("Preparando cliente Crows RP…", isError: false);
+
+            var prepare = await _clientProfile.EnsureReadyAsync(skyrimPath).ConfigureAwait(true);
+            if (!prepare.Success)
+            {
+                var detail = prepare.Errors.Count > 0
+                    ? $" ({prepare.Errors[0]})"
+                    : string.Empty;
+                ShowMessage(
+                    (prepare.Message ?? "Preparação do cliente falhou.") + detail,
+                    isError: true);
+                _logger.Warning(
+                    $"JOGAR bloqueado: preparação falhou. repaired={prepare.RepairedCount} " +
+                    $"errors={prepare.Errors.Count} durationMs={prepare.Duration.TotalMilliseconds:0}");
+                return;
+            }
+
+            _logger.Info(
+                $"Cliente pronto: repaired={prepare.RepairedCount} identical={prepare.IdenticalCount} " +
+                $"backup={prepare.BackupDirectory ?? "(none)"}");
+
             if (IsAuthenticated)
             {
                 if (SelectedCharacterId.HasValue)
                     await _characters.SelectAsync(SelectedCharacterId.Value).ConfigureAwait(true);
 
+                // Sempre nova sessão/ticket — nunca reutilizar profileId/session antigos.
                 var ticket = await _tickets.IssueAsync().ConfigureAwait(true);
-                var skyrimPath = _configuration.Config.SkyrimPath;
                 _tickets.WriteProvisionalTicketFiles(ticket, skyrimPath);
             }
 
@@ -894,7 +919,11 @@ public sealed class MainViewModel : ViewModelBase
                 return;
             }
 
-            ShowMessage("SkyMP iniciado.", isError: false);
+            ShowMessage(
+                prepare.RepairedCount > 0
+                    ? $"Cliente reparado ({prepare.RepairedCount}) e SkyMP iniciado."
+                    : "SkyMP iniciado.",
+                isError: false);
         }
         catch (Exception ex)
         {
