@@ -26,6 +26,7 @@ export class AuthService {
   readonly registry: PlayerSessionRegistry;
   private readonly client: GameTicketClient;
   private readonly log: (msg: string) => void;
+  private kickTimer: ReturnType<typeof setInterval> | null = null;
 
   constructor(private readonly options: AuthServiceOptions) {
     this.registry = options.registry ?? new PlayerSessionRegistry();
@@ -60,6 +61,26 @@ export class AuthService {
         this.log(`connect userId=${Number(userId)}`);
       });
     }
+
+    // Poll admin kick hints from backend (Redis via service key).
+    if (this.kickTimer) clearInterval(this.kickTimer);
+    this.kickTimer = setInterval(() => {
+      void this.processPendingKicks(mp);
+    }, 2000);
+  }
+
+  async processPendingKicks(mp: SkyMpApi): Promise<void> {
+    try {
+      const pending = await this.client.pendingKicks();
+      for (const characterId of pending.characterIds || []) {
+        this.kickCharacterIfOnline(mp, characterId);
+      }
+      for (const accountId of pending.accountIds || []) {
+        this.kickAccountIfOnline(mp, accountId);
+      }
+    } catch (err) {
+      this.log(`processPendingKicks: ${String(err)}`);
+    }
   }
 
   async bindAfterAuth(
@@ -72,6 +93,7 @@ export class AuthService {
         accountId: lookup.accountId,
         characterId: lookup.characterId,
         profileId,
+        characterName: lookup.characterName,
         connectedAt: Date.now(),
       });
       return true;
@@ -84,6 +106,16 @@ export class AuthService {
   kickCharacterIfOnline(mp: SkyMpApi, characterId: string): void {
     const userId = this.registry.findUserIdByCharacter(characterId);
     if (userId !== undefined) {
+      this.log(`kick characterId=${characterId} userId=${userId}`);
+      mp.kick(userId);
+      this.registry.remove(userId);
+    }
+  }
+
+  kickAccountIfOnline(mp: SkyMpApi, accountId: string): void {
+    const userId = this.registry.findUserIdByAccount(accountId);
+    if (userId !== undefined) {
+      this.log(`kick accountId=${accountId} userId=${userId}`);
       mp.kick(userId);
       this.registry.remove(userId);
     }

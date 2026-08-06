@@ -31,12 +31,24 @@ public sealed class LaunchProfileService : ILaunchProfileService
 
     public LaunchProfile CreateSkyMpProfile(AppConfig config)
     {
+        var skyrimPath = config.SkyrimPath?.Trim() ?? string.Empty;
         var clientPath = config.SkyMpClientPath?.Trim() ?? string.Empty;
         var executable = config.SkyMpExecutable?.Trim() ?? string.Empty;
+
+        // Produção: SKSE na pasta do Skyrim (pacote oficial não traz Client.exe).
+        if (string.IsNullOrWhiteSpace(executable) && !string.IsNullOrWhiteSpace(skyrimPath))
+        {
+            var skse = Path.Combine(skyrimPath, "skse64_loader.exe");
+            if (File.Exists(skse))
+                executable = skse;
+        }
+
         var workingDirectory = string.IsNullOrWhiteSpace(config.SkyMpWorkingDirectory)
-            ? (string.IsNullOrWhiteSpace(executable)
-                ? clientPath
-                : Path.GetDirectoryName(executable) ?? clientPath)
+            ? (!string.IsNullOrWhiteSpace(skyrimPath)
+                ? skyrimPath
+                : (string.IsNullOrWhiteSpace(executable)
+                    ? clientPath
+                    : Path.GetDirectoryName(executable) ?? clientPath))
             : config.SkyMpWorkingDirectory.Trim();
 
         return new LaunchProfile
@@ -48,7 +60,7 @@ public sealed class LaunchProfileService : ILaunchProfileService
             RequiresSkyrim = true,
             RequiresServer = true,
             SkyrimPath = config.SkyrimPath,
-            ClientPath = clientPath,
+            ClientPath = string.IsNullOrWhiteSpace(clientPath) ? skyrimPath : clientPath,
             ServerAddress = config.ServerAddress,
             ServerPort = config.ServerPort
         };

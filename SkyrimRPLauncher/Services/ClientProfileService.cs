@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.IO;
-using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using SkyrimRPLauncher.Helpers;
@@ -50,6 +49,15 @@ public sealed class ClientProfileService : IClientProfileService
         }
     }
 
+    /// <summary>Exposto para testes / scripts — valida official/current (ou root informado).</summary>
+    public OfficialPackageValidationResult ValidateOfficialClientPackage(string? officialRoot = null)
+    {
+        var root = string.IsNullOrWhiteSpace(officialRoot)
+            ? ClientProfilePaths.OfficialCurrent
+            : officialRoot;
+        return ClientManifestValidator.ValidateOfficialClientPackage(root);
+    }
+
     private ClientPrepareResult PrepareCore(string skyrimPath, CancellationToken ct)
     {
         var sw = Stopwatch.StartNew();
@@ -61,35 +69,34 @@ public sealed class ClientProfileService : IClientProfileService
         if (official is null)
         {
             return Fail(
-                "Pacote oficial do cliente Crows RP não encontrado. " +
-                "Configure SkyMpClientPath ou sincronize runtime/client-staging para " +
-                ClientProfilePaths.OfficialCurrent + ".",
+                "Não foi possível obter o cliente oficial. Verifique a conexão e tente novamente.",
                 sw.Elapsed);
         }
 
         _logger.Info($"Preparação cliente: official={official}");
         _logger.Info($"Preparação cliente: skyrim={skyrimFull}");
 
-        var entries = LoadManifest(official);
+        var packageValidation = ClientManifestValidator.ValidateOfficialClientPackage(official, requiredOnly: false, ct);
+        if (!packageValidation.Success)
+        {
+            foreach (var e in packageValidation.Errors.Take(20))
+                _logger.Warning($"Official inválido: {e}");
+            return Fail(
+                packageValidation.Message,
+                sw.Elapsed,
+                officialRoot: official,
+                errors: packageValidation.Errors);
+        }
+
+        var entries = ClientManifestValidator.LoadStaticEntries(official);
         if (entries.Count == 0)
             return Fail("Manifesto oficial vazio ou inválido.", sw.Elapsed, officialRoot: official);
 
-        // Validar pacote oficial (fonte)
-        var officialErrors = ValidateTree(official, entries, requiredOnly: false, ct);
-        if (officialErrors.Count > 0)
-        {
-            foreach (var e in officialErrors.Take(20))
-                _logger.Warning($"Official inválido: {e}");
-            return Fail(
-                "Pacote oficial do cliente está inconsistente (hash/tamanho).",
-                sw.Elapsed,
-                officialRoot: official,
-                errors: officialErrors);
-        }
-
         var plan = BuildPlan(skyrimFull, official, entries, ct);
         var identical = plan.Count(p => p.Class == ClientFileClass.Identical);
-        var toRepair = plan.Where(p => p.Class is ClientFileClass.Missing or ClientFileClass.Conflict).ToList();
+        var toRepair = plan.Where(p =>
+            p.Class is ClientFileClass.Missing or ClientFileClass.Conflict
+                or ClientFileClass.Corrupted or ClientFileClass.Foreign).ToList();
         var officialMissing = plan.Where(p => p.Class == ClientFileClass.OfficialMissing).ToList();
         if (officialMissing.Count > 0)
         {
@@ -103,20 +110,23 @@ public sealed class ClientProfileService : IClientProfileService
         _logger.Info(
             $"Plano: identical={identical} repair={toRepair.Count} " +
             $"(missing={toRepair.Count(p => p.Class == ClientFileClass.Missing)} " +
-            $"conflict={toRepair.Count(p => p.Class == ClientFileClass.Conflict)})");
+            $"conflict={toRepair.Count(p => p.Class is ClientFileClass.Conflict or ClientFileClass.Foreign)} " +
+            $"corrupted={toRepair.Count(p => p.Class == ClientFileClass.Corrupted)})");
 
-        string? backupDir = null;
-        var backedUp = 0;
+        string? quarantineDir = null;
+        var quarantined = 0;
         var repaired = 0;
 
         if (toRepair.Count > 0)
         {
-            var needBackup = toRepair.Where(p => p.Class == ClientFileClass.Conflict && p.DestExists).ToList();
-            if (needBackup.Count > 0)
+            var needQuarantine = toRepair.Where(p =>
+                p.DestExists &&
+                p.Class is ClientFileClass.Conflict or ClientFileClass.Corrupted or ClientFileClass.Foreign).ToList();
+            if (needQuarantine.Count > 0)
             {
-                backupDir = ClientProfilePaths.NewBackupDirectory();
-                backedUp = BackupConflicts(skyrimFull, backupDir, needBackup, ct);
-                _logger.Info($"Backup criado: {backupDir} ({backedUp} arquivos)");
+                quarantineDir = ClientProfilePaths.NewQuarantineDirectory();
+                quarantined = QuarantineConflicts(skyrimFull, quarantineDir, needQuarantine, ct);
+                _logger.Info($"Quarentena criada: {quarantineDir} ({quarantined} arquivos)");
             }
 
             foreach (var item in toRepair)
@@ -127,7 +137,7 @@ public sealed class ClientProfileService : IClientProfileService
                 Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
                 File.Copy(src, dest, overwrite: true);
 
-                var newHash = ComputeSha256(dest);
+                var newHash = ClientManifestValidator.ComputeSha256(dest);
                 var newSize = new FileInfo(dest).Length;
                 if (!string.Equals(newHash, item.ExpectedSha256, StringComparison.OrdinalIgnoreCase) ||
                     newSize != item.ExpectedSize)
@@ -136,7 +146,7 @@ public sealed class ClientProfileService : IClientProfileService
                         $"Falha ao reparar {item.RelativePath} (hash/tamanho após cópia).",
                         sw.Elapsed,
                         officialRoot: official,
-                        backupDirectory: backupDir,
+                        quarantineDirectory: quarantineDir,
                         errors: new[]
                         {
                             $"{item.RelativePath}: expected {item.ExpectedSha256}/{item.ExpectedSize}, got {newHash}/{newSize}"
@@ -150,11 +160,9 @@ public sealed class ClientProfileService : IClientProfileService
             }
         }
 
-        // PluginsDev (vazio) — usado por workflows SkyMP
         Directory.CreateDirectory(Path.Combine(skyrimFull, "Data", "Platform", "PluginsDev"));
 
-        // Validação final — arquivos obrigatórios
-        var finalErrors = ValidateTree(skyrimFull, entries, requiredOnly: true, ct);
+        var finalErrors = ClientManifestValidator.ValidateTree(skyrimFull, entries, requiredOnly: true, ct);
         if (finalErrors.Count > 0)
         {
             foreach (var e in finalErrors.Take(30))
@@ -163,14 +171,14 @@ public sealed class ClientProfileService : IClientProfileService
                 "Validação final do cliente Crows RP falhou. O jogo não será iniciado.",
                 sw.Elapsed,
                 officialRoot: official,
-                backupDirectory: backupDir,
+                quarantineDirectory: quarantineDir,
                 errors: finalErrors);
         }
 
-        WriteInstallState(skyrimFull, official, entries.Count, repaired, identical, backedUp, backupDir);
+        WriteInstallState(skyrimFull, official, entries.Count, repaired, identical, quarantined, quarantineDir);
         sw.Stop();
         _logger.Info(
-            $"Preparação OK em {sw.ElapsedMilliseconds} ms — repaired={repaired} identical={identical} backedUp={backedUp}");
+            $"Preparação OK em {sw.ElapsedMilliseconds} ms — repaired={repaired} identical={identical} quarantined={quarantined}");
 
         return new ClientPrepareResult
         {
@@ -179,31 +187,47 @@ public sealed class ClientProfileService : IClientProfileService
                 ? $"Cliente Crows RP preparado ({repaired} arquivo(s) reparado(s))."
                 : "Cliente Crows RP validado.",
             OfficialRoot = official,
-            BackupDirectory = backupDir,
+            QuarantineDirectory = quarantineDir,
             RepairedCount = repaired,
             IdenticalCount = identical,
-            BackedUpCount = backedUp,
+            QuarantinedCount = quarantined,
             Duration = sw.Elapsed
         };
     }
 
-    private string? ResolveOfficialRoot()
+    public string? ResolveOfficialRoot()
     {
-        // 1) Override explícito (testes / config)
-        var configured = (_configuration.Config.SkyMpClientPath ?? string.Empty).Trim();
-        if (!string.IsNullOrEmpty(configured))
+        var developerMode = _configuration.Config.DeveloperMode;
+
+        if (developerMode)
         {
-            var cfgFull = Path.GetFullPath(configured);
-            if (File.Exists(Path.Combine(cfgFull, "manifest.json")))
-                return cfgFull;
+            var configured = (_configuration.Config.SkyMpClientPath ?? string.Empty).Trim();
+            if (!string.IsNullOrEmpty(configured))
+            {
+                try
+                {
+                    var cfgFull = Path.GetFullPath(configured);
+                    if (File.Exists(Path.Combine(cfgFull, "manifest.json")))
+                        return cfgFull;
+                }
+                catch
+                {
+                    // ignore
+                }
+            }
         }
 
+        if (Directory.Exists(ClientProfilePaths.OfficialCurrent) &&
+            File.Exists(Path.Combine(ClientProfilePaths.OfficialCurrent, "manifest.json")))
+        {
+            return Path.GetFullPath(ClientProfilePaths.OfficialCurrent);
+        }
+
+        if (!developerMode)
+            return null;
+
+        // Dev only: runtime/client-staging relativo (sem caminho absoluto de workspace)
         var candidates = new List<string>();
-
-        // 2) Cache LocalAppData (jogadores)
-        candidates.Add(ClientProfilePaths.OfficialCurrent);
-
-        // 3) Dev: runtime/client-staging
         foreach (var baseDir in new[]
                  {
                      AppContext.BaseDirectory,
@@ -221,9 +245,6 @@ public sealed class ClientProfileService : IClientProfileService
             }
         }
 
-        const string workspaceStaging = @"c:\Projeto SKYRP\runtime\client-staging";
-        candidates.Add(workspaceStaging);
-
         foreach (var c in candidates.Distinct(StringComparer.OrdinalIgnoreCase))
         {
             if (Directory.Exists(c) && File.Exists(Path.Combine(c, "manifest.json")))
@@ -231,34 +252,6 @@ public sealed class ClientProfileService : IClientProfileService
         }
 
         return null;
-    }
-
-    private static List<ClientManifestEntry> LoadManifest(string officialRoot)
-    {
-        var path = Path.Combine(officialRoot, "manifest.json");
-        var json = File.ReadAllText(path, Encoding.UTF8);
-        using var doc = JsonDocument.Parse(json);
-        List<ClientManifestEntry> entries;
-        if (doc.RootElement.ValueKind == JsonValueKind.Array)
-        {
-            entries = JsonSerializer.Deserialize<List<ClientManifestEntry>>(json, JsonOpts) ?? new();
-        }
-        else
-        {
-            var wrapped = JsonSerializer.Deserialize<ClientManifestDocument>(json, JsonOpts);
-            entries = wrapped?.Files ?? new();
-        }
-
-        return entries
-            .Where(e => !string.IsNullOrWhiteSpace(e.RelativeDestination))
-            .Select(e =>
-            {
-                e.RelativeDestination = NormalizeRel(e.RelativeDestination);
-                e.Sha256 = (e.Sha256 ?? string.Empty).Trim().ToUpperInvariant();
-                return e;
-            })
-            .Where(e => !string.Equals(e.RelativeDestination, "manifest.json", StringComparison.OrdinalIgnoreCase))
-            .ToList();
     }
 
     private List<PlanItem> BuildPlan(
@@ -271,12 +264,13 @@ public sealed class ClientProfileService : IClientProfileService
         foreach (var e in entries)
         {
             ct.ThrowIfCancellationRequested();
-            if (!IsSafeRelative(e.RelativeDestination))
+            if (!ClientManifestValidator.IsSafeRelative(e.RelativeDestination))
                 throw new InvalidOperationException($"Destino inseguro no manifesto: {e.RelativeDestination}");
 
             var src = Path.Combine(officialRoot, e.RelativeDestination);
             var dest = Path.Combine(skyrimRoot, e.RelativeDestination);
-            if (!IsUnderRoot(src, officialRoot) || !IsUnderRoot(dest, skyrimRoot))
+            if (!ClientManifestValidator.IsUnderRoot(src, officialRoot) ||
+                !ClientManifestValidator.IsUnderRoot(dest, skyrimRoot))
                 throw new InvalidOperationException($"Path fora da raiz: {e.RelativeDestination}");
 
             if (!File.Exists(src))
@@ -306,31 +300,62 @@ public sealed class ClientProfileService : IClientProfileService
                 continue;
             }
 
-            var destHash = ComputeSha256(dest);
-            var destSize = new FileInfo(dest).Length;
-            var identical =
-                destSize == e.Size &&
-                string.Equals(destHash, e.Sha256, StringComparison.OrdinalIgnoreCase);
-
-            plan.Add(new PlanItem
+            try
             {
-                RelativePath = e.RelativeDestination,
-                Class = identical ? ClientFileClass.Identical : ClientFileClass.Conflict,
-                ExpectedSha256 = e.Sha256,
-                ExpectedSize = e.Size,
-                Required = e.Required,
-                DestExists = true,
-                DestSha256 = destHash,
-                DestSize = destSize
-            });
+                var destHash = ClientManifestValidator.ComputeSha256(dest);
+                var destSize = new FileInfo(dest).Length;
+                var identical =
+                    destSize == e.Size &&
+                    string.Equals(destHash, e.Sha256, StringComparison.OrdinalIgnoreCase);
+
+                ClientFileClass cls;
+                if (identical)
+                    cls = ClientFileClass.Identical;
+                else if (IsLikelyForeignClient(e.RelativeDestination, destSize))
+                    cls = ClientFileClass.Foreign;
+                else
+                    cls = ClientFileClass.Conflict;
+
+                plan.Add(new PlanItem
+                {
+                    RelativePath = e.RelativeDestination,
+                    Class = cls,
+                    ExpectedSha256 = e.Sha256,
+                    ExpectedSize = e.Size,
+                    Required = e.Required,
+                    DestExists = true,
+                    DestSha256 = destHash,
+                    DestSize = destSize
+                });
+            }
+            catch (Exception)
+            {
+                plan.Add(new PlanItem
+                {
+                    RelativePath = e.RelativeDestination,
+                    Class = ClientFileClass.Corrupted,
+                    ExpectedSha256 = e.Sha256,
+                    ExpectedSize = e.Size,
+                    Required = e.Required,
+                    DestExists = true
+                });
+            }
         }
 
         return plan;
     }
 
-    private int BackupConflicts(
+    private static bool IsLikelyForeignClient(string relativePath, long size)
+    {
+        var n = relativePath.Replace('\\', '/');
+        if (n.EndsWith("skymp5-client.js", StringComparison.OrdinalIgnoreCase) && size is > 2_000_000 or < 500_000)
+            return true;
+        return false;
+    }
+
+    private int QuarantineConflicts(
         string skyrimRoot,
-        string backupDir,
+        string quarantineDir,
         List<PlanItem> conflicts,
         CancellationToken ct)
     {
@@ -343,93 +368,55 @@ public sealed class ClientProfileService : IClientProfileService
             if (!File.Exists(dest))
                 continue;
 
-            var backupTarget = Path.Combine(backupDir, item.RelativePath);
-            Directory.CreateDirectory(Path.GetDirectoryName(backupTarget)!);
+            var target = Path.Combine(quarantineDir, item.RelativePath);
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
             var fi = new FileInfo(dest);
-            File.Copy(dest, backupTarget, overwrite: false);
-            var bh = ComputeSha256(backupTarget);
-            if (!string.Equals(bh, item.DestSha256, StringComparison.OrdinalIgnoreCase))
-                throw new IOException($"Backup hash mismatch: {item.RelativePath}");
+            var reason = item.Class switch
+            {
+                ClientFileClass.Foreign => "FOREIGN_OR_CONFLICT",
+                ClientFileClass.Corrupted => "CORRUPTED",
+                _ => "REPLACED_BY_OFFICIAL"
+            };
 
+            File.Move(dest, target);
             try
             {
-                File.SetLastWriteTimeUtc(backupTarget, fi.LastWriteTimeUtc);
+                File.SetLastWriteTimeUtc(target, fi.LastWriteTimeUtc);
             }
             catch
             {
                 // best-effort
             }
 
+            var qHash = ClientManifestValidator.ComputeSha256(target);
             manifestEntries.Add(new
             {
-                relativePath = item.RelativePath,
-                originalSize = item.DestSize,
-                originalSha256 = item.DestSha256,
+                relativePath = item.RelativePath.Replace('\\', '/'),
+                originalPath = dest,
+                originalSize = item.DestSize ?? fi.Length,
+                originalSha256 = item.DestSha256 ?? qHash,
+                quarantineSha256 = qHash,
                 lastWriteTimeUtc = fi.LastWriteTimeUtc.ToString("o"),
-                backupSha256 = bh
+                reason,
+                classification = item.Class.ToString()
             });
             count++;
             _logger.Info(
-                $"Backup {item.RelativePath}: hash={item.DestSha256} size={item.DestSize}");
+                $"Quarentena {item.RelativePath}: class={item.Class} hash={item.DestSha256} size={item.DestSize}");
         }
 
-        var backupManifest = new
+        var quarantineManifest = new
         {
-            createdAt = DateTime.UtcNow.ToString("o"),
+            createdAtUtc = DateTime.UtcNow.ToString("o"),
             skyrimPath = skyrimRoot,
+            reason = "STATIC_REPAIR",
             files = manifestEntries
         };
         File.WriteAllText(
-            Path.Combine(backupDir, "backup-manifest.json"),
-            JsonSerializer.Serialize(backupManifest, JsonOpts),
+            Path.Combine(quarantineDir, "quarantine-manifest.json"),
+            JsonSerializer.Serialize(quarantineManifest, JsonOpts),
             new UTF8Encoding(false));
         return count;
-    }
-
-    private static List<string> ValidateTree(
-        string root,
-        List<ClientManifestEntry> entries,
-        bool requiredOnly,
-        CancellationToken ct)
-    {
-        var errors = new List<string>();
-        foreach (var e in entries)
-        {
-            ct.ThrowIfCancellationRequested();
-            if (requiredOnly && !e.Required)
-                continue;
-            if (!IsSafeRelative(e.RelativeDestination))
-            {
-                errors.Add($"{e.RelativeDestination}: caminho inseguro");
-                continue;
-            }
-
-            var path = Path.Combine(root, e.RelativeDestination);
-            if (!IsUnderRoot(path, root))
-            {
-                errors.Add($"{e.RelativeDestination}: fora da raiz");
-                continue;
-            }
-
-            if (!File.Exists(path))
-            {
-                errors.Add($"{e.RelativeDestination}: ausente");
-                continue;
-            }
-
-            var size = new FileInfo(path).Length;
-            if (size != e.Size)
-            {
-                errors.Add($"{e.RelativeDestination}: tamanho {size} != {e.Size}");
-                continue;
-            }
-
-            var hash = ComputeSha256(path);
-            if (!string.Equals(hash, e.Sha256, StringComparison.OrdinalIgnoreCase))
-                errors.Add($"{e.RelativeDestination}: hash {hash} != {e.Sha256}");
-        }
-
-        return errors;
     }
 
     private void WriteInstallState(
@@ -438,8 +425,8 @@ public sealed class ClientProfileService : IClientProfileService
         int total,
         int repaired,
         int identical,
-        int backedUp,
-        string? backupDir)
+        int quarantined,
+        string? quarantineDir)
     {
         var state = new
         {
@@ -450,8 +437,8 @@ public sealed class ClientProfileService : IClientProfileService
             totalManifestEntries = total,
             repaired,
             identical,
-            backedUp,
-            backupDirectory = backupDir
+            quarantined,
+            quarantineDirectory = quarantineDir
         };
         File.WriteAllText(
             ClientProfilePaths.InstallStateFile,
@@ -464,47 +451,17 @@ public sealed class ClientProfileService : IClientProfileService
         TimeSpan duration,
         string? detail = null,
         string? officialRoot = null,
-        string? backupDirectory = null,
+        string? quarantineDirectory = null,
         IReadOnlyList<string>? errors = null) =>
         new()
         {
             Success = false,
             Message = message,
             OfficialRoot = officialRoot,
-            BackupDirectory = backupDirectory,
+            QuarantineDirectory = quarantineDirectory,
             Duration = duration,
             Errors = errors ?? (detail is null ? Array.Empty<string>() : new[] { detail })
         };
-
-    private static string NormalizeRel(string rel) =>
-        rel.Replace('/', Path.DirectorySeparatorChar).TrimStart('\\', '/');
-
-    private static bool IsSafeRelative(string rel)
-    {
-        if (string.IsNullOrWhiteSpace(rel)) return false;
-        if (Path.IsPathRooted(rel)) return false;
-        if (rel.Contains("..", StringComparison.Ordinal)) return false;
-        if (rel.Length >= 2 && char.IsLetter(rel[0]) && rel[1] == ':') return false;
-        return true;
-    }
-
-    private static bool IsUnderRoot(string path, string root)
-    {
-        var full = Path.GetFullPath(path);
-        var rootFull = Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar)
-                       + Path.DirectorySeparatorChar;
-        return full.StartsWith(rootFull, StringComparison.OrdinalIgnoreCase)
-               || string.Equals(full.TrimEnd(Path.DirectorySeparatorChar),
-                   rootFull.TrimEnd(Path.DirectorySeparatorChar),
-                   StringComparison.OrdinalIgnoreCase);
-    }
-
-    private static string ComputeSha256(string path)
-    {
-        using var stream = File.OpenRead(path);
-        var hash = SHA256.HashData(stream);
-        return Convert.ToHexString(hash);
-    }
 
     private sealed class PlanItem
     {

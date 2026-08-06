@@ -8,17 +8,26 @@ from jwt import ExpiredSignatureError, InvalidTokenError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings, get_settings
-from app.core.errors import SERVER_NOT_AUTHORIZED, TOKEN_EXPIRED, TOKEN_REVOKED, AppError
+from collections.abc import Callable, Coroutine
+from typing import Any
+
+from app.core.errors import PERMISSION_DENIED, SERVER_NOT_AUTHORIZED, TOKEN_EXPIRED, TOKEN_REVOKED, AppError
 from app.core.security_utils import constant_time_compare, decode_access_token
 from app.database.redis import get_redis
 from app.database.session import get_db
 from app.models import Account, RefreshSession, RefreshSessionStatus
 from app.security.password import PasswordService
+from app.services.admin_audit import AdminAuditService
+from app.services.admin_elevation import AdminElevationService
 from app.services.audit import AuditService
+from app.services.authorization import AuthorizationService
 from app.services.character import CharacterService
+from app.services.game_administration import GameAdministrationService
 from app.services.game_ticket import GameTicketService
 from app.services.identity import IdentityService
+from app.services.punishment import PunishmentService
 from app.services.rate_limit import RateLimitService
+from app.services.role_service import RoleService
 
 
 @dataclass
@@ -129,3 +138,68 @@ async def require_service_key(
     expected = settings.game_server_service_key
     if not x_service_key or not constant_time_compare(x_service_key, expected):
         raise AppError(SERVER_NOT_AUTHORIZED, "Serviço não autorizado.", status_code=401)
+
+
+async def get_admin_audit_service(db: AsyncSession = Depends(get_db)) -> AdminAuditService:
+    return AdminAuditService(db)
+
+
+async def get_authorization_service(
+    db: AsyncSession = Depends(get_db),
+    redis=Depends(get_redis),
+    settings: Settings = Depends(get_settings_dep),
+) -> AuthorizationService:
+    return AuthorizationService(db, redis, settings)
+
+
+async def get_role_service(
+    db: AsyncSession = Depends(get_db),
+    authz: AuthorizationService = Depends(get_authorization_service),
+    audit: AdminAuditService = Depends(get_admin_audit_service),
+) -> RoleService:
+    return RoleService(db, authz, audit)
+
+
+async def get_game_administration_service(
+    db: AsyncSession = Depends(get_db),
+    redis=Depends(get_redis),
+) -> GameAdministrationService:
+    return GameAdministrationService(db, redis)
+
+
+async def get_admin_elevation_service(
+    db: AsyncSession = Depends(get_db),
+    redis=Depends(get_redis),
+    settings: Settings = Depends(get_settings_dep),
+    password: PasswordService = Depends(get_password_service),
+    audit: AdminAuditService = Depends(get_admin_audit_service),
+) -> AdminElevationService:
+    return AdminElevationService(db, redis, settings, password, audit)
+
+
+async def get_punishment_service(
+    db: AsyncSession = Depends(get_db),
+    settings: Settings = Depends(get_settings_dep),
+    authz: AuthorizationService = Depends(get_authorization_service),
+    audit: AdminAuditService = Depends(get_admin_audit_service),
+    game_admin: GameAdministrationService = Depends(get_game_administration_service),
+    elevation: AdminElevationService = Depends(get_admin_elevation_service),
+) -> PunishmentService:
+    return PunishmentService(db, settings, authz, audit, game_admin, elevation)
+
+
+def require_permission(*permission_codes: str) -> Callable[..., Coroutine[Any, Any, AuthContext]]:
+    async def _dep(
+        auth: AuthContext = Depends(get_current_auth),
+        authz: AuthorizationService = Depends(get_authorization_service),
+    ) -> AuthContext:
+        perms = await authz.get_effective_permissions(auth.account_id)
+        if not any(code in perms for code in permission_codes):
+            raise AppError(PERMISSION_DENIED, "Permissão insuficiente.", status_code=403)
+        return auth
+
+    return _dep
+
+
+async def get_admin_user_queries() -> None:
+    return None

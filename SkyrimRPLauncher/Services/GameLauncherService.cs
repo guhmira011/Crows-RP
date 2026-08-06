@@ -94,11 +94,31 @@ public sealed class GameLauncherService : IGameLauncherService
 
             cancellationToken.ThrowIfCancellationRequested();
 
+            _logger.Info(
+                $"Iniciando processo: exe={profile.ExecutablePath} cwd={profile.WorkingDirectory}");
+
             var started = _processRunner.Start(startInfo);
             if (!started.Success)
             {
-                _logger.Error($"Falha na inicialização: {started.ErrorMessage}");
-                return LaunchResult.Fail("Não foi possível iniciar o processo. Consulte os logs.");
+                var detail = string.IsNullOrWhiteSpace(started.ErrorMessage)
+                    ? "erro desconhecido"
+                    : started.ErrorMessage.Trim();
+                _logger.Error(
+                    $"Falha na inicialização: {detail} | exe={profile.ExecutablePath} | cwd={profile.WorkingDirectory}");
+
+                if (detail.Contains("eleva", StringComparison.OrdinalIgnoreCase) ||
+                    detail.Contains("elevation", StringComparison.OrdinalIgnoreCase) ||
+                    detail.Contains("requer elevação", StringComparison.OrdinalIgnoreCase))
+                {
+                    return LaunchResult.Fail(
+                        "O Windows pediu permissão de Administrador para o SKSE.\n" +
+                        "Na pasta do Skyrim: clique com o botão direito em skse64_loader.exe → " +
+                        "Propriedades → Compatibilidade → desmarque \"Executar este programa como administrador\".\n" +
+                        "Depois tente JOGAR de novo.");
+                }
+
+                return LaunchResult.Fail(
+                    "Não foi possível iniciar o SKSE.\n" + detail);
             }
 
             _logger.Info($"Processo iniciado (PID {started.ProcessId})");

@@ -86,7 +86,7 @@ Mesmo processo FastAPI inicialmente, com separação lógica clara (routers/mód
 | Character API | `/api/v1/characters/...` | Launcher |
 | Game API | `/api/v1/game/...` (tickets, play intent) | Launcher |
 | Internal API | `/internal/v1/...` (service key) | SkyMP Adapter |
-| Admin API | `/admin/v1/...` | Futuro (Fase 9) |
+| Admin API | `/api/v1/admin/...` | Launcher (RBAC) — ver [ADMIN_API.md](ADMIN_API.md) |
 | Metrics API | `/health`, `/ready`, métricas | Ops |
 
 O contrato master-compatible (`/api/servers/...`) pertence semanticamente ao **SkyMP

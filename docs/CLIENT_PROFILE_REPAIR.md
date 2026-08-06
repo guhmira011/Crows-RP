@@ -1,41 +1,33 @@
 # Preparação obrigatória do cliente Crows RP
 
-Ao clicar em **JOGAR**, o launcher valida e repara automaticamente todos os arquivos gerenciados pelo Crows RP. Não há opção de ignorar.
+Documentação canônica atualizada: [LAUNCHER_SELF_HEALING.md](LAUNCHER_SELF_HEALING.md).
 
-## Fluxo
+Ao clicar em **JOGAR**, o launcher:
 
-1. Resolver pacote oficial (`manifest.json` + arquivos)
-2. Validar pacote oficial (SHA-256 / tamanho)
-3. Comparar com a instalação do Skyrim
-4. Backup de conflitos → `%LocalAppData%\CrowsRP\ClientProfile\backup\<timestamp>\`
-5. Substituir pelos oficiais
-6. Validar novamente (obrigatórios)
-7. Emitir **nova** sessão/ticket
-8. Escrever auth-data / settings
-9. Iniciar Skyrim
+1. Garante o pacote oficial (`EnsureOfficialPackageAsync` — download se necessário)
+2. Emite GameTicket
+3. Regenera settings dinâmicos
+4. Escreve auth-data
+5. Repara arquivos estáticos (quarentena + cópia)
+6. Valida e inicia SKSE
+
+Não há opção de ignorar.
 
 ## Pacote oficial
 
-Ordem de resolução:
+Única fonte em produção:
 
-1. `%LocalAppData%\CrowsRP\ClientProfile\official\current`
-2. `AppConfig.SkyMpClientPath` (pasta com `manifest.json`)
-3. `runtime/client-staging` (desenvolvimento)
+`%LocalAppData%\CrowsRP\ClientProfile\official\current`
 
-Sincronizar staging → LocalAppData:
+Publicar pacote:
 
 ```powershell
-.\scripts\Sync-ClientOfficialPackage.ps1
+.\scripts\Publish-ClientOfficialPackage.ps1 -Version 1.0.0 -AlsoSyncLocalAppData
 ```
 
-Os blobs (~377 MB) **não** entram no Git (`runtime/` ignorado).
+Feed: `http://152.243.189.244:8090/client/`
 
 ## Manifesto
 
-Cada entrada: `relativeDestination`, `sha256`, `size`, `version`, `required`, `purpose`.
-
-Validação por hash, não só por nome.
-
-## Logs
-
-Arquivos reparados, backups, hashes antigos/novos, duração e resultado — sem tokens/tickets.
+Gerado **somente** a partir dos arquivos do pacote distribuído (nunca de `build/dist` isolado).
+Entradas `type: dynamic` (settings) não usam hash/tamanho fixos.

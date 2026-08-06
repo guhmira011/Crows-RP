@@ -94,6 +94,7 @@ class ProfileAllocateResponse(BaseModel):
 class ProfileLookupResponse(BaseModel):
     accountId: UUID
     characterId: UUID
+    characterName: str
     status: str
 
 

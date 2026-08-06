@@ -38,26 +38,10 @@ public sealed class ConfigurationTestService : IConfigurationTestService
             Detail = skyrimOk ? "OK" : "não encontrado"
         });
 
-        var clientPathOk = !string.IsNullOrWhiteSpace(config.SkyMpClientPath) &&
-                           Directory.Exists(config.SkyMpClientPath);
-        items.Add(new ConfigurationCheckItem
-        {
-            Name = "Cliente SkyMP",
-            Success = clientPathOk,
-            Detail = clientPathOk ? "OK" : "pasta não configurada"
-        });
-
-        var candidate = _skyMpDetection.Validate(
-            config.SkyMpClientPath,
-            config.SkyMpExecutable,
-            string.IsNullOrWhiteSpace(config.SkyMpWorkingDirectory) ? null : config.SkyMpWorkingDirectory);
-
-        items.Add(new ConfigurationCheckItem
-        {
-            Name = "Executável",
-            Success = candidate.IsValid,
-            Detail = candidate.IsValid ? "OK" : (candidate.ValidationMessage ?? "inválido")
-        });
+        if (config.DeveloperMode)
+            AddDeveloperClientChecks(config, items);
+        else
+            AddProductionClientChecks(config, items);
 
         var hostOk = NetworkValidation.IsValidHost(config.ServerAddress);
         var portOk = NetworkValidation.IsValidPort(config.ServerPort);
@@ -146,6 +130,82 @@ public sealed class ConfigurationTestService : IConfigurationTestService
         };
     }
 
+    /// <summary>
+    /// Produção: cliente vem do pacote oficial (download no JOGAR).
+    /// Não exige SkyMpClientPath.
+    /// </summary>
+    private static void AddProductionClientChecks(AppConfig config, List<ConfigurationCheckItem> items)
+    {
+        var official = ClientProfilePaths.OfficialCurrent;
+        var manifest = Path.Combine(official, "manifest.json");
+        if (Directory.Exists(official) && File.Exists(manifest))
+        {
+            var validation = ClientManifestValidator.ValidateOfficialClientPackage(official);
+            items.Add(new ConfigurationCheckItem
+            {
+                Name = "Cliente Crows RP",
+                Success = validation.Success,
+                Detail = validation.Success ? "OK (pacote local)" : (validation.Message ?? "pacote inválido")
+            });
+        }
+        else
+        {
+            items.Add(new ConfigurationCheckItem
+            {
+                Name = "Cliente Crows RP",
+                Success = true,
+                Detail = "será baixado ao jogar"
+            });
+        }
+
+        var skyrim = (config.SkyrimPath ?? string.Empty).Trim();
+        var skse = string.IsNullOrEmpty(skyrim)
+            ? string.Empty
+            : Path.Combine(skyrim, "skse64_loader.exe");
+        if (!string.IsNullOrEmpty(skse) && File.Exists(skse))
+        {
+            items.Add(new ConfigurationCheckItem
+            {
+                Name = "SKSE",
+                Success = true,
+                Detail = "OK"
+            });
+        }
+        else
+        {
+            items.Add(new ConfigurationCheckItem
+            {
+                Name = "SKSE",
+                Success = true,
+                Detail = "instalado automaticamente ao jogar"
+            });
+        }
+    }
+
+    private void AddDeveloperClientChecks(AppConfig config, List<ConfigurationCheckItem> items)
+    {
+        var clientPathOk = !string.IsNullOrWhiteSpace(config.SkyMpClientPath) &&
+                           Directory.Exists(config.SkyMpClientPath);
+        items.Add(new ConfigurationCheckItem
+        {
+            Name = "Cliente SkyMP",
+            Success = clientPathOk,
+            Detail = clientPathOk ? "OK" : "pasta não configurada"
+        });
+
+        var candidate = _skyMpDetection.Validate(
+            config.SkyMpClientPath,
+            config.SkyMpExecutable,
+            string.IsNullOrWhiteSpace(config.SkyMpWorkingDirectory) ? null : config.SkyMpWorkingDirectory);
+
+        items.Add(new ConfigurationCheckItem
+        {
+            Name = "Executável",
+            Success = candidate.IsValid,
+            Detail = candidate.IsValid ? "OK" : (candidate.ValidationMessage ?? "inválido")
+        });
+    }
+
     private static string BuildSummary(IEnumerable<ConfigurationCheckItem> items)
     {
         var sb = new StringBuilder();
@@ -157,9 +217,7 @@ public sealed class ConfigurationTestService : IConfigurationTestService
                 continue;
             }
 
-            sb.AppendLine(item.Success
-                ? $"{item.Name}: {item.Detail}"
-                : $"{item.Name}: {item.Detail}");
+            sb.AppendLine($"{item.Name}: {item.Detail}");
         }
 
         return sb.ToString().TrimEnd();

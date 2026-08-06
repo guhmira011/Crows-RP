@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
 from app.core.errors import (
+    ACCOUNT_PUNISHED,
     CHARACTER_NOT_FOUND,
     SERVER_NOT_AUTHORIZED,
     TICKET_ALREADY_USED,
@@ -20,7 +21,18 @@ from app.core.errors import (
 )
 from app.core.ids import new_uuid7
 from app.core.security_utils import generate_game_ticket, sha256_hex, ensure_utc, utcnow
-from app.models import Account, Character, CharacterStatus, EngineProfile, GameTicket, GameTicketStatus
+from app.domain.permissions import GAME_BLOCKING_PUNISHMENT_TYPES
+from app.models import (
+    Account,
+    Character,
+    CharacterStatus,
+    EngineProfile,
+    GameTicket,
+    GameTicketStatus,
+    Punishment,
+    PunishmentStatus,
+    PunishmentType,
+)
 from app.services.audit import AuditService
 
 
@@ -40,6 +52,33 @@ class GameTicketService:
     def _redis_key(self, ticket_hash: str) -> str:
         return f"ticket:{ticket_hash}"
 
+    async def _assert_not_game_blocked(self, account_id: UUID) -> None:
+        now = utcnow()
+        rows = (
+            await self._db.scalars(
+                select(Punishment).where(
+                    Punishment.account_id == account_id,
+                    Punishment.status == PunishmentStatus.ACTIVE,
+                    Punishment.type.in_([PunishmentType[t] for t in GAME_BLOCKING_PUNISHMENT_TYPES]),
+                )
+            )
+        ).all()
+        for p in rows:
+            if p.expires_at and ensure_utc(p.expires_at) <= now:
+                p.status = PunishmentStatus.EXPIRED
+                continue
+            raise AppError(
+                ACCOUNT_PUNISHED,
+                "Conta com punição ativa que impede o jogo.",
+                status_code=403,
+                metadata={
+                    "type": p.type.value,
+                    "reason": p.reason,
+                    "expiresAt": p.expires_at.isoformat() if p.expires_at else None,
+                },
+            )
+        await self._db.flush()
+
     async def issue(
         self,
         *,
@@ -54,6 +93,8 @@ class GameTicketService:
             or character.status != CharacterStatus.active
         ):
             raise AppError(CHARACTER_NOT_FOUND, "Personagem não encontrado.", status_code=404)
+
+        await self._assert_not_game_blocked(account_id)
 
         # single-session: kick hint via presence (Fase 3 registry)
         presence = await self._redis.get(f"presence:character:{character_id}")
@@ -157,6 +198,13 @@ class GameTicketService:
         character = await self._db.get(Character, record.character_id)
         if account is None or character is None:
             raise AppError(TICKET_INVALID, "Ticket inválido.", status_code=404)
+
+        try:
+            await self._assert_not_game_blocked(account.id)
+        except AppError:
+            record.status = GameTicketStatus.invalidated
+            await self._db.commit()
+            raise
 
         profile_id = await self.allocate_profile(character.id, server_id)
         character.last_played_at = utcnow()

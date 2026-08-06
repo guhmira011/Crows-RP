@@ -141,7 +141,12 @@ public sealed class ConfigurationService : IConfigurationService
         LauncherVersion = "0.1.0",
         UpdateChannel = ProductionEndpoints.DefaultUpdateChannel,
         UpdateSource = ProductionEndpoints.UpdateSource,
-        AllowChannelSelection = false
+        AllowChannelSelection = false,
+#if DEBUG
+        DeveloperMode = true,
+#else
+        DeveloperMode = false,
+#endif
     };
 
     private static void Normalize(AppConfig config)

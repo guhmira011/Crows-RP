@@ -30,4 +30,28 @@ public partial class MainWindow : Window
         if (_viewModel.DismissMessageCommand.CanExecute(null))
             _viewModel.DismissMessageCommand.Execute(null);
     }
+
+    private void OnAdminPermanentBanClick(object sender, RoutedEventArgs e)
+    {
+        _viewModel.AdminElevationPassword = AdminElevationBox.Password;
+        if (_viewModel.AdminPermanentBanCommand.CanExecute(null))
+            _viewModel.AdminPermanentBanCommand.Execute(null);
+        AdminElevationBox.Password = string.Empty;
+    }
+
+    private void OnAdminAssignRoleClick(object sender, RoutedEventArgs e)
+    {
+        _viewModel.AdminElevationPassword = AdminRoleElevationBox.Password;
+        if (_viewModel.AdminAssignRoleCommand.CanExecute(null))
+            _viewModel.AdminAssignRoleCommand.Execute(null);
+        AdminRoleElevationBox.Password = string.Empty;
+    }
+
+    private void OnAdminToggleMaintenanceClick(object sender, RoutedEventArgs e)
+    {
+        _viewModel.AdminElevationPassword = AdminMaintenanceElevationBox.Password;
+        if (_viewModel.AdminToggleMaintenanceCommand.CanExecute(null))
+            _viewModel.AdminToggleMaintenanceCommand.Execute(null);
+        AdminMaintenanceElevationBox.Password = string.Empty;
+    }
 }

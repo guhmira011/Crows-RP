@@ -43,15 +43,12 @@ failed_login_attempts
 locked_until
 ```
 
-Campos **planejados** (documentados agora, implementação futura):
+Roles e punições vivem em tabelas RBAC (`account_roles`, `punishments`) — ver
+[RBAC_ARCHITECTURE.md](RBAC_ARCHITECTURE.md). Campos ainda planejados:
 
 ```text
-email_verified         bool — Fase 9 (fluxo de verificação)
-role                   string — Fase 9 (admin/moderador/player)
-permission_group       FK futura para grupos de permissão
-ban_reason             texto — motivo do banimento
-ban_until              timestamp — ban temporário (null = permanente com status banned)
-two_factor_enabled     bool — MFA futura
+email_verified         bool — fluxo de verificação (futuro)
+two_factor_enabled     bool — MFA completa (futuro; elevation parcial já existe)
 created_by             UUID — origem administrativa (null = auto-cadastro)
 updated_by             UUID — última alteração administrativa
 ```

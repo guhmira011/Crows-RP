@@ -18,4 +18,10 @@ public sealed class AppConfig
     public string UpdateSource { get; set; } = ProductionEndpoints.UpdateSource;
     /// <summary>Quando true, a UI permite trocar stable/beta/development.</summary>
     public bool AllowChannelSelection { get; set; }
+
+    /// <summary>
+    /// Permite SkyMpClientPath / runtime/client-staging. Em Release o padrão é false.
+    /// Builds DEBUG começam com true via ConfigurationService.
+    /// </summary>
+    public bool DeveloperMode { get; set; }
 }

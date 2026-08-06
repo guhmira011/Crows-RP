@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, Request
 from app.api.dependencies import (
     AuthContext,
     client_ip,
+    get_authorization_service,
     get_current_auth,
     get_identity_service,
     get_rate_limit,
@@ -17,11 +18,12 @@ from app.schemas import (
     LoginResponse,
     AccountBrief,
     LogoutRequest,
-    MeResponse,
     RefreshRequest,
     RegisterRequest,
     RegisterResponse,
 )
+from app.schemas.admin import MeAccount, MeFullResponse
+from app.services.authorization import AuthorizationService
 from app.services.identity import IdentityService
 from app.services.rate_limit import RateLimitService
 
@@ -98,11 +100,20 @@ async def logout(
     await identity.logout(body.refreshToken, client_ip(request))
 
 
-@router.get("/me", response_model=MeResponse)
-async def me(auth: AuthContext = Depends(get_current_auth)):
-    return MeResponse(
-        id=auth.account.id,
-        username=auth.account.username,
-        status=auth.account.status.value,
-        createdAt=auth.account.created_at,
+@router.get("/me", response_model=MeFullResponse)
+async def me(
+    auth: AuthContext = Depends(get_current_auth),
+    authz: AuthorizationService = Depends(get_authorization_service),
+):
+    roles = await authz.get_active_roles(auth.account_id)
+    perms = await authz.get_effective_permissions(auth.account_id)
+    return MeFullResponse(
+        account=MeAccount(
+            id=auth.account.id,
+            username=auth.account.username,
+            status=auth.account.status.value,
+            createdAt=auth.account.created_at,
+        ),
+        roles=[r.code for r in roles],
+        permissions=sorted(perms),
     )

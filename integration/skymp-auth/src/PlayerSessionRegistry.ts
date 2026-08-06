@@ -3,6 +3,7 @@ export type PlayerBinding = {
   characterId: string;
   profileId: number;
   username?: string;
+  characterName?: string;
   connectedAt: number;
 };
 
@@ -37,6 +38,13 @@ export class PlayerSessionRegistry {
 
   findUserIdByCharacter(characterId: string): number | undefined {
     return this.byCharacterId.get(characterId);
+  }
+
+  findUserIdByAccount(accountId: string): number | undefined {
+    for (const [userId, binding] of this.byUserId) {
+      if (binding.accountId === accountId) return userId;
+    }
+    return undefined;
   }
 
   clear(): void {

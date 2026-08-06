@@ -90,6 +90,22 @@ try {
 }
 finally { Pop-Location }
 
+# Evitar conflito com o stack Docker público (porta UDP do jogo)
+try {
+  $dockerSky = docker ps --filter "name=skyrp-skymp-server" --format "{{.Names}}" 2>$null
+  if ($dockerSky) {
+    Fail @"
+SkyMP Docker já está em execução ($dockerSky) e publica a porta do jogo.
+Não inicie o servidor Node local em paralelo — isso impede outros jogadores de conectar.
+
+Para o stack público: docker compose -f docker-compose.yml --profile full up -d
+Para parar o Docker e usar só o Node local: docker compose -f docker-compose.yml --profile full stop skymp-server
+"@
+  }
+} catch {
+  # docker ausente / inacessível — segue com Node local
+}
+
 # Encerrar instância anterior gerenciada por nós
 if (Test-Path $PidFile) {
   & (Join-Path $PSScriptRoot "Stop-SkyMpServer.ps1")
