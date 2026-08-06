@@ -16,6 +16,9 @@ public static class ProductionEndpoints
     /// <summary>Feed do pacote oficial do cliente (~377 MB). Separado do Velopack.</summary>
     public const string ClientPackageFeed = "http://152.243.189.244:8090/client";
 
+    /// <summary>Feed da modlist Crows RP. Separado do Velopack e do pacote de cliente.</summary>
+    public const string ModlistFeed = "http://152.243.189.244:8090/mods";
+
     public const string DefaultUpdateChannel = UpdateChannels.Stable;
 
     public static string ServerEndpointText => $"{ServerAddress}:{ServerPort}";

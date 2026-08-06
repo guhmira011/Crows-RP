@@ -92,10 +92,41 @@
       console.warn(
         "[CROWS_ENCOUNTER] attach nao encontrado (opcional). Build: npm run build em integration/crows-monsters",
       );
-      return;
+    } else {
+      require(monstersAttach)(mp);
     }
-    require(monstersAttach)(mp);
   } catch (e) {
     console.error("[CROWS_ENCOUNTER] falha ao anexar:", e && e.stack ? e.stack : e);
+  }
+
+  try {
+    if (typeof mp === "undefined") return;
+    const path = require("path");
+    const fs = require("fs");
+    let clock = null;
+    let dir = process.cwd();
+    for (let i = 0; i < 8; i++) {
+      const probe = path.join(dir, "integration", "crows-world-clock", "attach-world-clock.js");
+      if (fs.existsSync(probe)) {
+        clock = probe;
+        break;
+      }
+      const parent = path.dirname(dir);
+      if (parent === dir) break;
+      dir = parent;
+    }
+    if (!clock) {
+      console.warn("[CROWS_CLOCK] attach-world-clock.js nao encontrado");
+      return;
+    }
+    global.__crowsWorldClock = require(clock)(mp, {
+      startHour: 22,
+      timeScale: 8,
+      broadcastMs: 5000,
+      log: (m) => console.log(m),
+    });
+    console.log("[CROWS_CLOCK] WorldClock anexado");
+  } catch (e) {
+    console.error("[CROWS_CLOCK] falha ao anexar:", e && e.stack ? e.stack : e);
   }
 })();

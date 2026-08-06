@@ -166,6 +166,7 @@ _ADMIN_EXTRA = (
     PermissionCodes.PUNISHMENTS_SOFT_BAN,
     PermissionCodes.PUNISHMENTS_REVOKE,
     PermissionCodes.INVENTORY_READ,
+    PermissionCodes.INVENTORY_ADJUST,
     PermissionCodes.ECONOMY_READ,
     PermissionCodes.AUDIT_READ,
     PermissionCodes.WHITELIST_READ,

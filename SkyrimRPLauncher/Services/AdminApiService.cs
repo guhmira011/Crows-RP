@@ -102,6 +102,16 @@ public sealed class AdminAccountRoleRow
     public bool IsActive => RevokedAt is null;
 }
 
+public sealed class AdminItemCatalogRow
+{
+    public string Id { get; init; } = string.Empty;
+    public int BaseId { get; init; }
+    public string Name { get; init; } = string.Empty;
+    public string Category { get; init; } = string.Empty;
+
+    public string Display => $"{Name}  ·  {Id}  ·  {Category}";
+}
+
 public interface IAdminApiService
 {
     Task<(IReadOnlyList<AdminUserRow> Items, int Total, string? Error)> SearchUsersAsync(
@@ -167,6 +177,12 @@ public interface IAdminApiService
 
     Task<(bool Ok, string? Error)> SetMaintenanceAsync(
         bool enabled, string? message, string elevationToken, CancellationToken ct = default);
+
+    Task<(IReadOnlyList<AdminItemCatalogRow> Items, string? Error)> SearchItemCatalogAsync(
+        string? query, int limit = 200, CancellationToken ct = default);
+
+    Task<(bool Ok, string? Note, string? Error)> GiveItemAsync(
+        Guid characterId, int baseId, int count, string? reason, CancellationToken ct = default);
 }
 
 public sealed class AdminApiService : IAdminApiService
@@ -639,5 +655,60 @@ public sealed class AdminApiService : IAdminApiService
         using var res = await _http.SendAsync(req, ct).ConfigureAwait(false);
         if (res.IsSuccessStatusCode) return (true, null);
         return (false, ForbiddenOrFail(res, "Falha ao alterar manutenção."));
+    }
+
+    public async Task<(IReadOnlyList<AdminItemCatalogRow> Items, string? Error)> SearchItemCatalogAsync(
+        string? query, int limit = 200, CancellationToken ct = default)
+    {
+        var q = string.IsNullOrWhiteSpace(query) ? "" : $"&q={Uri.EscapeDataString(query.Trim())}";
+        using var req = Auth(HttpMethod.Get, $"/api/v1/admin/inventory/catalog?limit={limit}{q}");
+        using var res = await _http.SendAsync(req, ct).ConfigureAwait(false);
+        if (!res.IsSuccessStatusCode)
+            return (Array.Empty<AdminItemCatalogRow>(), ForbiddenOrFail(res, "Falha ao carregar catálogo de itens."));
+
+        using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync(ct).ConfigureAwait(false));
+        var items = new List<AdminItemCatalogRow>();
+        foreach (var el in doc.RootElement.EnumerateArray())
+        {
+            items.Add(new AdminItemCatalogRow
+            {
+                Id = el.TryGetProperty("id", out var id) ? id.GetString() ?? "" : "",
+                BaseId = el.TryGetProperty("baseId", out var bid) ? bid.GetInt32() : 0,
+                Name = el.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "",
+                Category = el.TryGetProperty("category", out var c) ? c.GetString() ?? "" : "",
+            });
+        }
+
+        return (items, null);
+    }
+
+    public async Task<(bool Ok, string? Note, string? Error)> GiveItemAsync(
+        Guid characterId, int baseId, int count, string? reason, CancellationToken ct = default)
+    {
+        var payload = JsonSerializer.Serialize(new { characterId, baseId, count, reason });
+        using var req = Auth(HttpMethod.Post, "/api/v1/admin/inventory/give");
+        req.Content = new StringContent(payload, Encoding.UTF8, "application/json");
+        using var res = await _http.SendAsync(req, ct).ConfigureAwait(false);
+        if (!res.IsSuccessStatusCode)
+        {
+            var bodyText = await res.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+            try
+            {
+                using var errDoc = JsonDocument.Parse(bodyText);
+                if (errDoc.RootElement.TryGetProperty("error", out var err) &&
+                    err.TryGetProperty("message", out var msg) &&
+                    msg.GetString() is { Length: > 0 } m)
+                    return (false, null, m);
+            }
+            catch (JsonException)
+            {
+                // ignore parse errors
+            }
+
+            return (false, null, ForbiddenOrFail(res, "Falha ao enfileirar entrega de item."));
+        }
+        using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync(ct).ConfigureAwait(false));
+        var note = doc.RootElement.TryGetProperty("note", out var n) ? n.GetString() : null;
+        return (true, note, null);
     }
 }

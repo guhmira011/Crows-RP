@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from datetime import datetime
 from uuid import UUID
 
@@ -8,24 +9,29 @@ from sqlalchemy import func, or_, select
 
 from app.api.dependencies import (
     AuthContext,
+    get_admin_audit_service,
     get_admin_elevation_service,
     get_admin_user_queries,
     get_authorization_service,
     get_current_auth,
     get_game_administration_service,
+    get_game_ticket_service,
     get_punishment_service,
     get_role_service,
+    get_settings_dep,
     require_permission,
 )
-from app.core.errors import MODULE_UNAVAILABLE, TARGET_NOT_FOUND, AppError
+from app.core.config import Settings
+from app.core.errors import MODULE_UNAVAILABLE, TARGET_NOT_FOUND, VALIDATION_ERROR, AppError
 from app.core.ids import new_uuid7
-from app.domain.permissions import PermissionCodes
+from app.domain.permissions import PermissionCodes, RoleCodes
 from app.models import (
     Account,
     AccountRole,
     AdminAction,
     Character,
     CharacterStatus,
+    EngineProfile,
     Permission,
     RefreshSession,
     Report,
@@ -42,6 +48,9 @@ from app.schemas.admin import (
     CreateReportRequest,
     ElevationRequest,
     ElevationResponse,
+    GiveItemRequest,
+    GiveItemResponse,
+    ItemCatalogEntry,
     PaginatedAudit,
     PaginatedCharacters,
     PaginatedReports,
@@ -54,13 +63,19 @@ from app.schemas.admin import (
     SessionAdminOut,
     UpdateReportRequest,
 )
+from app.services.admin_audit import AdminAuditService
 from app.services.admin_elevation import AdminElevationService
 from app.services.authorization import AuthorizationService
 from app.services.game_administration import GameAdministrationService
+from app.services.game_ticket import GameTicketService
+from app.services.item_catalog import search_item_catalog
 from app.services.punishment import PunishmentService
 from app.services.role_service import RoleService
+from app.database.redis import get_redis
 from app.database.session import get_db
 from sqlalchemy.ext.asyncio import AsyncSession
+
+GIVE_ITEM_QUEUE_KEY = "admin:give_item:queue"
 
 router = APIRouter(prefix="/api/v1/admin", tags=["admin"])
 
@@ -661,19 +676,101 @@ async def update_report(
     )
 
 
+@router.get("/inventory/catalog", response_model=list[ItemCatalogEntry])
+async def inventory_catalog(
+    q: str | None = Query(None, max_length=120),
+    limit: int = Query(200, ge=1, le=500),
+    _auth: AuthContext = Depends(
+        require_permission(PermissionCodes.INVENTORY_READ, PermissionCodes.INVENTORY_ADJUST)
+    ),
+):
+    return [ItemCatalogEntry(**row) for row in search_item_catalog(q, limit=limit)]
+
+
+@router.post("/inventory/give", response_model=GiveItemResponse)
+async def inventory_give(
+    body: GiveItemRequest,
+    auth: AuthContext = Depends(require_permission(PermissionCodes.INVENTORY_ADJUST)),
+    authz: AuthorizationService = Depends(get_authorization_service),
+    tickets: GameTicketService = Depends(get_game_ticket_service),
+    audit: AdminAuditService = Depends(get_admin_audit_service),
+    settings: Settings = Depends(get_settings_dep),
+    db: AsyncSession = Depends(get_db),
+    redis=Depends(get_redis),
+):
+    character = await db.get(Character, body.characterId)
+    if character is None:
+        raise AppError(TARGET_NOT_FOUND, "Personagem não encontrado.", status_code=404)
+
+    # Give-item: permitir a própria conta; SUPERADMIN pode dar a qualquer um.
+    # Demais roles precisam de hierarquia estrita (não administram iguais/superiores).
+    if character.account_id != auth.account_id:
+        actor_roles = await authz.get_active_roles(auth.account_id)
+        is_superadmin = any(r.code == RoleCodes.SUPERADMIN for r in actor_roles)
+        if not is_superadmin:
+            await authz.require_can_manage(auth.account_id, character.account_id)
+
+    profile = await db.scalar(
+        select(EngineProfile).where(EngineProfile.character_id == character.id)
+    )
+    if profile is None:
+        profile_id = await tickets.allocate_profile(character.id, settings.game_server_id)
+    else:
+        profile_id = int(profile.profile_id)
+
+    command_id = str(new_uuid7())
+    payload = {
+        "id": command_id,
+        "characterId": str(character.id),
+        "accountId": str(character.account_id),
+        "profileId": profile_id,
+        "baseId": int(body.baseId),
+        "count": int(body.count),
+        "attempts": 0,
+        "nextAt": 0,
+        "createdBy": str(auth.account_id),
+        "reason": body.reason,
+    }
+    await redis.rpush(GIVE_ITEM_QUEUE_KEY, json.dumps(payload))
+    await audit.log(
+        actor_account_id=auth.account_id,
+        action_type="inventory.give",
+        result="queued",
+        target_account_id=character.account_id,
+        target_character_id=character.id,
+        required_permission=PermissionCodes.INVENTORY_ADJUST,
+        reason=body.reason,
+        metadata={"baseId": body.baseId, "count": body.count, "profileId": profile_id, "commandId": command_id},
+    )
+    await db.commit()
+    return GiveItemResponse(
+        queued=True,
+        commandId=command_id,
+        characterId=character.id,
+        profileId=profile_id,
+        baseId=body.baseId,
+        count=body.count,
+        note="Entrega quando o personagem estiver online no servidor (até ~10 min).",
+    )
+
+
 @router.get("/inventory/{account_id}")
 async def inventory_read(
     account_id: UUID,
     _auth: AuthContext = Depends(require_permission(PermissionCodes.INVENTORY_READ)),
 ):
-    return {"accountId": str(account_id), "items": [], "note": "Módulo ainda sem dados de inventário."}
+    return {"accountId": str(account_id), "items": [], "note": "Leitura de inventário persistente ainda não disponível."}
 
 
 @router.post("/inventory/{account_id}/adjust")
 async def inventory_adjust(
     _auth: AuthContext = Depends(require_permission(PermissionCodes.INVENTORY_ADJUST)),
 ):
-    raise AppError(MODULE_UNAVAILABLE, "Ajuste de inventário indisponível nesta versão.", status_code=501)
+    raise AppError(
+        MODULE_UNAVAILABLE,
+        "Use POST /api/v1/admin/inventory/give para entregar itens a personagens online.",
+        status_code=501,
+    )
 
 
 @router.get("/economy/{account_id}")

@@ -19,6 +19,12 @@ public sealed class AppConfig
     /// <summary>Quando true, a UI permite trocar stable/beta/development.</summary>
     public bool AllowChannelSelection { get; set; }
 
+    /// <summary>Canal da modlist (independente do canal do launcher; default alinhado).</summary>
+    public string ModlistChannel { get; set; } = UpdateChannels.Stable;
+
+    /// <summary>Quando true, a UI permite trocar o canal da modlist.</summary>
+    public bool AllowModlistChannelSelection { get; set; }
+
     /// <summary>
     /// Permite SkyMpClientPath / runtime/client-staging. Em Release o padrão é false.
     /// Builds DEBUG começam com true via ConfigurationService.
