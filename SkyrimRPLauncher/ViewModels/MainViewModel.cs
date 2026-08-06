@@ -125,6 +125,7 @@ public sealed partial class MainViewModel : ViewModelBase
 
         Characters = new ObservableCollection<CharacterSummary>();
         InitAdminCollections();
+        InitInventoryCollections();
 
         PrimaryActionCommand = new AsyncRelayCommand(ExecutePrimaryActionAsync, () => !IsBusy && IsPrimaryActionEnabled);
         BrowseSkyrimCommand = new AsyncRelayCommand(BrowseSkyrimAsync, () => !IsBusy);
@@ -142,6 +143,7 @@ public sealed partial class MainViewModel : ViewModelBase
         DismissMessageCommand = new RelayCommand(ClearMessage);
         OpenAccountCommand = new RelayCommand(OpenAccount);
         InitAdminCommands();
+        InitInventoryCommands();
         InitModsCommands();
         OpenCharactersCommand = new RelayCommand(OpenCharacters);
         CloseAuthCommand = new RelayCommand(CloseAuth);

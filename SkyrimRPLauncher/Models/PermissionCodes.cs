@@ -25,4 +25,13 @@ public static class PermissionCodes
     public const string ServersMaintenance = "servers.maintenance";
     public const string InventoryRead = "inventory.read";
     public const string InventoryAdjust = "inventory.adjust";
+    public const string InventoryView = "inventory.view";
+    public const string InventoryGrant = "inventory.grant";
+    public const string InventoryRemove = "inventory.remove";
+    public const string InventoryEdit = "inventory.edit";
+    public const string InventoryTransfer = "inventory.transfer";
+    public const string InventoryRollback = "inventory.rollback";
+    public const string InventoryReconcile = "inventory.reconcile";
+    public const string InventoryViewAudit = "inventory.view_audit";
+    public const string InventoryCancelPending = "inventory.cancel_pending";
 }

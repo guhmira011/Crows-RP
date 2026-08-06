@@ -17,6 +17,15 @@ from app.api.dependencies import (
     require_service_key,
 )
 from app.schemas.admin import DisconnectRequest
+from app.schemas.inventory import (
+    CharacterInventoryReadyRequest,
+    InventoryMutateCommandOut,
+    InventoryMutateResultBody,
+    InventoryQueryRequestOut,
+    InventoryQueryResultBody,
+    PendingInventoryMutationsResponse,
+    PendingInventoryQueriesResponse,
+)
 from app.services.game_administration import GameAdministrationService
 from app.database.session import get_db
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -24,6 +33,16 @@ from app.core.config import Settings
 from app.core.errors import CHARACTER_NOT_FOUND, VALIDATION_ERROR, AppError
 from app.core.security_utils import hash_ip
 from app.database.redis import get_redis
+from app.adapters.inventory.skymp import (
+    INVENTORY_MUTATE_QUEUE_KEY,
+    INVENTORY_MUTATE_RESULT_PREFIX,
+    INVENTORY_QUERY_QUEUE_KEY,
+    INVENTORY_QUERY_RESULT_PREFIX,
+)
+from app.api.dependencies import get_inventory_transaction_service
+from app.services.inventory.transactions import InventoryTransactionService
+from app.models import EngineProfile
+from sqlalchemy import select
 from app.schemas import (
     GameTicketResponse,
     ProfileAllocateRequest,
@@ -40,6 +59,8 @@ router = APIRouter(tags=["game"])
 
 GIVE_ITEM_QUEUE_KEY = "admin:give_item:queue"
 GIVE_ITEM_MAX_ATTEMPTS = 120
+INVENTORY_QUERY_RESULT_TTL_SECONDS = 30
+INVENTORY_MUTATE_RESULT_TTL_SECONDS = 60
 
 
 class GiveItemCommandOut(BaseModel):
@@ -223,6 +244,130 @@ async def requeue_give_items(body: RequeueGiveItemRequest, redis=Depends(get_red
         await redis.rpush(GIVE_ITEM_QUEUE_KEY, json.dumps(data))
         queued += 1
     return {"queued": queued, "dropped": dropped}
+
+
+@router.get(
+    "/internal/v1/game/admin/pending-inventory-queries",
+    response_model=PendingInventoryQueriesResponse,
+    dependencies=[Depends(require_service_key)],
+)
+async def pending_inventory_queries(redis=Depends(get_redis), limit: int = 40):
+    """Consome pedidos de leitura de inventário para o gamemode (mp.get inventory)."""
+    ready: list[InventoryQueryRequestOut] = []
+    for _ in range(max(1, min(limit, 100))):
+        raw = await redis.lpop(INVENTORY_QUERY_QUEUE_KEY)
+        if raw is None:
+            break
+        text = raw.decode() if isinstance(raw, bytes) else str(raw)
+        try:
+            data = json.loads(text)
+            ready.append(
+                InventoryQueryRequestOut(
+                    requestId=str(data["requestId"]),
+                    profileId=int(data["profileId"]),
+                    characterId=str(data["characterId"]) if data.get("characterId") else None,
+                )
+            )
+        except (KeyError, TypeError, ValueError, json.JSONDecodeError):
+            continue
+    return PendingInventoryQueriesResponse(requests=ready)
+
+
+@router.post(
+    "/internal/v1/game/admin/inventory-query-result",
+    dependencies=[Depends(require_service_key)],
+)
+async def inventory_query_result(body: InventoryQueryResultBody, redis=Depends(get_redis)):
+    """Gamemode reporta o resultado de mp.get(actorId, 'inventory')."""
+    key = f"{INVENTORY_QUERY_RESULT_PREFIX}{body.requestId}"
+    payload = body.model_dump()
+    await redis.setex(key, INVENTORY_QUERY_RESULT_TTL_SECONDS, json.dumps(payload))
+    return {"ok": True, "requestId": body.requestId}
+
+
+@router.get(
+    "/internal/v1/game/admin/pending-inventory-mutations",
+    response_model=PendingInventoryMutationsResponse,
+    dependencies=[Depends(require_service_key)],
+)
+async def pending_inventory_mutations(redis=Depends(get_redis), limit: int = 40):
+    """Consome comandos ADD_ITEM/REMOVE_ITEM para o gamemode aplicar via get/set."""
+    ready: list[InventoryMutateCommandOut] = []
+    for _ in range(max(1, min(limit, 100))):
+        raw = await redis.lpop(INVENTORY_MUTATE_QUEUE_KEY)
+        if raw is None:
+            break
+        text = raw.decode() if isinstance(raw, bytes) else str(raw)
+        try:
+            data = json.loads(text)
+            ready.append(
+                InventoryMutateCommandOut(
+                    commandId=str(data["commandId"]),
+                    transactionId=str(data["transactionId"]) if data.get("transactionId") else None,
+                    characterId=str(data["characterId"]) if data.get("characterId") else None,
+                    profileId=int(data["profileId"]),
+                    operation=str(data["operation"]),
+                    item=dict(data.get("item") or {}),
+                    quantity=int(data["quantity"]),
+                    allowRemoveEquipped=bool(data.get("allowRemoveEquipped")),
+                    expected=dict(data.get("expected") or {}),
+                    correlationId=str(data["correlationId"]) if data.get("correlationId") else None,
+                )
+            )
+        except (KeyError, TypeError, ValueError, json.JSONDecodeError):
+            continue
+    return PendingInventoryMutationsResponse(commands=ready)
+
+
+@router.post(
+    "/internal/v1/game/admin/inventory-mutate-result",
+    dependencies=[Depends(require_service_key)],
+)
+async def inventory_mutate_result(body: InventoryMutateResultBody, redis=Depends(get_redis)):
+    key = f"{INVENTORY_MUTATE_RESULT_PREFIX}{body.commandId}"
+    await redis.setex(key, INVENTORY_MUTATE_RESULT_TTL_SECONDS, json.dumps(body.model_dump()))
+    return {"ok": True, "commandId": body.commandId}
+
+
+@router.post(
+    "/internal/v1/game/inventory/character-ready",
+    dependencies=[Depends(require_service_key)],
+)
+async def inventory_character_ready(
+    body: CharacterInventoryReadyRequest,
+    service: InventoryTransactionService = Depends(get_inventory_transaction_service),
+    tickets: GameTicketService = Depends(get_game_ticket_service),
+    db: AsyncSession = Depends(get_db),
+    redis=Depends(get_redis),
+):
+    """Chamado pelo gamemode após spawn/actor pronto — processa comandos pendentes."""
+    character_id = body.characterId
+    if character_id is None:
+        try:
+            _account, character = await tickets.lookup_profile(int(body.profileId))
+            character_id = character.id
+        except AppError:
+            profile = await db.scalar(
+                select(EngineProfile).where(EngineProfile.profile_id == int(body.profileId))
+            )
+            if profile is None:
+                raise AppError(CHARACTER_NOT_FOUND, "Perfil não encontrado.", status_code=404)
+            character_id = profile.character_id
+
+    await redis.set(
+        f"presence:character:{character_id}",
+        json.dumps({"profileId": body.profileId, "actorId": body.actorId}),
+        ex=300,
+    )
+    result = await service.process_pending_commands(character_id)
+    await db.commit()
+    return {
+        "characterId": str(character_id),
+        "processed": result.processed,
+        "applied": result.applied,
+        "failed": result.failed,
+        "remaining": result.remaining,
+    }
 
 
 @router.post(

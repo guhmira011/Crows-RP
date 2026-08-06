@@ -579,6 +579,9 @@
                         <Button Content="Itens" Style="{StaticResource GhostButton}" Margin="0,0,6,6"
                                 Command="{Binding SelectAdminSectionCommand}" CommandParameter="items"
                                 Visibility="{Binding ShowAdminItems, Converter={StaticResource BoolToVisibility}}"/>
+                        <Button Content="Inventário" Style="{StaticResource GhostButton}" Margin="0,0,6,6"
+                                Command="{Binding SelectAdminSectionCommand}" CommandParameter="inventory"
+                                Visibility="{Binding ShowAdminInventory, Converter={StaticResource BoolToVisibility}}"/>
                     </WrapPanel>
                     <Grid Grid.Row="2">
                         <!-- USUÁRIOS -->
@@ -1007,6 +1010,310 @@
                                            Foreground="#66FFFFFF" FontSize="11" Margin="0,14,0,0" TextWrapping="Wrap"/>
                                 <TextBlock Text="{Binding AdminStatusText}" Foreground="#AAFFFFFF" Margin="0,12,0,0" TextWrapping="Wrap"/>
                             </StackPanel>
+                        </Grid>
+
+                        <!-- INVENTÁRIO (Fase 3) -->
+                        <Grid Visibility="{Binding IsAdminInventorySection, Converter={StaticResource BoolToVisibility}}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="0.85*"/>
+                                <ColumnDefinition Width="1.4*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <DockPanel Grid.Column="0" Margin="0,0,10,0">
+                                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                                    <TextBox Width="180" Style="{StaticResource SettingsField}"
+                                             Text="{Binding InventorySearchQuery, UpdateSourceTrigger=PropertyChanged}"
+                                             ToolTip="Nome, UUID, conta, profileId ou actorId"/>
+                                    <Button Content="Buscar" Style="{StaticResource GhostButton}" Margin="8,0,0,0"
+                                            Command="{Binding InventorySearchCommand}"/>
+                                </StackPanel>
+                                <TextBlock DockPanel.Dock="Top" Text="Personagens" Foreground="{StaticResource BrushGold}" Margin="0,0,0,6"/>
+                                <Button DockPanel.Dock="Bottom" Content="Abrir inventário" Style="{StaticResource GhostButton}" Margin="0,8,0,0"
+                                        Command="{Binding InventoryOpenCharacterCommand}"/>
+                                <ListBox Style="{StaticResource AdminListBox}"
+                                         ItemsSource="{Binding InventorySearchResults}"
+                                         SelectedItem="{Binding SelectedInventoryCharacter}">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="0,4">
+                                                <TextBlock Text="{Binding CharacterName}" Foreground="White" FontWeight="SemiBold"/>
+                                                <TextBlock Text="{Binding Subtitle}" Foreground="#88FFFFFF" FontSize="11"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </DockPanel>
+
+                            <Grid Grid.Column="1">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+
+                                <TextBlock Grid.Row="0" Text="{Binding InventoryHeaderText}" Foreground="#CCFFFFFF"
+                                           TextWrapping="Wrap" Margin="0,0,0,8"/>
+
+                                <WrapPanel Grid.Row="1" Margin="0,0,0,8">
+                                    <Button Content="Atualizar" Style="{StaticResource GhostButton}" Margin="0,0,6,6"
+                                            Command="{Binding InventoryRefreshCommand}"/>
+                                    <Button Content="Itens" Style="{StaticResource GhostButton}" Margin="0,0,6,6"
+                                            Command="{Binding InventoryShowItemsCommand}"/>
+                                    <Button Content="Adicionar" Style="{StaticResource GhostButton}" Margin="0,0,6,6"
+                                            Command="{Binding InventoryOpenAddCommand}"
+                                            Visibility="{Binding CanGrantInventory, Converter={StaticResource BoolToVisibility}}"/>
+                                    <Button Content="Remover" Style="{StaticResource GhostButton}" Margin="0,0,6,6"
+                                            Command="{Binding InventoryOpenRemoveCommand}"
+                                            Visibility="{Binding CanRemoveInventory, Converter={StaticResource BoolToVisibility}}"/>
+                                    <Button Content="Histórico" Style="{StaticResource GhostButton}" Margin="0,0,6,6"
+                                            Command="{Binding InventoryShowHistoryCommand}"/>
+                                    <Button Content="Comandos" Style="{StaticResource GhostButton}" Margin="0,0,6,6"
+                                            Command="{Binding InventoryShowCommandsCommand}"/>
+                                    <Button Content="Reconciliação" Style="{StaticResource GhostButton}" Margin="0,0,6,6"
+                                            Command="{Binding InventoryShowReconcileCommand}"
+                                            Visibility="{Binding CanReconcileInventory, Converter={StaticResource BoolToVisibility}}"/>
+                                </WrapPanel>
+
+                                <!-- Items panel -->
+                                <DockPanel Grid.Row="2" Visibility="{Binding IsInventoryItemsPanel, Converter={StaticResource BoolToVisibility}}">
+                                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                                        <TextBox Width="200" Style="{StaticResource SettingsField}"
+                                                 Text="{Binding InventoryItemFilter, UpdateSourceTrigger=PropertyChanged}"/>
+                                        <Button Content="Filtrar" Style="{StaticResource GhostButton}" Margin="8,0,0,0"
+                                                Command="{Binding InventoryFilterItemsCommand}"/>
+                                    </StackPanel>
+                                    <ListBox Style="{StaticResource AdminListBox}"
+                                             ItemsSource="{Binding InventoryItems}"
+                                             SelectedItem="{Binding SelectedInventoryItem}">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Margin="0,4">
+                                                    <TextBlock Foreground="White" FontWeight="SemiBold">
+                                                        <Run Text="{Binding DisplayName}"/>
+                                                        <Run Text=" ×"/>
+                                                        <Run Text="{Binding Quantity}"/>
+                                                    </TextBlock>
+                                                    <TextBlock Foreground="#88FFFFFF" FontSize="11">
+                                                        <Run Text="{Binding FormIdHex}"/>
+                                                        <Run Text=" · "/>
+                                                        <Run Text="{Binding PluginName}"/>
+                                                        <Run Text=" · Eq:"/>
+                                                        <Run Text="{Binding EquippedLabel}"/>
+                                                        <Run Text=" · Enc:"/>
+                                                        <Run Text="{Binding EnchantedLabel}"/>
+                                                        <Run Text=" · "/>
+                                                        <Run Text="{Binding CatalogLabel}"/>
+                                                    </TextBlock>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </DockPanel>
+
+                                <!-- History -->
+                                <Grid Grid.Row="2" Visibility="{Binding IsInventoryHistoryPanel, Converter={StaticResource BoolToVisibility}}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <ListBox Grid.Column="0" Style="{StaticResource AdminListBox}" Margin="0,0,8,0"
+                                             ItemsSource="{Binding InventoryHistoryItems}"
+                                             SelectedItem="{Binding SelectedInventoryHistory}">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Margin="0,4">
+                                                    <TextBlock Text="{Binding StatusLabel}" Foreground="White" FontWeight="SemiBold"/>
+                                                    <TextBlock Foreground="#88FFFFFF" FontSize="11">
+                                                        <Run Text="{Binding Operation}"/>
+                                                        <Run Text=" · "/>
+                                                        <Run Text="{Binding ItemDisplay}"/>
+                                                        <Run Text=" ×"/>
+                                                        <Run Text="{Binding RequestedQuantity}"/>
+                                                    </TextBlock>
+                                                    <TextBlock Foreground="#66FFFFFF" FontSize="10" Text="{Binding Reason}"/>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                    <DockPanel Grid.Column="1">
+                                        <Button DockPanel.Dock="Top" Content="Ver auditoria" Style="{StaticResource GhostButton}" Margin="0,0,0,8"
+                                                Command="{Binding InventoryLoadAuditCommand}"
+                                                Visibility="{Binding CanViewInventoryAudit, Converter={StaticResource BoolToVisibility}}"/>
+                                        <ListBox Style="{StaticResource AdminListBox}" ItemsSource="{Binding InventoryAuditEvents}">
+                                            <ListBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel Margin="0,3">
+                                                        <TextBlock Text="{Binding Event}" Foreground="White"/>
+                                                        <TextBlock Text="{Binding Action}" Foreground="#88FFFFFF" FontSize="11"/>
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ListBox.ItemTemplate>
+                                        </ListBox>
+                                    </DockPanel>
+                                </Grid>
+
+                                <!-- Commands -->
+                                <DockPanel Grid.Row="2" Visibility="{Binding IsInventoryCommandsPanel, Converter={StaticResource BoolToVisibility}}">
+                                    <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                                        <TextBox Style="{StaticResource SettingsField}"
+                                                 Text="{Binding InventoryCancelReason, UpdateSourceTrigger=PropertyChanged}"
+                                                 ToolTip="Motivo do cancelamento"/>
+                                        <Button Content="Cancelar comando" Style="{StaticResource GhostButton}" Margin="0,8,0,0"
+                                                Command="{Binding InventoryCancelCommandCommand}"
+                                                Visibility="{Binding CanCancelInventoryPending, Converter={StaticResource BoolToVisibility}}"/>
+                                    </StackPanel>
+                                    <ListBox Style="{StaticResource AdminListBox}"
+                                             ItemsSource="{Binding InventoryCommands}"
+                                             SelectedItem="{Binding SelectedInventoryCommand}">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Margin="0,4">
+                                                    <TextBlock Text="{Binding StatusLabel}" Foreground="White" FontWeight="SemiBold"/>
+                                                    <TextBlock Foreground="#88FFFFFF" FontSize="11">
+                                                        <Run Text="{Binding Operation}"/>
+                                                        <Run Text=" · "/>
+                                                        <Run Text="{Binding ItemDisplay}"/>
+                                                        <Run Text=" ×"/>
+                                                        <Run Text="{Binding Quantity}"/>
+                                                        <Run Text=" · tentativas "/>
+                                                        <Run Text="{Binding Attempts}"/>
+                                                        <Run Text="/"/>
+                                                        <Run Text="{Binding MaxAttempts}"/>
+                                                    </TextBlock>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </DockPanel>
+
+                                <!-- Reconcile -->
+                                <DockPanel Grid.Row="2" Visibility="{Binding IsInventoryReconcilePanel, Converter={StaticResource BoolToVisibility}}">
+                                    <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                                        <TextBlock Text="{Binding InventoryReconciliation.SummaryText, FallbackValue=''}" Foreground="#CCFFFFFF" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                                        <ListBox Height="70" Style="{StaticResource AdminListBox}" Margin="0,0,0,6"
+                                                 ItemsSource="{Binding InventoryUncertainTexts}">
+                                            <ListBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding}" Foreground="#CCFFFFFF" TextWrapping="Wrap" Margin="0,2"/>
+                                                </DataTemplate>
+                                            </ListBox.ItemTemplate>
+                                        </ListBox>
+                                        <TextBox Style="{StaticResource SettingsField}"
+                                                 Text="{Binding InventoryResolveKind, UpdateSourceTrigger=PropertyChanged}"
+                                                 ToolTip="ACCEPT_LIVE_AS_NEW_SNAPSHOT | IGNORE_DIVERGENCE | MARK_TRANSACTION_APPLIED | MARK_TRANSACTION_NOT_APPLIED | CANCEL_PENDING_COMMAND"/>
+                                        <TextBox Style="{StaticResource SettingsField}" Margin="0,6,0,0"
+                                                 Text="{Binding InventoryResolveReason, UpdateSourceTrigger=PropertyChanged}"
+                                                 ToolTip="Motivo da resolução"/>
+                                        <Button Content="Resolver" Style="{StaticResource GhostButton}" Margin="0,8,0,0"
+                                                Command="{Binding InventoryResolveCommand}"/>
+                                    </StackPanel>
+                                    <ListBox Style="{StaticResource AdminListBox}"
+                                             ItemsSource="{Binding InventoryReconciliationItems}">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Margin="0,4">
+                                                    <TextBlock Foreground="White" FontWeight="SemiBold">
+                                                        <Run Text="{Binding DivergenceType}"/>
+                                                        <Run Text=" · "/>
+                                                        <Run Text="{Binding Severity}"/>
+                                                    </TextBlock>
+                                                    <TextBlock Foreground="#88FFFFFF" FontSize="11">
+                                                        <Run Text="baseId "/>
+                                                        <Run Text="{Binding BaseId}"/>
+                                                        <Run Text=" · snap "/>
+                                                        <Run Text="{Binding SnapshotQuantity}"/>
+                                                        <Run Text=" · live "/>
+                                                        <Run Text="{Binding LiveQuantity}"/>
+                                                    </TextBlock>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </DockPanel>
+
+                                <TextBlock Grid.Row="3" Text="{Binding InventoryStatusText}" Foreground="#AAFFFFFF"
+                                           Margin="0,10,0,0" TextWrapping="Wrap"/>
+                            </Grid>
+
+                            <!-- Add modal -->
+                            <Border Grid.ColumnSpan="2" Background="#E0071015"
+                                    Visibility="{Binding IsInventoryAddOpen, Converter={StaticResource BoolToVisibility}}"
+                                    Panel.ZIndex="5">
+                                <Border Width="420" Background="#F20F161B" BorderBrush="#47E6C17A" BorderThickness="1"
+                                        CornerRadius="12" Padding="20" VerticalAlignment="Center" HorizontalAlignment="Center">
+                                    <StackPanel>
+                                        <TextBlock Text="Adicionar item" Foreground="{StaticResource BrushGold}" FontSize="16" Margin="0,0,0,12"/>
+                                        <TextBox Style="{StaticResource SettingsField}" Margin="0,0,0,6"
+                                                 Text="{Binding InventoryAddCatalogQuery, UpdateSourceTrigger=PropertyChanged}" ToolTip="Busca no catálogo"/>
+                                        <Button Content="Buscar catálogo" Style="{StaticResource GhostButton}" Margin="0,0,0,8"
+                                                Command="{Binding InventorySearchCatalogCommand}"/>
+                                        <ListBox Height="120" Style="{StaticResource AdminListBox}" Margin="0,0,0,8"
+                                                 ItemsSource="{Binding InventoryAddCatalog}"
+                                                 SelectedItem="{Binding SelectedInventoryAddCatalogItem}">
+                                            <ListBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding Display}" Foreground="White" Margin="0,3"/>
+                                                </DataTemplate>
+                                            </ListBox.ItemTemplate>
+                                        </ListBox>
+                                        <TextBlock Text="Base ID" Foreground="#AAFFFFFF" FontSize="11"/>
+                                        <TextBox Style="{StaticResource SettingsField}" Text="{Binding InventoryAddBaseIdText, UpdateSourceTrigger=PropertyChanged}"/>
+                                        <TextBlock Text="Quantidade" Foreground="#AAFFFFFF" FontSize="11" Margin="0,8,0,0"/>
+                                        <TextBox Style="{StaticResource SettingsField}" Text="{Binding InventoryAddQuantityText, UpdateSourceTrigger=PropertyChanged}"/>
+                                        <TextBlock Text="Motivo" Foreground="#AAFFFFFF" FontSize="11" Margin="0,8,0,0"/>
+                                        <TextBox Style="{StaticResource SettingsField}" Text="{Binding InventoryAddReason, UpdateSourceTrigger=PropertyChanged}"/>
+                                        <CheckBox Content="Confirmo item desconhecido no catálogo" Margin="0,10,0,0" Foreground="#CCFFFFFF"
+                                                  IsChecked="{Binding InventoryUnknownItemConfirmed}"/>
+                                        <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                                            <Button Content="Continuar" Style="{StaticResource GhostButton}" Command="{Binding InventorySubmitAddCommand}"/>
+                                            <Button Content="Cancelar" Style="{StaticResource GhostButton}" Margin="8,0,0,0" Command="{Binding InventoryCancelConfirmCommand}"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </Border>
+
+                            <!-- Remove modal -->
+                            <Border Grid.ColumnSpan="2" Background="#E0071015"
+                                    Visibility="{Binding IsInventoryRemoveOpen, Converter={StaticResource BoolToVisibility}}"
+                                    Panel.ZIndex="5">
+                                <Border Width="380" Background="#F20F161B" BorderBrush="#47E6C17A" BorderThickness="1"
+                                        CornerRadius="12" Padding="20" VerticalAlignment="Center" HorizontalAlignment="Center">
+                                    <StackPanel>
+                                        <TextBlock Text="Remover item" Foreground="{StaticResource BrushGold}" FontSize="16" Margin="0,0,0,12"/>
+                                        <TextBlock Text="{Binding SelectedInventoryItem.DisplayName}" Foreground="White"/>
+                                        <TextBlock Foreground="#88FFFFFF" Margin="0,4,0,0">
+                                            <Run Text="Disponível: "/>
+                                            <Run Text="{Binding SelectedInventoryItem.Quantity}"/>
+                                        </TextBlock>
+                                        <TextBlock Text="Quantidade a remover" Foreground="#AAFFFFFF" FontSize="11" Margin="0,10,0,0"/>
+                                        <TextBox Style="{StaticResource SettingsField}" Text="{Binding InventoryRemoveQuantityText, UpdateSourceTrigger=PropertyChanged}"/>
+                                        <TextBlock Text="Motivo" Foreground="#AAFFFFFF" FontSize="11" Margin="0,8,0,0"/>
+                                        <TextBox Style="{StaticResource SettingsField}" Text="{Binding InventoryRemoveReason, UpdateSourceTrigger=PropertyChanged}"/>
+                                        <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                                            <Button Content="Continuar" Style="{StaticResource GhostButton}" Command="{Binding InventorySubmitRemoveCommand}"/>
+                                            <Button Content="Cancelar" Style="{StaticResource GhostButton}" Margin="8,0,0,0" Command="{Binding InventoryCancelConfirmCommand}"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </Border>
+
+                            <!-- Confirm modal -->
+                            <Border Grid.ColumnSpan="2" Background="#E0071015"
+                                    Visibility="{Binding IsInventoryConfirmOpen, Converter={StaticResource BoolToVisibility}}"
+                                    Panel.ZIndex="6">
+                                <Border Width="420" Background="#F20F161B" BorderBrush="#47E6C17A" BorderThickness="1"
+                                        CornerRadius="12" Padding="20" VerticalAlignment="Center" HorizontalAlignment="Center">
+                                    <StackPanel>
+                                        <TextBlock Text="Confirmar operação" Foreground="{StaticResource BrushGold}" FontSize="16" Margin="0,0,0,12"/>
+                                        <TextBlock Text="{Binding InventoryConfirmSummary}" Foreground="#CCFFFFFF" TextWrapping="Wrap"/>
+                                        <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                                            <Button Content="Confirmar" Style="{StaticResource GhostButton}" Command="{Binding InventoryConfirmOperationCommand}"/>
+                                            <Button Content="Voltar" Style="{StaticResource GhostButton}" Margin="8,0,0,0" Command="{Binding InventoryCancelConfirmCommand}"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </Border>
                         </Grid>
                     </Grid>
                 </Grid>

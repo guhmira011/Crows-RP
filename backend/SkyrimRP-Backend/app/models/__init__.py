@@ -183,6 +183,19 @@ from app.models.rbac import (  # noqa: E402
     ServerPolicy,
 )
 
+# Inventory Service (imported for Alembic / create_all)
+from app.models.inventory import (  # noqa: E402
+    InventoryAuditLogRow,
+    InventoryCommandRow,
+    InventoryItemCatalog,
+    InventoryReconciliationItemRow,
+    InventoryReconciliationRow,
+    InventoryReservationRow,
+    InventorySnapshotRow,
+    InventoryTransactionItemRow,
+    InventoryTransactionRow,
+)
+
 __all__ = [
     "Account",
     "AccountRole",
@@ -194,6 +207,15 @@ __all__ = [
     "EngineProfile",
     "GameTicket",
     "GameTicketStatus",
+    "InventoryAuditLogRow",
+    "InventoryCommandRow",
+    "InventoryItemCatalog",
+    "InventoryReconciliationItemRow",
+    "InventoryReconciliationRow",
+    "InventoryReservationRow",
+    "InventorySnapshotRow",
+    "InventoryTransactionItemRow",
+    "InventoryTransactionRow",
     "JsonDict",
     "Permission",
     "Punishment",

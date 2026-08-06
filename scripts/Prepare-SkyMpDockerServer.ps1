@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Prepara runtime/docker/skymp-server com artefatos portáveis + settings Docker.
   NÃO copia scam_native.node Windows (incompatível com o container Linux).
@@ -24,7 +24,7 @@ if (-not (Test-Path $ServerDist)) {
   Fail "Dist do servidor nao encontrado: $ServerDist. Compile com scripts/Build-SkyMp.ps1"
 }
 if (-not (Test-Path (Join-Path $SkyrimDataPath "Skyrim.esm"))) {
-  Write-Warning "Skyrim.esm nao encontrado em $SkyrimDataPath — ajuste SKYRIM_DATA_PATH no .env"
+  Write-Warning "Skyrim.esm nao encontrado em $SkyrimDataPath - ajuste SKYRIM_DATA_PATH no .env"
 }
 
 New-Item -ItemType Directory -Force -Path $Out, (Join-Path $Out "data") | Out-Null
@@ -56,7 +56,7 @@ $utf8 = New-Object System.Text.UTF8Encoding $false
 
 Copy-Item (Join-Path $DockerServerTpl "gamemode.js") (Join-Path $Out "gamemode.js") -Force
 
-# HudService (UI) — caminho absoluto /work no container
+# HudService (UI) - caminho absoluto /work no container
 $hudDist = Join-Path $RepoRoot "integration\skymp-ui\server\dist"
 $hudEntry = Join-Path $hudDist "server\src\index.js"
 if (Test-Path $hudEntry) {
@@ -69,7 +69,7 @@ if (Test-Path $hudEntry) {
   Write-Warning "HudService ausente ($hudEntry). Rode build em integration/skymp-ui/server"
 }
 
-# Monster Encounter PoC — /work/crows-monsters
+# Monster Encounter PoC - /work/crows-monsters
 $monstersRoot = Join-Path $RepoRoot "integration\crows-monsters"
 $monstersDistEntry = Join-Path $monstersRoot "dist\src\index.js"
 if (Test-Path $monstersDistEntry) {
@@ -83,7 +83,7 @@ if (Test-Path $monstersDistEntry) {
   Write-Warning "crows-monsters ausente ($monstersDistEntry). Rode: npm run build em integration/crows-monsters"
 }
 
-# World clock — /work/crows-world-clock
+# World clock - /work/crows-world-clock
 $clockSrc = Join-Path $RepoRoot "integration\crows-world-clock\attach-world-clock.js"
 if (Test-Path $clockSrc) {
   $clockOut = Join-Path $Out "crows-world-clock"
@@ -94,7 +94,7 @@ if (Test-Path $clockSrc) {
   Write-Warning "crows-world-clock ausente: $clockSrc"
 }
 
-# Admin give-item — /work/crows-give-item
+# Admin give-item - /work/crows-give-item
 $giveSrc = Join-Path $RepoRoot "integration\crows-give-item\attach-give-item.js"
 if (Test-Path $giveSrc) {
   $giveOut = Join-Path $Out "crows-give-item"
@@ -103,6 +103,17 @@ if (Test-Path $giveSrc) {
   Write-Host "OK: crows-give-item copiado"
 } else {
   Write-Warning "crows-give-item ausente: $giveSrc"
+}
+
+# Inventory read bridge - /work/crows-inventory
+$invSrc = Join-Path $RepoRoot "integration\crows-inventory\attach-inventory.js"
+if (Test-Path $invSrc) {
+  $invOut = Join-Path $Out "crows-inventory"
+  New-Item -ItemType Directory -Force -Path $invOut | Out-Null
+  Copy-Item $invSrc (Join-Path $invOut "attach-inventory.js") -Force
+  Write-Host "OK: crows-inventory copiado"
+} else {
+  Write-Warning "crows-inventory ausente: $invSrc"
 }
 
 # skymp-auth dist se existir
@@ -114,10 +125,10 @@ if ($hasAuth) {
   Copy-Item "$authDist\*" $authOut -Recurse -Force
 }
 
-# Gamemode docker: auth + HUD + monsters (requires absolutos — SkyMP copia gamemode para /tmp)
+# Gamemode docker: auth + HUD + monsters (requires absolutos - SkyMP copia gamemode para /tmp)
 $gm = @'
 /**
- * Gamemode Docker Crows RP — skymp-auth + HudService + Monster Encounter PoC.
+ * Gamemode Docker Crows RP - skymp-auth + HudService + Monster Encounter PoC.
  * SkyMP copia este arquivo para /tmp; requires devem ser absolutos em /work.
  */
 (function crowsRpDockerGamemode() {
@@ -125,7 +136,7 @@ $gm = @'
 
   try {
     if (typeof mp === "undefined") {
-      console.warn("[skyrp] mp global ausente — gamemode abort");
+      console.warn("[skyrp] mp global ausente - gamemode abort");
       return;
     }
 
@@ -190,6 +201,19 @@ $gm = @'
     } catch (e) {
       console.warn("[CROWS_GIVE] nao carregado:", e && e.message);
     }
+
+    try {
+      const attachInventory = require("/work/crows-inventory/attach-inventory.js");
+      global.__crowsInventory = attachInventory(mp, {
+        apiBase: process.env.SKYRPR_API_BASE || "http://backend:8080",
+        serviceKey: process.env.SKYRPR_SERVICE_KEY || "",
+        pollMs: 1500,
+        log: (m) => console.log(m),
+      });
+      console.log("[CROWS_INV] inventory bridge anexado");
+    } catch (e) {
+      console.warn("[CROWS_INV] nao carregado:", e && e.message);
+    }
   } catch (e) {
     console.error("[skyrp] falha no gamemode:", e && e.stack ? e.stack : e);
   }
@@ -202,7 +226,7 @@ $envRoot = Join-Path $RepoRoot ".env"
 $envExample = Join-Path $RepoRoot ".env.docker.example"
 if (-not (Test-Path $envRoot) -and (Test-Path $envExample)) {
   Copy-Item $envExample $envRoot
-  Write-Host "Criado .env a partir de .env.docker.example — edite GAME_SERVER_SERVICE_KEY"
+  Write-Host "Criado .env a partir de .env.docker.example - edite GAME_SERVER_SERVICE_KEY"
 }
 
 # backend .env

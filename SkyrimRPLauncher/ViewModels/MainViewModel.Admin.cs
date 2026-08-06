@@ -46,7 +46,11 @@ public sealed partial class MainViewModel
     private void InitAdminCommands()
     {
         OpenAdminCommand = new AsyncRelayCommand(OpenAdminAsync, () => !IsBusy && CanAccessAdmin);
-        CloseAdminCommand = new RelayCommand(() => IsAdminOpen = false);
+        CloseAdminCommand = new RelayCommand(() =>
+        {
+            StopInventoryPolling();
+            IsAdminOpen = false;
+        });
         AdminSearchCommand = new AsyncRelayCommand(AdminSearchAsync, () => !IsBusy && IsAdminOpen);
         AdminSoftBanCommand = new AsyncRelayCommand(AdminSoftBanAsync, () => !IsBusy && SelectedAdminUser is not null);
         AdminPermanentBanCommand = new AsyncRelayCommand(AdminPermanentBanAsync, () => !IsBusy && SelectedAdminUser is not null);
@@ -79,6 +83,12 @@ public sealed partial class MainViewModel
     public bool ShowAdminServers => _auth.Account?.HasPermission(PermissionCodes.ServersRead) == true;
     public bool ShowAdminItems => _auth.Account?.HasPermission(PermissionCodes.InventoryRead) == true
                                   || _auth.Account?.HasPermission(PermissionCodes.InventoryAdjust) == true;
+    public bool ShowAdminInventory =>
+        _auth.Account?.HasPermission(PermissionCodes.InventoryView) == true
+        || _auth.Account?.HasPermission(PermissionCodes.InventoryRead) == true
+        || _auth.Account?.HasPermission(PermissionCodes.InventoryGrant) == true
+        || _auth.Account?.HasPermission(PermissionCodes.InventoryRemove) == true
+        || _auth.Account?.HasPermission(PermissionCodes.InventoryReconcile) == true;
     public bool CanSoftBan => _auth.Account?.HasPermission(PermissionCodes.PunishmentsSoftBan) == true;
     public bool CanPermanentBan => _auth.Account?.HasPermission(PermissionCodes.PunishmentsPermanentBan) == true;
     public bool CanRevokePunishment => _auth.Account?.HasPermission(PermissionCodes.PunishmentsRevoke) == true;
@@ -101,6 +111,7 @@ public sealed partial class MainViewModel
     public bool IsAdminRolesSection => AdminSection == "roles";
     public bool IsAdminServersSection => AdminSection == "servers";
     public bool IsAdminItemsSection => AdminSection == "items";
+    public bool IsAdminInventorySection => AdminSection == "inventory";
 
     public bool IsAdminOpen
     {
@@ -264,6 +275,7 @@ public sealed partial class MainViewModel
                 OnPropertyChanged(nameof(IsAdminRolesSection));
                 OnPropertyChanged(nameof(IsAdminServersSection));
                 OnPropertyChanged(nameof(IsAdminItemsSection));
+                OnPropertyChanged(nameof(IsAdminInventorySection));
             }
         }
     }
@@ -311,6 +323,7 @@ public sealed partial class MainViewModel
         OnPropertyChanged(nameof(ShowAdminRoles));
         OnPropertyChanged(nameof(ShowAdminServers));
         OnPropertyChanged(nameof(ShowAdminItems));
+        OnPropertyChanged(nameof(ShowAdminInventory));
         OnPropertyChanged(nameof(CanSoftBan));
         OnPropertyChanged(nameof(CanPermanentBan));
         OnPropertyChanged(nameof(CanRevokePunishment));
@@ -322,12 +335,14 @@ public sealed partial class MainViewModel
         OnPropertyChanged(nameof(CanAssignRoles));
         OnPropertyChanged(nameof(CanToggleMaintenance));
         OnPropertyChanged(nameof(CanGiveItems));
+        NotifyInventoryPermissionProps();
         (OpenAdminCommand as AsyncRelayCommand)?.RaiseCanExecuteChanged();
     }
 
     private void ClearAdminState()
     {
         IsAdminOpen = false;
+        ClearInventoryState();
         AdminUsers.Clear();
         AdminCharacters.Clear();
         AdminSessions.Clear();
@@ -367,6 +382,7 @@ public sealed partial class MainViewModel
             : ShowAdminAudit ? "audit"
             : ShowAdminRoles ? "roles"
             : ShowAdminItems ? "items"
+            : ShowAdminInventory ? "inventory"
             : "servers";
         await SelectAdminSectionAsync(section).ConfigureAwait(true);
     }
@@ -375,6 +391,9 @@ public sealed partial class MainViewModel
     {
         if (string.IsNullOrWhiteSpace(section))
             return;
+
+        if (AdminSection == "inventory" && section.Trim().ToLowerInvariant() != "inventory")
+            StopInventoryPolling();
 
         AdminSection = section.Trim().ToLowerInvariant();
         AdminInfoText = string.Empty;
@@ -411,6 +430,9 @@ public sealed partial class MainViewModel
             case "items":
                 await LoadAdminCharactersAsync().ConfigureAwait(true);
                 await LoadAdminItemCatalogAsync().ConfigureAwait(true);
+                break;
+            case "inventory":
+                AdminStatusText = "Busque um personagem para abrir o inventário.";
                 break;
             default:
                 AdminStatusText = "Seção desconhecida.";

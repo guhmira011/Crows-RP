@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
-from app.api.routes import adapter, admin, auth, characters, game
+from app.api.routes import adapter, admin, admin_inventory, auth, characters, game
 from app.core.config import get_settings
 from app.core.errors import AppError, VALIDATION_ERROR
 from app.database.redis import close_redis, get_redis
@@ -94,6 +94,7 @@ def create_app() -> FastAPI:
     app.include_router(auth.router)
     app.include_router(characters.router)
     app.include_router(game.router)
+    app.include_router(admin_inventory.router)  # antes de admin: /characters/search
     app.include_router(admin.router)
     app.include_router(adapter.router)
     return app

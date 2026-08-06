@@ -16,6 +16,9 @@ from app.api.dependencies import (
     get_current_auth,
     get_game_administration_service,
     get_game_ticket_service,
+    get_inventory_query_service,
+    get_inventory_transaction_service,
+    get_item_catalog_service,
     get_punishment_service,
     get_role_service,
     get_settings_dep,
@@ -63,17 +66,41 @@ from app.schemas.admin import (
     SessionAdminOut,
     UpdateReportRequest,
 )
+from app.models.inventory import (
+    InventoryCommandStatusDb,
+    InventoryTransactionRow,
+    InventoryTransactionStatusDb,
+)
+from app.schemas.inventory import (
+    CancelCommandRequest,
+    CharacterInventoryResponse,
+    InventoryCapabilitiesOut,
+    InventoryCommandListItemOut,
+    InventoryCommandListResponse,
+    InventoryCommandOut,
+    InventoryItemOut,
+    InventoryMutateRequest,
+    InventoryMutateResultOut,
+    InventoryMutationResponse,
+    InventoryTransactionOut,
+)
 from app.services.admin_audit import AdminAuditService
 from app.services.admin_elevation import AdminElevationService
 from app.services.authorization import AuthorizationService
 from app.services.game_administration import GameAdministrationService
 from app.services.game_ticket import GameTicketService
+from app.services.inventory.catalog import ItemCatalogService
+from app.services.inventory.query import InventoryQueryService
+from app.services.inventory.transactions import InventoryOperationActor, InventoryTransactionService
+from app.domain.inventory.enums import CreatedByType
+from app.core.security_utils import hash_ip
 from app.services.item_catalog import search_item_catalog
 from app.services.punishment import PunishmentService
 from app.services.role_service import RoleService
 from app.database.redis import get_redis
 from app.database.session import get_db
 from sqlalchemy.ext.asyncio import AsyncSession
+from app.api.dependencies import client_ip
 
 GIVE_ITEM_QUEUE_KEY = "admin:give_item:queue"
 
@@ -403,6 +430,401 @@ async def get_character(
     )
 
 
+@router.get("/characters/{character_id}/inventory", response_model=CharacterInventoryResponse)
+async def get_character_inventory(
+    character_id: UUID,
+    q: str | None = Query(None, max_length=120),
+    limit: int = Query(200, ge=1, le=500),
+    offset: int = Query(0, ge=0),
+    forceRefresh: bool = Query(False),
+    auth: AuthContext = Depends(
+        require_permission(
+            PermissionCodes.INVENTORY_VIEW,
+            PermissionCodes.INVENTORY_READ,
+        )
+    ),
+    authz: AuthorizationService = Depends(get_authorization_service),
+    service: InventoryQueryService = Depends(get_inventory_query_service),
+    tx_service: InventoryTransactionService = Depends(get_inventory_transaction_service),
+    db: AsyncSession = Depends(get_db),
+):
+    character = await db.get(Character, character_id)
+    if character is None:
+        raise AppError(TARGET_NOT_FOUND, "Personagem não encontrado.", status_code=404)
+    if character.account_id != auth.account_id:
+        actor_roles = await authz.get_active_roles(auth.account_id)
+        is_superadmin = any(r.code == RoleCodes.SUPERADMIN for r in actor_roles)
+        if not is_superadmin:
+            await authz.require_can_manage(auth.account_id, character.account_id)
+
+    try:
+        snapshot = await service.get_character_inventory(
+            character_id, prefer_live=forceRefresh or True, q=q
+        )
+    except LookupError as exc:
+        raise AppError(TARGET_NOT_FOUND, "Personagem não encontrado.", status_code=404) from exc
+
+    # forceRefresh=false offline: prefer_live still tries if online; ok
+    if not forceRefresh:
+        # Se offline, query service já usa cache; se online ainda lê live na Fase atual.
+        pass
+
+    caps = snapshot.metadata.get("capabilities") if snapshot.metadata else None
+    all_items = [
+        InventoryItemOut(
+            baseId=item.base_id,
+            quantity=item.quantity,
+            displayName=item.display_name or f"Unknown Item — baseId 0x{item.base_id:08X}",
+            pluginName=item.plugin_name,
+            editorId=item.editor_id,
+            instanceId=item.instance_id,
+            worn=item.worn,
+            wornLeft=item.worn_left,
+            equipped=item.is_equipped,
+            health=item.health,
+            enchantmentId=item.enchantment_id,
+            unknown=bool((item.metadata or {}).get("unknown")),
+            formIdHex=f"{item.base_id:08X}",
+            metadata=item.metadata or {},
+        )
+        for item in snapshot.items
+    ]
+    page = all_items[offset : offset + limit]
+    pending = await tx_service.list_commands(character_id)
+    pending_count = sum(
+        1
+        for c in pending
+        if c.status.value in {"PENDING", "QUEUED"}
+    )
+    requires_recon = any(
+        (
+            await db.scalars(
+                select(InventoryTransactionRow).where(
+                    (
+                        (InventoryTransactionRow.source_character_id == character_id)
+                        | (InventoryTransactionRow.target_character_id == character_id)
+                    ),
+                    InventoryTransactionRow.status
+                    == InventoryTransactionStatusDb.REQUIRES_RECONCILIATION,
+                )
+            )
+        ).all()
+    )
+    never_synced = snapshot.source.value == "EMPTY"
+    source_api = {
+        "SKYMP_LIVE": "LIVE",
+        "CACHED_SNAPSHOT": "SNAPSHOT",
+        "FAKE": "LIVE",
+        "EMPTY": "NEVER_SYNCED",
+    }.get(snapshot.source.value, snapshot.source.value)
+    await db.commit()
+    return CharacterInventoryResponse(
+        characterId=character.id,
+        characterName=character.name,
+        accountId=character.account_id,
+        profileId=snapshot.profile_id,
+        online=snapshot.online,
+        revision=snapshot.revision,
+        source=snapshot.source.value,
+        capturedAt=snapshot.captured_at,
+        actorId=snapshot.actor_id,
+        items=page,
+        capabilities=InventoryCapabilitiesOut(**caps) if isinstance(caps, dict) else None,
+        note=(snapshot.metadata or {}).get("note"),
+        sourceApi=source_api,
+        isStale=not snapshot.online and not never_synced,
+        neverSynced=never_synced,
+        totalEntries=len(all_items),
+        pendingCommands=pending_count,
+        requiresReconciliation=bool(requires_recon),
+        limit=limit,
+        offset=offset,
+    )
+
+
+async def _ensure_can_manage_character(
+    auth: AuthContext,
+    authz: AuthorizationService,
+    character: Character,
+) -> None:
+    if character.account_id == auth.account_id:
+        return
+    actor_roles = await authz.get_active_roles(auth.account_id)
+    if any(r.code == RoleCodes.SUPERADMIN for r in actor_roles):
+        return
+    await authz.require_can_manage(auth.account_id, character.account_id)
+
+
+def _mutation_response(result) -> InventoryMutationResponse:
+    note = None
+    if result.status == "QUEUED":
+        note = "Personagem offline — comando pendente será aplicado no próximo login."
+    return InventoryMutationResponse(
+        transactionId=result.transaction_id,
+        status=result.status,
+        characterOnline=result.character_online,
+        previousRevision=result.previous_revision,
+        currentRevision=result.current_revision,
+        commandId=result.command_id,
+        commandStatus=result.command_status,
+        correlationId=result.correlation_id,
+        idempotentReplay=result.idempotent_replay,
+        errorCode=result.error_code,
+        errorMessage=result.error_message,
+        result=InventoryMutateResultOut(
+            baseId=result.base_id,
+            previousQuantity=result.previous_quantity,
+            currentQuantity=result.current_quantity,
+        ),
+        note=note,
+    )
+
+
+@router.post(
+    "/characters/{character_id}/inventory/items",
+    response_model=InventoryMutationResponse,
+)
+async def admin_grant_inventory_item(
+    character_id: UUID,
+    body: InventoryMutateRequest,
+    request: Request,
+    auth: AuthContext = Depends(
+        require_permission(PermissionCodes.INVENTORY_GRANT, PermissionCodes.INVENTORY_ADJUST)
+    ),
+    authz: AuthorizationService = Depends(get_authorization_service),
+    service: InventoryTransactionService = Depends(get_inventory_transaction_service),
+    db: AsyncSession = Depends(get_db),
+):
+    character = await db.get(Character, character_id)
+    if character is None:
+        raise AppError(TARGET_NOT_FOUND, "Personagem não encontrado.", status_code=404)
+    await _ensure_can_manage_character(auth, authz, character)
+    actor_roles = await authz.get_active_roles(auth.account_id)
+    can_admin_only = any(r.code == RoleCodes.SUPERADMIN for r in actor_roles)
+    try:
+        result = await service.grant_item(
+            character_id=character_id,
+            item=body.item.model_dump(),
+            quantity=body.quantity,
+            actor=InventoryOperationActor(
+                created_by_type=CreatedByType.ADMIN,
+                created_by_id=str(auth.account_id),
+                account_id=auth.account_id,
+                ip_hash=hash_ip(client_ip(request)),
+                can_grant_admin_only=can_admin_only,
+            ),
+            reason=body.reason,
+            idempotency_key=body.idempotencyKey,
+        )
+    except ValueError as exc:
+        code = str(exc)
+        raise AppError(VALIDATION_ERROR, code, status_code=400) from exc
+    except PermissionError as exc:
+        raise AppError("PERMISSION_DENIED", str(exc), status_code=403) from exc
+    except LookupError as exc:
+        raise AppError(TARGET_NOT_FOUND, "Personagem não encontrado.", status_code=404) from exc
+    await db.commit()
+    return _mutation_response(result)
+
+
+@router.delete(
+    "/characters/{character_id}/inventory/items",
+    response_model=InventoryMutationResponse,
+)
+async def admin_remove_inventory_item(
+    character_id: UUID,
+    body: InventoryMutateRequest,
+    request: Request,
+    auth: AuthContext = Depends(require_permission(PermissionCodes.INVENTORY_REMOVE)),
+    authz: AuthorizationService = Depends(get_authorization_service),
+    service: InventoryTransactionService = Depends(get_inventory_transaction_service),
+    db: AsyncSession = Depends(get_db),
+):
+    character = await db.get(Character, character_id)
+    if character is None:
+        raise AppError(TARGET_NOT_FOUND, "Personagem não encontrado.", status_code=404)
+    await _ensure_can_manage_character(auth, authz, character)
+    try:
+        result = await service.remove_item(
+            character_id=character_id,
+            item=body.item.model_dump(),
+            quantity=body.quantity,
+            actor=InventoryOperationActor(
+                created_by_type=CreatedByType.ADMIN,
+                created_by_id=str(auth.account_id),
+                account_id=auth.account_id,
+                ip_hash=hash_ip(client_ip(request)),
+            ),
+            reason=body.reason,
+            idempotency_key=body.idempotencyKey,
+            allow_remove_equipped=False,
+        )
+    except ValueError as exc:
+        raise AppError(VALIDATION_ERROR, str(exc), status_code=400) from exc
+    except LookupError as exc:
+        raise AppError(TARGET_NOT_FOUND, "Personagem não encontrado.", status_code=404) from exc
+    await db.commit()
+    return _mutation_response(result)
+
+
+@router.get(
+    "/inventory/transactions/{transaction_id}",
+    response_model=InventoryTransactionOut,
+)
+async def get_inventory_transaction(
+    transaction_id: UUID,
+    _auth: AuthContext = Depends(
+        require_permission(PermissionCodes.INVENTORY_VIEW_AUDIT, PermissionCodes.AUDIT_READ)
+    ),
+    service: InventoryTransactionService = Depends(get_inventory_transaction_service),
+):
+    tx = await service.get_transaction(transaction_id)
+    if tx is None:
+        raise AppError(TARGET_NOT_FOUND, "Transação não encontrada.", status_code=404)
+    return InventoryTransactionOut(
+        id=tx.id,
+        transactionType=tx.transaction_type.value,
+        status=tx.status.value,
+        sourceCharacterId=tx.source_character_id,
+        targetCharacterId=tx.target_character_id,
+        createdByType=tx.created_by_type,
+        createdById=tx.created_by_id,
+        idempotencyKey=tx.idempotency_key,
+        correlationId=tx.correlation_id,
+        reason=tx.reason,
+        errorCode=tx.error_code,
+        errorMessage=tx.error_message,
+        metadata=tx.metadata_json,
+        createdAt=tx.created_at,
+        updatedAt=tx.updated_at,
+        appliedAt=tx.applied_at,
+    )
+
+
+@router.get(
+    "/characters/{character_id}/inventory/commands",
+    response_model=InventoryCommandListResponse,
+)
+async def list_inventory_commands(
+    character_id: UUID,
+    status: str | None = None,
+    operation: str | None = None,
+    dateFrom: datetime | None = None,
+    dateTo: datetime | None = None,
+    auth: AuthContext = Depends(
+        require_permission(PermissionCodes.INVENTORY_VIEW, PermissionCodes.INVENTORY_READ)
+    ),
+    authz: AuthorizationService = Depends(get_authorization_service),
+    catalog: ItemCatalogService = Depends(get_item_catalog_service),
+    service: InventoryTransactionService = Depends(get_inventory_transaction_service),
+    db: AsyncSession = Depends(get_db),
+):
+    character = await db.get(Character, character_id)
+    if character is None:
+        raise AppError(TARGET_NOT_FOUND, "Personagem não encontrado.", status_code=404)
+    await _ensure_can_manage_character(auth, authz, character)
+    cmds = await service.list_commands(
+        character_id,
+        status=status,
+        operation=operation,
+        date_from=dateFrom,
+        date_to=dateTo,
+    )
+    items: list[InventoryCommandListItemOut] = []
+    for c in cmds:
+        payload = c.payload_json or {}
+        item_ref = payload.get("item") if isinstance(payload.get("item"), dict) else {}
+        base_id = int(item_ref.get("baseId") or payload.get("baseId") or 0)
+        display = None
+        if base_id:
+            resolved = await catalog.resolve(base_id)
+            display = resolved.display_name
+        tx = await db.get(InventoryTransactionRow, c.transaction_id) if c.transaction_id else None
+        can_cancel = c.status in {
+            InventoryCommandStatusDb.PENDING,
+            InventoryCommandStatusDb.QUEUED,
+        } and (
+            tx is None
+            or tx.status
+            in {
+                InventoryTransactionStatusDb.QUEUED,
+                InventoryTransactionStatusDb.PENDING,
+                InventoryTransactionStatusDb.VALIDATING,
+            }
+        )
+        items.append(
+            InventoryCommandListItemOut(
+                commandId=c.id,
+                transactionId=c.transaction_id,
+                operation=str(payload.get("operation") or (tx.transaction_type if tx else "UNKNOWN")),
+                status=c.status.value,
+                item={"baseId": base_id, "displayName": display or f"0x{base_id:08X}"},
+                quantity=int(payload.get("quantity") or 0),
+                attempts=c.attempts,
+                maxAttempts=c.max_attempts,
+                nextAttemptAt=c.next_attempt_at,
+                lastErrorCode=c.last_error_code,
+                createdAt=c.created_at,
+                canCancel=can_cancel,
+            )
+        )
+    return InventoryCommandListResponse(items=items)
+
+
+@router.post(
+    "/characters/{character_id}/inventory/commands/{command_id}/cancel",
+    response_model=InventoryCommandOut,
+)
+async def cancel_inventory_command(
+    character_id: UUID,
+    body: CancelCommandRequest,
+    command_id: UUID,
+    auth: AuthContext = Depends(
+        require_permission(
+            PermissionCodes.INVENTORY_CANCEL_PENDING,
+            PermissionCodes.INVENTORY_ADJUST,
+        )
+    ),
+    authz: AuthorizationService = Depends(get_authorization_service),
+    service: InventoryTransactionService = Depends(get_inventory_transaction_service),
+    db: AsyncSession = Depends(get_db),
+):
+    character = await db.get(Character, character_id)
+    if character is None:
+        raise AppError(TARGET_NOT_FOUND, "Personagem não encontrado.", status_code=404)
+    await _ensure_can_manage_character(auth, authz, character)
+    try:
+        cmd = await service.cancel_command(
+            character_id,
+            command_id,
+            reason=body.reason,
+            actor=InventoryOperationActor(
+                created_by_type=CreatedByType.ADMIN,
+                created_by_id=str(auth.account_id),
+                account_id=auth.account_id,
+            ),
+        )
+    except LookupError as exc:
+        raise AppError(TARGET_NOT_FOUND, "Comando não encontrado.", status_code=404) from exc
+    except ValueError as exc:
+        raise AppError(VALIDATION_ERROR, str(exc), status_code=409) from exc
+    await db.commit()
+    return InventoryCommandOut(
+        id=cmd.id,
+        characterId=cmd.character_id,
+        transactionId=cmd.transaction_id,
+        status=cmd.status.value,
+        attempts=cmd.attempts,
+        maxAttempts=cmd.max_attempts,
+        nextAttemptAt=cmd.next_attempt_at,
+        lastErrorCode=cmd.last_error_code,
+        lastErrorMessage=cmd.last_error_message,
+        payload=cmd.payload_json,
+        createdAt=cmd.created_at,
+        appliedAt=cmd.applied_at,
+    )
+
+
 @router.post("/characters/{character_id}/disable", status_code=204)
 async def disable_character(
     character_id: UUID,
@@ -690,76 +1112,109 @@ async def inventory_catalog(
 @router.post("/inventory/give", response_model=GiveItemResponse)
 async def inventory_give(
     body: GiveItemRequest,
-    auth: AuthContext = Depends(require_permission(PermissionCodes.INVENTORY_ADJUST)),
+    request: Request,
+    auth: AuthContext = Depends(
+        require_permission(
+            PermissionCodes.INVENTORY_GRANT,
+            PermissionCodes.INVENTORY_ADJUST,
+        )
+    ),
     authz: AuthorizationService = Depends(get_authorization_service),
     tickets: GameTicketService = Depends(get_game_ticket_service),
     audit: AdminAuditService = Depends(get_admin_audit_service),
     settings: Settings = Depends(get_settings_dep),
+    service: InventoryTransactionService = Depends(get_inventory_transaction_service),
     db: AsyncSession = Depends(get_db),
-    redis=Depends(get_redis),
 ):
+    """DEPRECATED: wrapper do InventoryTransactionService. Preferir POST .../inventory/items."""
     character = await db.get(Character, body.characterId)
     if character is None:
         raise AppError(TARGET_NOT_FOUND, "Personagem não encontrado.", status_code=404)
 
-    # Give-item: permitir a própria conta; SUPERADMIN pode dar a qualquer um.
-    # Demais roles precisam de hierarquia estrita (não administram iguais/superiores).
     if character.account_id != auth.account_id:
         actor_roles = await authz.get_active_roles(auth.account_id)
         is_superadmin = any(r.code == RoleCodes.SUPERADMIN for r in actor_roles)
         if not is_superadmin:
             await authz.require_can_manage(auth.account_id, character.account_id)
 
-    profile = await db.scalar(
-        select(EngineProfile).where(EngineProfile.character_id == character.id)
-    )
+    profile = await db.scalar(select(EngineProfile).where(EngineProfile.character_id == character.id))
     if profile is None:
         profile_id = await tickets.allocate_profile(character.id, settings.game_server_id)
     else:
         profile_id = int(profile.profile_id)
 
-    command_id = str(new_uuid7())
-    payload = {
-        "id": command_id,
-        "characterId": str(character.id),
-        "accountId": str(character.account_id),
-        "profileId": profile_id,
-        "baseId": int(body.baseId),
-        "count": int(body.count),
-        "attempts": 0,
-        "nextAt": 0,
-        "createdBy": str(auth.account_id),
-        "reason": body.reason,
-    }
-    await redis.rpush(GIVE_ITEM_QUEUE_KEY, json.dumps(payload))
+    idem = f"legacy-give:{auth.account_id}:{character.id}:{body.baseId}:{body.count}:{new_uuid7()}"
+    actor_roles = await authz.get_active_roles(auth.account_id)
+    can_admin_only = any(r.code == RoleCodes.SUPERADMIN for r in actor_roles)
+    result = await service.grant_item(
+        character_id=character.id,
+        item={"baseId": body.baseId, "pluginName": "Skyrim.esm"},
+        quantity=body.count,
+        actor=InventoryOperationActor(
+            created_by_type=CreatedByType.ADMIN,
+            created_by_id=str(auth.account_id),
+            account_id=auth.account_id,
+            ip_hash=hash_ip(client_ip(request)),
+            can_grant_admin_only=can_admin_only,
+        ),
+        reason=body.reason or "Entrega administrativa (endpoint legado /inventory/give)",
+        idempotency_key=idem,
+    )
     await audit.log(
         actor_account_id=auth.account_id,
         action_type="inventory.give",
-        result="queued",
+        result=result.status.lower(),
         target_account_id=character.account_id,
         target_character_id=character.id,
-        required_permission=PermissionCodes.INVENTORY_ADJUST,
+        required_permission=PermissionCodes.INVENTORY_GRANT,
         reason=body.reason,
-        metadata={"baseId": body.baseId, "count": body.count, "profileId": profile_id, "commandId": command_id},
+        metadata={
+            "baseId": body.baseId,
+            "count": body.count,
+            "profileId": profile_id,
+            "transactionId": str(result.transaction_id),
+            "commandId": str(result.command_id) if result.command_id else None,
+            "deprecated": True,
+            "warning": "Use POST /api/v1/admin/characters/{id}/inventory/items",
+        },
     )
     await db.commit()
     return GiveItemResponse(
-        queued=True,
-        commandId=command_id,
+        queued=result.status in {"QUEUED", "PENDING", "APPLYING"} or not result.character_online,
+        commandId=str(result.command_id or result.transaction_id),
         characterId=character.id,
         profileId=profile_id,
         baseId=body.baseId,
         count=body.count,
-        note="Entrega quando o personagem estiver online no servidor (até ~10 min).",
+        note=(
+            "DEPRECATED: use POST /api/v1/admin/characters/{characterId}/inventory/items. "
+            + (
+                "Comando pendente — aplicado no próximo login."
+                if result.status == "QUEUED"
+                else f"Status={result.status}."
+            )
+        ),
     )
 
 
 @router.get("/inventory/{account_id}")
 async def inventory_read(
     account_id: UUID,
-    _auth: AuthContext = Depends(require_permission(PermissionCodes.INVENTORY_READ)),
+    auth: AuthContext = Depends(
+        require_permission(PermissionCodes.INVENTORY_VIEW, PermissionCodes.INVENTORY_READ)
+    ),
+    db: AsyncSession = Depends(get_db),
 ):
-    return {"accountId": str(account_id), "items": [], "note": "Leitura de inventário persistente ainda não disponível."}
+    """Legado: preferir GET /characters/{characterId}/inventory."""
+    characters = (
+        await db.scalars(select(Character).where(Character.account_id == account_id).limit(20))
+    ).all()
+    return {
+        "accountId": str(account_id),
+        "items": [],
+        "characters": [{"id": str(c.id), "name": c.name} for c in characters],
+        "note": "Use GET /api/v1/admin/characters/{characterId}/inventory para leitura real.",
+    }
 
 
 @router.post("/inventory/{account_id}/adjust")

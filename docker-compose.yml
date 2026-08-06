@@ -91,5 +91,15 @@ services:
     restart: unless-stopped
     command: ["./run.sh"]
 
+  update-feed:
+    image: nginx:1.27-alpine
+    profiles: ["full"]
+    ports:
+      - "${PUBLIC_UPDATE_FEED_PORT:-8090}:80"
+    volumes:
+      - ./runtime/update-feed:/usr/share/nginx/html:ro
+      - ./deploy/nginx-update-feed.conf:/etc/nginx/conf.d/default.conf:ro
+    restart: unless-stopped
+
 volumes:
   skyrp_pg:

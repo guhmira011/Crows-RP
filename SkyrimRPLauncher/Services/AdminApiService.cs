@@ -183,6 +183,38 @@ public interface IAdminApiService
 
     Task<(bool Ok, string? Note, string? Error)> GiveItemAsync(
         Guid characterId, int baseId, int count, string? reason, CancellationToken ct = default);
+
+    Task<(IReadOnlyList<InventorySearchCharacterRow> Items, string? Error)> SearchInventoryCharactersAsync(
+        string query, int limit = 20, CancellationToken ct = default);
+
+    Task<(CharacterInventoryView? Inventory, string? Error)> GetCharacterInventoryAsync(
+        Guid characterId, string? query = null, int limit = 200, int offset = 0, bool forceRefresh = false, CancellationToken ct = default);
+
+    Task<(InventoryMutationResult? Result, string? Error)> GrantInventoryItemAsync(
+        Guid characterId, int baseId, int quantity, string reason, string idempotencyKey,
+        string? pluginName = null, string? editorId = null, CancellationToken ct = default);
+
+    Task<(InventoryMutationResult? Result, string? Error)> RemoveInventoryItemAsync(
+        Guid characterId, int baseId, int quantity, string reason, string idempotencyKey, CancellationToken ct = default);
+
+    Task<(IReadOnlyList<InventoryHistoryRow> Items, int Total, string? Error)> GetInventoryHistoryAsync(
+        Guid characterId, int limit = 50, int offset = 0, CancellationToken ct = default);
+
+    Task<(IReadOnlyList<InventoryAuditEventRow> Events, string? Error)> GetInventoryTransactionAuditAsync(
+        Guid transactionId, CancellationToken ct = default);
+
+    Task<(IReadOnlyList<InventoryCommandRow> Items, string? Error)> ListInventoryCommandsAsync(
+        Guid characterId, string? status = null, CancellationToken ct = default);
+
+    Task<(bool Ok, string? Error)> CancelInventoryCommandAsync(
+        Guid characterId, Guid commandId, string reason, CancellationToken ct = default);
+
+    Task<(InventoryReconciliationView? Report, string? Error)> ReconcileCharacterInventoryAsync(
+        Guid characterId, bool forceLiveRead = true, CancellationToken ct = default);
+
+    Task<(InventoryReconciliationView? Report, string? Error)> ResolveInventoryReconciliationAsync(
+        Guid reconciliationId, string resolution, string reason, string idempotencyKey,
+        Guid? transactionId = null, Guid? commandId = null, CancellationToken ct = default);
 }
 
 public sealed class AdminApiService : IAdminApiService
@@ -710,5 +742,424 @@ public sealed class AdminApiService : IAdminApiService
         using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync(ct).ConfigureAwait(false));
         var note = doc.RootElement.TryGetProperty("note", out var n) ? n.GetString() : null;
         return (true, note, null);
+    }
+
+    private static string? ReadApiError(string bodyText, HttpResponseMessage res, string fallback)
+    {
+        try
+        {
+            using var errDoc = JsonDocument.Parse(bodyText);
+            if (errDoc.RootElement.TryGetProperty("error", out var err))
+            {
+                var code = err.TryGetProperty("code", out var c) ? c.GetString() : null;
+                var msg = err.TryGetProperty("message", out var m) ? m.GetString() : null;
+                var mapped = InventoryUiHelpers.MapError(code ?? msg);
+                if (!string.IsNullOrWhiteSpace(mapped) && mapped != "Falha na operação de inventário.")
+                    return mapped;
+                if (!string.IsNullOrWhiteSpace(msg))
+                    return InventoryUiHelpers.MapError(msg);
+            }
+        }
+        catch (JsonException)
+        {
+        }
+
+        return ForbiddenOrFail(res, fallback);
+    }
+
+    private static InventoryMutationResult ParseMutation(JsonElement root) => new()
+    {
+        TransactionId = Guid.Parse(root.GetProperty("transactionId").GetString()!),
+        Status = root.TryGetProperty("status", out var st) ? st.GetString() ?? "" : "",
+        CharacterOnline = root.TryGetProperty("characterOnline", out var on) && on.ValueKind == JsonValueKind.True,
+        CommandId = ReadGuid(root, "commandId"),
+        CommandStatus = root.TryGetProperty("commandStatus", out var cs) ? cs.GetString() : null,
+        CorrelationId = root.TryGetProperty("correlationId", out var corr) ? corr.GetString() : null,
+        IdempotentReplay = root.TryGetProperty("idempotentReplay", out var ir) && ir.ValueKind == JsonValueKind.True,
+        ErrorCode = root.TryGetProperty("errorCode", out var ec) ? ec.GetString() : null,
+        ErrorMessage = root.TryGetProperty("errorMessage", out var em) ? em.GetString() : null,
+        Note = root.TryGetProperty("note", out var note) ? note.GetString() : null,
+        PreviousQuantity = root.TryGetProperty("result", out var result) && result.TryGetProperty("previousQuantity", out var pq) && pq.ValueKind != JsonValueKind.Null ? pq.GetInt32() : null,
+        CurrentQuantity = root.TryGetProperty("result", out var result2) && result2.TryGetProperty("currentQuantity", out var cq) && cq.ValueKind != JsonValueKind.Null ? cq.GetInt32() : null,
+        BaseId = root.TryGetProperty("result", out var result3) && result3.TryGetProperty("baseId", out var bid) && bid.ValueKind != JsonValueKind.Null ? bid.GetInt32() : null,
+    };
+
+    public async Task<(IReadOnlyList<InventorySearchCharacterRow> Items, string? Error)> SearchInventoryCharactersAsync(
+        string query, int limit = 20, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(query))
+            return (Array.Empty<InventorySearchCharacterRow>(), null);
+        using var req = Auth(HttpMethod.Get,
+            $"/api/v1/admin/characters/search?q={Uri.EscapeDataString(query.Trim())}&limit={limit}");
+        using var res = await _http.SendAsync(req, ct).ConfigureAwait(false);
+        if (!res.IsSuccessStatusCode)
+            return (Array.Empty<InventorySearchCharacterRow>(), ForbiddenOrFail(res, "Falha na busca de personagens."));
+
+        using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync(ct).ConfigureAwait(false));
+        var items = new List<InventorySearchCharacterRow>();
+        if (doc.RootElement.TryGetProperty("items", out var arr))
+        {
+            foreach (var el in arr.EnumerateArray())
+            {
+                items.Add(new InventorySearchCharacterRow
+                {
+                    CharacterId = Guid.Parse(el.GetProperty("characterId").GetString()!),
+                    CharacterName = el.TryGetProperty("characterName", out var n) ? n.GetString() ?? "" : "",
+                    AccountId = Guid.Parse(el.GetProperty("accountId").GetString()!),
+                    AccountName = el.TryGetProperty("accountName", out var an) ? an.GetString() ?? "" : "",
+                    ProfileId = el.TryGetProperty("profileId", out var pid) && pid.ValueKind != JsonValueKind.Null ? pid.GetInt32() : null,
+                    Online = el.TryGetProperty("online", out var on) && on.ValueKind == JsonValueKind.True,
+                    ActorId = el.TryGetProperty("actorId", out var aid) && aid.ValueKind != JsonValueKind.Null ? aid.GetInt32() : null,
+                    LastSeenAt = ReadDto(el, "lastSeenAt"),
+                });
+            }
+        }
+
+        return (items, null);
+    }
+
+    public async Task<(CharacterInventoryView? Inventory, string? Error)> GetCharacterInventoryAsync(
+        Guid characterId, string? query = null, int limit = 200, int offset = 0, bool forceRefresh = false, CancellationToken ct = default)
+    {
+        var q = string.IsNullOrWhiteSpace(query) ? "" : $"&q={Uri.EscapeDataString(query.Trim())}";
+        using var req = Auth(HttpMethod.Get,
+            $"/api/v1/admin/characters/{characterId}/inventory?limit={limit}&offset={offset}&forceRefresh={(forceRefresh ? "true" : "false")}{q}");
+        using var res = await _http.SendAsync(req, ct).ConfigureAwait(false);
+        if (!res.IsSuccessStatusCode)
+        {
+            var body = await res.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+            return (null, ReadApiError(body, res, "Falha ao carregar inventário."));
+        }
+
+        using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync(ct).ConfigureAwait(false));
+        var root = doc.RootElement;
+        var items = new List<InventoryItemRow>();
+        if (root.TryGetProperty("items", out var arr))
+        {
+            foreach (var el in arr.EnumerateArray())
+            {
+                items.Add(new InventoryItemRow
+                {
+                    BaseId = el.TryGetProperty("baseId", out var bid) ? bid.GetInt32() : 0,
+                    FormIdHex = el.TryGetProperty("formIdHex", out var hex) ? hex.GetString() ?? "" : "",
+                    DisplayName = el.TryGetProperty("displayName", out var dn) ? dn.GetString() ?? "" : "",
+                    PluginName = el.TryGetProperty("pluginName", out var pn) ? pn.GetString() : null,
+                    EditorId = el.TryGetProperty("editorId", out var ed) ? ed.GetString() : null,
+                    Quantity = el.TryGetProperty("quantity", out var qty) ? qty.GetInt32() : 0,
+                    Worn = el.TryGetProperty("worn", out var w) && w.ValueKind == JsonValueKind.True,
+                    WornLeft = el.TryGetProperty("wornLeft", out var wl) && wl.ValueKind == JsonValueKind.True,
+                    Equipped = el.TryGetProperty("equipped", out var eq) && eq.ValueKind == JsonValueKind.True,
+                    Health = el.TryGetProperty("health", out var h) && h.ValueKind is JsonValueKind.Number ? h.GetDouble() : null,
+                    EnchantmentId = el.TryGetProperty("enchantmentId", out var eid) && eid.ValueKind == JsonValueKind.Number ? eid.GetInt32() : null,
+                    Unknown = el.TryGetProperty("unknown", out var unk) && unk.ValueKind == JsonValueKind.True,
+                    ItemType = el.TryGetProperty("itemType", out var it) ? it.GetString() : null,
+                });
+            }
+        }
+
+        return (new CharacterInventoryView
+        {
+            CharacterId = Guid.Parse(root.GetProperty("characterId").GetString()!),
+            CharacterName = root.TryGetProperty("characterName", out var cn) ? cn.GetString() : null,
+            AccountId = ReadGuid(root, "accountId"),
+            ProfileId = root.TryGetProperty("profileId", out var pid) && pid.ValueKind != JsonValueKind.Null ? pid.GetInt32() : null,
+            Online = root.TryGetProperty("online", out var on) && on.ValueKind == JsonValueKind.True,
+            Revision = root.TryGetProperty("revision", out var rev) ? rev.GetInt32() : 0,
+            Source = root.TryGetProperty("source", out var src) ? src.GetString() ?? "" : "",
+            SourceApi = root.TryGetProperty("sourceApi", out var sa) ? sa.GetString() : null,
+            CapturedAt = ReadDto(root, "capturedAt"),
+            IsStale = root.TryGetProperty("isStale", out var stale) && stale.ValueKind == JsonValueKind.True,
+            NeverSynced = root.TryGetProperty("neverSynced", out var ns) && ns.ValueKind == JsonValueKind.True,
+            TotalEntries = root.TryGetProperty("totalEntries", out var te) && te.ValueKind == JsonValueKind.Number
+                ? te.GetInt32()
+                : items.Count,
+            PendingCommands = root.TryGetProperty("pendingCommands", out var pc) ? pc.GetInt32() : 0,
+            RequiresReconciliation = root.TryGetProperty("requiresReconciliation", out var rr) && rr.ValueKind == JsonValueKind.True,
+            Note = root.TryGetProperty("note", out var note) ? note.GetString() : null,
+            Items = items,
+        }, null);
+    }
+
+    public async Task<(InventoryMutationResult? Result, string? Error)> GrantInventoryItemAsync(
+        Guid characterId, int baseId, int quantity, string reason, string idempotencyKey,
+        string? pluginName = null, string? editorId = null, CancellationToken ct = default)
+    {
+        var payload = JsonSerializer.Serialize(new
+        {
+            item = new { baseId, pluginName, editorId },
+            quantity,
+            reason,
+            idempotencyKey
+        });
+        using var req = Auth(HttpMethod.Post, $"/api/v1/admin/characters/{characterId}/inventory/items");
+        req.Content = new StringContent(payload, Encoding.UTF8, "application/json");
+        using var res = await _http.SendAsync(req, ct).ConfigureAwait(false);
+        var body = await res.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+        if (!res.IsSuccessStatusCode)
+            return (null, ReadApiError(body, res, "Falha ao adicionar item."));
+        using var doc = JsonDocument.Parse(body);
+        return (ParseMutation(doc.RootElement), null);
+    }
+
+    public async Task<(InventoryMutationResult? Result, string? Error)> RemoveInventoryItemAsync(
+        Guid characterId, int baseId, int quantity, string reason, string idempotencyKey, CancellationToken ct = default)
+    {
+        var payload = JsonSerializer.Serialize(new
+        {
+            item = new { baseId },
+            quantity,
+            reason,
+            idempotencyKey
+        });
+        using var req = Auth(HttpMethod.Delete, $"/api/v1/admin/characters/{characterId}/inventory/items");
+        req.Content = new StringContent(payload, Encoding.UTF8, "application/json");
+        using var res = await _http.SendAsync(req, ct).ConfigureAwait(false);
+        var body = await res.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+        if (!res.IsSuccessStatusCode)
+            return (null, ReadApiError(body, res, "Falha ao remover item."));
+        using var doc = JsonDocument.Parse(body);
+        return (ParseMutation(doc.RootElement), null);
+    }
+
+    public async Task<(IReadOnlyList<InventoryHistoryRow> Items, int Total, string? Error)> GetInventoryHistoryAsync(
+        Guid characterId, int limit = 50, int offset = 0, CancellationToken ct = default)
+    {
+        using var req = Auth(HttpMethod.Get,
+            $"/api/v1/admin/characters/{characterId}/inventory/history?limit={limit}&offset={offset}");
+        using var res = await _http.SendAsync(req, ct).ConfigureAwait(false);
+        if (!res.IsSuccessStatusCode)
+            return (Array.Empty<InventoryHistoryRow>(), 0, ForbiddenOrFail(res, "Falha ao carregar histórico."));
+
+        using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync(ct).ConfigureAwait(false));
+        var root = doc.RootElement;
+        var total = root.TryGetProperty("total", out var t) ? t.GetInt32() : 0;
+        var items = new List<InventoryHistoryRow>();
+        if (root.TryGetProperty("items", out var arr))
+        {
+            foreach (var el in arr.EnumerateArray())
+            {
+                var item = el.TryGetProperty("item", out var it) ? it : default;
+                var createdBy = el.TryGetProperty("createdBy", out var cb) ? cb : default;
+                items.Add(new InventoryHistoryRow
+                {
+                    TransactionId = Guid.Parse(el.GetProperty("transactionId").GetString()!),
+                    Operation = el.TryGetProperty("operation", out var op) ? op.GetString() ?? "" : "",
+                    Status = el.TryGetProperty("status", out var st) ? st.GetString() ?? "" : "",
+                    ItemDisplay = item.ValueKind == JsonValueKind.Object && item.TryGetProperty("displayName", out var dn)
+                        ? dn.GetString() ?? ""
+                        : "",
+                    BaseId = item.ValueKind == JsonValueKind.Object && item.TryGetProperty("baseId", out var bid) && bid.ValueKind == JsonValueKind.Number
+                        ? bid.GetInt32()
+                        : null,
+                    RequestedQuantity = el.TryGetProperty("requestedQuantity", out var rq) && rq.ValueKind == JsonValueKind.Number ? rq.GetInt32() : null,
+                    BeforeQuantity = el.TryGetProperty("beforeQuantity", out var bq) && bq.ValueKind == JsonValueKind.Number ? bq.GetInt32() : null,
+                    AfterQuantity = el.TryGetProperty("afterQuantity", out var aq) && aq.ValueKind == JsonValueKind.Number ? aq.GetInt32() : null,
+                    Reason = el.TryGetProperty("reason", out var reason) ? reason.GetString() : null,
+                    CreatedByDisplay = createdBy.ValueKind == JsonValueKind.Object && createdBy.TryGetProperty("displayName", out var cbn)
+                        ? cbn.GetString() ?? ""
+                        : "",
+                    CreatedAt = ReadDto(el, "createdAt"),
+                    AppliedAt = ReadDto(el, "appliedAt"),
+                    CorrelationId = el.TryGetProperty("correlationId", out var corr) ? corr.GetString() : null,
+                    ErrorCode = el.TryGetProperty("errorCode", out var ec) ? ec.GetString() : null,
+                    ErrorMessage = el.TryGetProperty("errorMessage", out var em) ? em.GetString() : null,
+                });
+            }
+        }
+
+        return (items, total, null);
+    }
+
+    public async Task<(IReadOnlyList<InventoryAuditEventRow> Events, string? Error)> GetInventoryTransactionAuditAsync(
+        Guid transactionId, CancellationToken ct = default)
+    {
+        using var req = Auth(HttpMethod.Get, $"/api/v1/admin/inventory/transactions/{transactionId}/audit");
+        using var res = await _http.SendAsync(req, ct).ConfigureAwait(false);
+        if (!res.IsSuccessStatusCode)
+            return (Array.Empty<InventoryAuditEventRow>(), ForbiddenOrFail(res, "Falha ao carregar auditoria."));
+
+        using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync(ct).ConfigureAwait(false));
+        var events = new List<InventoryAuditEventRow>();
+        if (doc.RootElement.TryGetProperty("events", out var arr))
+        {
+            foreach (var el in arr.EnumerateArray())
+            {
+                events.Add(new InventoryAuditEventRow
+                {
+                    Event = el.TryGetProperty("event", out var ev) ? ev.GetString() ?? "" : "",
+                    Action = el.TryGetProperty("action", out var ac) ? ac.GetString() ?? "" : "",
+                    Status = el.TryGetProperty("status", out var st) ? st.GetString() : null,
+                    At = ReadDto(el, "at"),
+                    PreviousQuantity = el.TryGetProperty("previousQuantity", out var pq) && pq.ValueKind == JsonValueKind.Number ? pq.GetInt32() : null,
+                    CurrentQuantity = el.TryGetProperty("currentQuantity", out var cq) && cq.ValueKind == JsonValueKind.Number ? cq.GetInt32() : null,
+                    ErrorCode = el.TryGetProperty("errorCode", out var ec) ? ec.GetString() : null,
+                    ErrorMessage = el.TryGetProperty("errorMessage", out var em) ? em.GetString() : null,
+                });
+            }
+        }
+
+        return (events, null);
+    }
+
+    public async Task<(IReadOnlyList<InventoryCommandRow> Items, string? Error)> ListInventoryCommandsAsync(
+        Guid characterId, string? status = null, CancellationToken ct = default)
+    {
+        var q = string.IsNullOrWhiteSpace(status) ? "" : $"?status={Uri.EscapeDataString(status.Trim())}";
+        using var req = Auth(HttpMethod.Get, $"/api/v1/admin/characters/{characterId}/inventory/commands{q}");
+        using var res = await _http.SendAsync(req, ct).ConfigureAwait(false);
+        if (!res.IsSuccessStatusCode)
+            return (Array.Empty<InventoryCommandRow>(), ForbiddenOrFail(res, "Falha ao listar comandos."));
+
+        using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync(ct).ConfigureAwait(false));
+        var items = new List<InventoryCommandRow>();
+        var root = doc.RootElement;
+        var arr = root.ValueKind == JsonValueKind.Array
+            ? root
+            : root.TryGetProperty("items", out var nested) ? nested : default;
+        if (arr.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var el in arr.EnumerateArray())
+            {
+                var item = el.TryGetProperty("item", out var it) ? it : default;
+                items.Add(new InventoryCommandRow
+                {
+                    CommandId = ReadGuid(el, "commandId") ?? ReadGuid(el, "id") ?? Guid.Empty,
+                    TransactionId = ReadGuid(el, "transactionId"),
+                    Operation = el.TryGetProperty("operation", out var op) ? op.GetString() ?? "" : "",
+                    Status = el.TryGetProperty("status", out var st) ? st.GetString() ?? "" : "",
+                    ItemDisplay = item.ValueKind == JsonValueKind.Object && item.TryGetProperty("displayName", out var dn)
+                        ? dn.GetString() ?? ""
+                        : "",
+                    Quantity = el.TryGetProperty("quantity", out var qty) && qty.ValueKind == JsonValueKind.Number ? qty.GetInt32() : 0,
+                    Attempts = el.TryGetProperty("attempts", out var at) ? at.GetInt32() : 0,
+                    MaxAttempts = el.TryGetProperty("maxAttempts", out var ma) ? ma.GetInt32() : 0,
+                    NextAttemptAt = ReadDto(el, "nextAttemptAt"),
+                    LastErrorCode = el.TryGetProperty("lastErrorCode", out var lec) ? lec.GetString() : null,
+                    CreatedAt = ReadDto(el, "createdAt"),
+                    CanCancel = el.TryGetProperty("canCancel", out var cc) && cc.ValueKind == JsonValueKind.True,
+                });
+            }
+        }
+
+        return (items, null);
+    }
+
+    public async Task<(bool Ok, string? Error)> CancelInventoryCommandAsync(
+        Guid characterId, Guid commandId, string reason, CancellationToken ct = default)
+    {
+        var payload = JsonSerializer.Serialize(new { reason });
+        using var req = Auth(HttpMethod.Post, $"/api/v1/admin/characters/{characterId}/inventory/commands/{commandId}/cancel");
+        req.Content = new StringContent(payload, Encoding.UTF8, "application/json");
+        using var res = await _http.SendAsync(req, ct).ConfigureAwait(false);
+        if (res.IsSuccessStatusCode) return (true, null);
+        var body = await res.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+        return (false, ReadApiError(body, res, "Falha ao cancelar comando."));
+    }
+
+    public async Task<(InventoryReconciliationView? Report, string? Error)> ReconcileCharacterInventoryAsync(
+        Guid characterId, bool forceLiveRead = true, CancellationToken ct = default)
+    {
+        var payload = JsonSerializer.Serialize(new { forceLiveRead });
+        using var req = Auth(HttpMethod.Post, $"/api/v1/admin/characters/{characterId}/inventory/reconcile");
+        req.Content = new StringContent(payload, Encoding.UTF8, "application/json");
+        using var res = await _http.SendAsync(req, ct).ConfigureAwait(false);
+        var body = await res.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+        if (!res.IsSuccessStatusCode)
+            return (null, ReadApiError(body, res, "Falha ao reconciliar inventário."));
+        return (ParseReconciliation(JsonDocument.Parse(body).RootElement), null);
+    }
+
+    public async Task<(InventoryReconciliationView? Report, string? Error)> ResolveInventoryReconciliationAsync(
+        Guid reconciliationId, string resolution, string reason, string idempotencyKey,
+        Guid? transactionId = null, Guid? commandId = null, CancellationToken ct = default)
+    {
+        var payload = JsonSerializer.Serialize(new
+        {
+            resolution,
+            reason,
+            idempotencyKey,
+            transactionId,
+            commandId
+        });
+        using var req = Auth(HttpMethod.Post, $"/api/v1/admin/inventory/reconciliations/{reconciliationId}/resolve");
+        req.Content = new StringContent(payload, Encoding.UTF8, "application/json");
+        using var res = await _http.SendAsync(req, ct).ConfigureAwait(false);
+        var body = await res.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+        if (!res.IsSuccessStatusCode)
+            return (null, ReadApiError(body, res, "Falha ao resolver reconciliação."));
+
+        // resolve may return a slim result; re-fetch not always available — map what we can
+        using var doc = JsonDocument.Parse(body);
+        var root = doc.RootElement;
+        if (root.TryGetProperty("reconciliationId", out _))
+            return (ParseReconciliation(root), null);
+
+        return (new InventoryReconciliationView
+        {
+            ReconciliationId = reconciliationId,
+            Status = root.TryGetProperty("status", out var st) ? st.GetString() ?? "RESOLVED" : "RESOLVED",
+            Severity = "INFO",
+            UncertainSummaries = new[] { root.TryGetProperty("message", out var msg) ? msg.GetString() ?? "" : "Resolvido." },
+        }, null);
+    }
+
+    private static InventoryReconciliationView ParseReconciliation(JsonElement root)
+    {
+        var summary = new Dictionary<string, int>();
+        if (root.TryGetProperty("summary", out var sum) && sum.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var p in sum.EnumerateObject())
+                if (p.Value.ValueKind == JsonValueKind.Number)
+                    summary[p.Name] = p.Value.GetInt32();
+        }
+
+        var items = new List<InventoryReconciliationItemRow>();
+        if (root.TryGetProperty("items", out var arr))
+        {
+            foreach (var el in arr.EnumerateArray())
+            {
+                items.Add(new InventoryReconciliationItemRow
+                {
+                    BaseId = el.TryGetProperty("baseId", out var bid) ? bid.GetInt32() : 0,
+                    DivergenceType = el.TryGetProperty("divergenceType", out var dt) ? dt.GetString() ?? "" : "",
+                    SnapshotQuantity = el.TryGetProperty("snapshotQuantity", out var sq) && sq.ValueKind == JsonValueKind.Number ? sq.GetInt32() : null,
+                    LiveQuantity = el.TryGetProperty("liveQuantity", out var lq) && lq.ValueKind == JsonValueKind.Number ? lq.GetInt32() : null,
+                    ExpectedQuantity = el.TryGetProperty("expectedQuantity", out var eq) && eq.ValueKind == JsonValueKind.Number ? eq.GetInt32() : null,
+                    Severity = el.TryGetProperty("severity", out var sev) ? sev.GetString() ?? "" : "",
+                });
+            }
+        }
+
+        var uncertain = new List<string>();
+        if (root.TryGetProperty("uncertainTransactions", out var uarr) && uarr.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var el in uarr.EnumerateArray())
+            {
+                var classification = el.TryGetProperty("classification", out var cl) ? cl.GetString() : null;
+                var tx = el.TryGetProperty("transactionId", out var tid) ? tid.GetString() : null;
+                uncertain.Add(classification switch
+                {
+                    "OPERATION_WAS_APPLIED" => $"Transação {tx}: a alteração parece ter sido aplicada.",
+                    "OPERATION_WAS_NOT_APPLIED" => $"Transação {tx}: a alteração parece NÃO ter sido aplicada.",
+                    "STATE_CHANGED_AFTER_OPERATION" => $"Transação {tx}: o estado mudou depois da operação.",
+                    "INCONCLUSIVE" => $"Transação {tx}: o servidor não conseguiu confirmar se esta alteração foi aplicada.",
+                    _ => $"Transação {tx}: {classification ?? "incerta"}"
+                });
+            }
+        }
+
+        return new InventoryReconciliationView
+        {
+            ReconciliationId = Guid.Parse(root.GetProperty("reconciliationId").GetString()!),
+            Status = root.TryGetProperty("status", out var st) ? st.GetString() ?? "" : "",
+            Severity = root.TryGetProperty("severity", out var sev2) ? sev2.GetString() ?? "" : "",
+            Summary = summary,
+            Items = items,
+            UncertainSummaries = uncertain,
+            LiveSource = root.TryGetProperty("liveSource", out var ls) ? ls.GetString() : null,
+            SnapshotRevision = root.TryGetProperty("snapshotRevision", out var sr) && sr.ValueKind == JsonValueKind.Number ? sr.GetInt32() : null,
+            LiveRevision = root.TryGetProperty("liveRevision", out var lr) && lr.ValueKind == JsonValueKind.Number ? lr.GetInt32() : null,
+            CorrelationId = root.TryGetProperty("correlationId", out var corr) ? corr.GetString() : null,
+        };
     }
 }

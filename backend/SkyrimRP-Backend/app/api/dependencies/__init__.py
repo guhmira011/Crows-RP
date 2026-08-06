@@ -25,9 +25,16 @@ from app.services.character import CharacterService
 from app.services.game_administration import GameAdministrationService
 from app.services.game_ticket import GameTicketService
 from app.services.identity import IdentityService
+from app.services.inventory.catalog import ItemCatalogService
+from app.services.inventory.query import InventoryQueryService
+from app.services.inventory.transactions import InventoryTransactionService
+from app.services.inventory.audit import InventoryAuditService
 from app.services.punishment import PunishmentService
 from app.services.rate_limit import RateLimitService
 from app.services.role_service import RoleService
+from app.adapters.inventory.skymp import SkyMpInventoryAdapter
+from app.adapters.inventory.protocol import GameInventoryAdapter
+from app.services.inventory.lock import InventoryDistributedLock
 
 
 @dataclass
@@ -186,6 +193,50 @@ async def get_punishment_service(
     elevation: AdminElevationService = Depends(get_admin_elevation_service),
 ) -> PunishmentService:
     return PunishmentService(db, settings, authz, audit, game_admin, elevation)
+
+
+_inventory_adapter_override: GameInventoryAdapter | None = None
+
+
+def set_inventory_adapter_override(adapter: GameInventoryAdapter | None) -> None:
+    """Usado em testes para injetar FakeGameInventoryAdapter."""
+    global _inventory_adapter_override
+    _inventory_adapter_override = adapter
+
+
+async def get_game_inventory_adapter(redis=Depends(get_redis)) -> GameInventoryAdapter:
+    if _inventory_adapter_override is not None:
+        return _inventory_adapter_override
+    return SkyMpInventoryAdapter(redis)
+
+
+async def get_item_catalog_service(db: AsyncSession = Depends(get_db)) -> ItemCatalogService:
+    return ItemCatalogService(db)
+
+
+async def get_inventory_query_service(
+    db: AsyncSession = Depends(get_db),
+    redis=Depends(get_redis),
+    adapter: GameInventoryAdapter = Depends(get_game_inventory_adapter),
+    catalog: ItemCatalogService = Depends(get_item_catalog_service),
+) -> InventoryQueryService:
+    return InventoryQueryService(db, redis, adapter, catalog)
+
+
+async def get_inventory_transaction_service(
+    db: AsyncSession = Depends(get_db),
+    redis=Depends(get_redis),
+    adapter: GameInventoryAdapter = Depends(get_game_inventory_adapter),
+    catalog: ItemCatalogService = Depends(get_item_catalog_service),
+) -> InventoryTransactionService:
+    return InventoryTransactionService(
+        db,
+        redis,
+        adapter,
+        catalog=catalog,
+        audit=InventoryAuditService(db),
+        lock=InventoryDistributedLock(redis),
+    )
 
 
 def require_permission(*permission_codes: str) -> Callable[..., Coroutine[Any, Any, AuthContext]]:

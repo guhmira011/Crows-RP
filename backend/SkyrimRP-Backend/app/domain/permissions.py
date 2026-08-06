@@ -43,6 +43,15 @@ class PermissionCodes:
 
     INVENTORY_READ = "inventory.read"
     INVENTORY_ADJUST = "inventory.adjust"
+    INVENTORY_VIEW = "inventory.view"
+    INVENTORY_GRANT = "inventory.grant"
+    INVENTORY_REMOVE = "inventory.remove"
+    INVENTORY_EDIT = "inventory.edit"
+    INVENTORY_TRANSFER = "inventory.transfer"
+    INVENTORY_ROLLBACK = "inventory.rollback"
+    INVENTORY_RECONCILE = "inventory.reconcile"
+    INVENTORY_VIEW_AUDIT = "inventory.view_audit"
+    INVENTORY_CANCEL_PENDING = "inventory.cancel_pending"
 
     ECONOMY_READ = "economy.read"
     ECONOMY_ADJUST = "economy.adjust"
@@ -100,6 +109,15 @@ ALL_PERMISSIONS: Final[tuple[tuple[str, str, str], ...]] = (
     (PermissionCodes.REPORTS_MANAGE, "Gerenciar denúncias", ""),
     (PermissionCodes.INVENTORY_READ, "Ler inventário", ""),
     (PermissionCodes.INVENTORY_ADJUST, "Ajustar inventário", ""),
+    (PermissionCodes.INVENTORY_VIEW, "Visualizar inventário", "Consultar inventário de personagens"),
+    (PermissionCodes.INVENTORY_GRANT, "Conceder itens", "Adicionar itens ao inventário"),
+    (PermissionCodes.INVENTORY_REMOVE, "Remover itens", "Remover itens do inventário"),
+    (PermissionCodes.INVENTORY_EDIT, "Editar instâncias", "Editar propriedades de instâncias de item"),
+    (PermissionCodes.INVENTORY_TRANSFER, "Transferir itens", "Transferir itens entre personagens"),
+    (PermissionCodes.INVENTORY_ROLLBACK, "Rollback de inventário", "Reverter transações de inventário"),
+    (PermissionCodes.INVENTORY_RECONCILE, "Reconciliar inventário", "Reconciliar divergências com SkyMP"),
+    (PermissionCodes.INVENTORY_VIEW_AUDIT, "Auditoria de inventário", "Visualizar logs de auditoria de inventário"),
+    (PermissionCodes.INVENTORY_CANCEL_PENDING, "Cancelar comando pendente", "Cancelar comandos de inventário ainda não aplicados"),
     (PermissionCodes.ECONOMY_READ, "Ler economia", ""),
     (PermissionCodes.ECONOMY_ADJUST, "Ajustar economia", ""),
     (PermissionCodes.ROLES_READ, "Ler roles", ""),
@@ -167,6 +185,13 @@ _ADMIN_EXTRA = (
     PermissionCodes.PUNISHMENTS_REVOKE,
     PermissionCodes.INVENTORY_READ,
     PermissionCodes.INVENTORY_ADJUST,
+    PermissionCodes.INVENTORY_VIEW,
+    PermissionCodes.INVENTORY_GRANT,
+    PermissionCodes.INVENTORY_REMOVE,
+    PermissionCodes.INVENTORY_EDIT,
+    PermissionCodes.INVENTORY_TRANSFER,
+    PermissionCodes.INVENTORY_VIEW_AUDIT,
+    PermissionCodes.INVENTORY_CANCEL_PENDING,
     PermissionCodes.ECONOMY_READ,
     PermissionCodes.AUDIT_READ,
     PermissionCodes.WHITELIST_READ,

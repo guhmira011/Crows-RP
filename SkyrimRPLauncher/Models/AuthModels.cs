@@ -23,7 +23,11 @@ public sealed class AuthenticatedAccount
         HasPermission(PermissionCodes.RolesRead) ||
         HasPermission(PermissionCodes.ServersRead) ||
         HasPermission(PermissionCodes.InventoryRead) ||
-        HasPermission(PermissionCodes.InventoryAdjust);
+        HasPermission(PermissionCodes.InventoryAdjust) ||
+        HasPermission(PermissionCodes.InventoryView) ||
+        HasPermission(PermissionCodes.InventoryGrant) ||
+        HasPermission(PermissionCodes.InventoryRemove) ||
+        HasPermission(PermissionCodes.InventoryReconcile);
 }
 
 public enum AuthPanelKind
