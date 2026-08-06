@@ -1,11 +1,9 @@
 <Project>
   <PropertyGroup>
-    <!-- Fonte única de versão do launcher (SemVer). Scripts de pack usam esta propriedade. -->
-    <SkyrimRpLauncherVersion>0.1.3</SkyrimRpLauncherVersion>
+    <!-- Fonte unica de versao do launcher (SemVer). -->
+    <SkyrimRpLauncherVersion>0.1.10</SkyrimRpLauncherVersion>
   </PropertyGroup>
 </Project>
-
-
 
 
 

@@ -6,11 +6,16 @@ from app.api.dependencies import (
     AuthContext,
     client_ip,
     get_current_auth,
+    get_game_administration_service,
     get_game_ticket_service,
     get_rate_limit,
     get_settings_dep,
     require_service_key,
 )
+from app.schemas.admin import DisconnectRequest
+from app.services.game_administration import GameAdministrationService
+from app.database.session import get_db
+from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import Settings
 from app.core.errors import CHARACTER_NOT_FOUND, VALIDATION_ERROR, AppError
 from app.core.security_utils import hash_ip
@@ -107,8 +112,50 @@ async def lookup_profile(
     return ProfileLookupResponse(
         accountId=account.id,
         characterId=character.id,
+        characterName=character.name,
         status=character.status.value,
     )
+
+
+@router.get(
+    "/internal/v1/game/admin/pending-kicks",
+    dependencies=[Depends(require_service_key)],
+)
+async def pending_kicks(redis=Depends(get_redis)):
+    """Consome hints Redis kick_request:* para o adapter SkyMP."""
+    character_ids: list[str] = []
+    account_ids: list[str] = []
+    keys = await redis.keys("kick_request:*")
+    for key in keys:
+        k = key.decode() if isinstance(key, bytes) else str(key)
+        await redis.delete(k)
+        suffix = k.split("kick_request:", 1)[-1]
+        if suffix.startswith("account:"):
+            account_ids.append(suffix.split("account:", 1)[-1])
+        else:
+            character_ids.append(suffix)
+    return {"characterIds": character_ids, "accountIds": account_ids}
+
+
+@router.post(
+    "/internal/v1/game/admin/disconnect",
+    dependencies=[Depends(require_service_key)],
+)
+async def admin_disconnect(
+    body: DisconnectRequest,
+    game_admin: GameAdministrationService = Depends(get_game_administration_service),
+    db: AsyncSession = Depends(get_db),
+    redis=Depends(get_redis),
+):
+    """Solicita kick/invalidação para o adapter SkyMP (service key)."""
+    if body.accountId:
+        result = await game_admin.disconnect_account(body.accountId)
+        await db.commit()
+        return {"ok": True, **result}
+    if body.characterId:
+        await redis.setex(f"kick_request:{body.characterId}", 60, "1")
+        return {"ok": True, "characterId": str(body.characterId)}
+    return {"ok": False, "error": "accountId or characterId required"}
 
 
 @router.get("/api/v1/server/status", response_model=ServerStatusResponse)

@@ -1,0 +1,295 @@
+import type { EncounterLogger } from "./logging";
+import type { EncounterDespawnService } from "./EncounterDespawnService";
+import type { EncounterSpawner } from "./EncounterSpawner";
+import type { SpawnPointSelector } from "./SpawnPointSelector";
+import type { ZoneRegistry } from "./ZoneRegistry";
+import type {
+  Clock,
+  Encounter,
+  EncounterPlayer,
+  RandomSource,
+  Vec3,
+  ZoneConfig,
+  ZoneTrackerEvent,
+} from "./types";
+import { createEncounterId, distance3 } from "./util/helpers";
+
+/**
+ * Owns encounter lifecycle: create, group players, spawn, despawn, cooldown.
+ */
+export class EncounterManager {
+  private readonly encounters = new Map<string, Encounter>();
+
+  constructor(
+    private readonly zones: ZoneRegistry,
+    private readonly spawner: EncounterSpawner,
+    private readonly despawn: EncounterDespawnService,
+    private readonly spawnPoints: SpawnPointSelector,
+    private readonly clock: Clock,
+    private readonly random: RandomSource,
+    private readonly log: EncounterLogger,
+  ) {}
+
+  handleTrackerEvent(event: ZoneTrackerEvent): void {
+    switch (event.type) {
+      case "PlayerEnteredZone":
+        this.onPlayerEntered(event.userId, event.zoneId, event.position, event.level, event.actorId);
+        break;
+      case "PlayerLeftZone":
+        this.onPlayerLeft(event.userId, event.zoneId);
+        break;
+      case "PlayerMovedInsideZone":
+        this.onPlayerMoved(event.userId, event.zoneId, event.position, event.level, event.actorId);
+        break;
+    }
+  }
+
+  /** Process despawn timers — call from service tick. */
+  tick(): void {
+    const expired = this.despawn.collectExpired(this.encounters.values());
+    for (const enc of expired) {
+      this.finalizeDespawn(enc);
+    }
+  }
+
+  listEncounters(): Encounter[] {
+    return [...this.encounters.values()];
+  }
+
+  getEncounter(encounterId: string): Encounter | undefined {
+    return this.encounters.get(encounterId);
+  }
+
+  findEncounterForPlayer(userId: number): Encounter | undefined {
+    for (const enc of this.encounters.values()) {
+      if (enc.state === "DESPAWNED") continue;
+      if (enc.players.has(userId)) return enc;
+    }
+    return undefined;
+  }
+
+  listActiveInZone(zoneId: string): Encounter[] {
+    return [...this.encounters.values()].filter(
+      (e) => e.zoneId === zoneId && e.state !== "DESPAWNED",
+    );
+  }
+
+  forceSpawn(zoneId: string, userId: number, position: Vec3, level: number, actorId: number): Encounter | null {
+    return this.onPlayerEntered(userId, zoneId, position, level, actorId);
+  }
+
+  forceDespawn(encounterId: string): boolean {
+    const enc = this.encounters.get(encounterId);
+    if (!enc || enc.state === "DESPAWNED") return false;
+    this.finalizeDespawn(enc);
+    return true;
+  }
+
+  resetEncounter(encounterId: string): boolean {
+    const enc = this.encounters.get(encounterId);
+    if (!enc) return false;
+    this.spawner.despawnMonsters(enc);
+    this.despawn.clear(encounterId);
+    this.spawnPoints.clearCooldown(enc.zoneId, enc.spawnPointId);
+    enc.players.clear();
+    enc.state = "DESPAWNED";
+    enc.despawnTimerEndsAt = null;
+    this.encounters.delete(encounterId);
+    this.log.encounter(`reset encounter=${encounterId}`);
+    return true;
+  }
+
+  resetAll(): void {
+    for (const id of [...this.encounters.keys()]) {
+      this.resetEncounter(id);
+    }
+    this.spawnPoints.clearAll();
+  }
+
+  private onPlayerEntered(
+    userId: number,
+    zoneId: string,
+    position: Vec3,
+    level: number,
+    actorId: number,
+  ): Encounter | null {
+    const zone = this.zones.get(zoneId);
+    if (!zone) return null;
+
+    const nearby = this.findNearbyEncounter(zone, position);
+    if (nearby) {
+      this.attachPlayer(nearby, userId, actorId, level);
+      if (nearby.state === "DESPAWN_PENDING") {
+        this.despawn.cancelDespawn(nearby);
+      }
+      return nearby;
+    }
+
+    const active = this.listActiveInZone(zoneId);
+    if (active.length >= zone.maxEncounters) {
+      const fallback = active[0];
+      this.attachPlayer(fallback, userId, actorId, level);
+      if (fallback.state === "DESPAWN_PENDING") {
+        this.despawn.cancelDespawn(fallback);
+      }
+      this.log.encounter(
+        `zone=${zoneId} maxEncounters reached — player=${userId} joined existing=${fallback.encounterId}`,
+      );
+      return fallback;
+    }
+
+    return this.createEncounter(zone, userId, actorId, level, position);
+  }
+
+  private onPlayerLeft(userId: number, zoneId: string): void {
+    const enc = this.findEncounterForPlayer(userId);
+    if (!enc || enc.zoneId !== zoneId) return;
+
+    enc.players.delete(userId);
+    enc.lastActivityAt = this.clock.now();
+    this.log.encounter(
+      `player=${userId} left encounter=${enc.encounterId} remainingPlayers=${enc.players.size}`,
+    );
+
+    if (enc.players.size === 0 && enc.state !== "DESPAWNED") {
+      const zone = this.zones.get(zoneId);
+      if (zone) this.despawn.startDespawn(enc, zone);
+    }
+  }
+
+  private onPlayerMoved(
+    userId: number,
+    zoneId: string,
+    position: Vec3,
+    level: number,
+    actorId: number,
+  ): void {
+    const existing = this.findEncounterForPlayer(userId);
+    if (existing) {
+      const p = existing.players.get(userId);
+      if (p) {
+        p.level = level;
+        p.actorId = actorId;
+      }
+      existing.lastActivityAt = this.clock.now();
+      if (existing.state === "DESPAWN_PENDING") {
+        this.despawn.cancelDespawn(existing);
+      }
+      return;
+    }
+
+    // Player in zone but not yet in an encounter (e.g. entered between ticks)
+    this.onPlayerEntered(userId, zoneId, position, level, actorId);
+  }
+
+  private createEncounter(
+    zone: ZoneConfig,
+    userId: number,
+    actorId: number,
+    level: number,
+    playerPos: Vec3,
+  ): Encounter | null {
+    const occupied = this.listActiveInZone(zone.zoneId).map((e) => ({
+      position: e.center,
+      spawnPointId: e.spawnPointId,
+    }));
+    const spawnPoint = this.spawnPoints.select(zone, occupied);
+    if (!spawnPoint) {
+      this.log.encounter(
+        `zone=${zone.zoneId} cannot create encounter — no spawn point available (cooldown/distance)`,
+      );
+      return null;
+    }
+
+    const encounter: Encounter = {
+      encounterId: createEncounterId(this.clock, this.random),
+      zoneId: zone.zoneId,
+      spawnPointId: spawnPoint.id,
+      state: "CREATED",
+      spawnTime: 0,
+      lastActivityAt: this.clock.now(),
+      players: new Map(),
+      monsters: [],
+      despawnTimerEndsAt: null,
+      center: [...spawnPoint.position] as Vec3,
+    };
+
+    this.attachPlayer(encounter, userId, actorId, level);
+    this.encounters.set(encounter.encounterId, encounter);
+
+    const baseLevel = this.computeBaseLevel(encounter);
+    this.log.encounter(
+      `created encounter=${encounter.encounterId} zone=${zone.zoneId} spawnPoint=${spawnPoint.id} player=${userId} baseLevel=${baseLevel}`,
+    );
+
+    this.spawner.spawnForEncounter(encounter, zone, baseLevel);
+    return encounter;
+  }
+
+  private attachPlayer(
+    encounter: Encounter,
+    userId: number,
+    actorId: number,
+    level: number,
+  ): void {
+    if (encounter.players.has(userId)) {
+      const existing = encounter.players.get(userId)!;
+      existing.level = level;
+      existing.actorId = actorId;
+      return;
+    }
+    const player: EncounterPlayer = {
+      userId,
+      actorId,
+      level,
+      joinedAt: this.clock.now(),
+    };
+    encounter.players.set(userId, player);
+    encounter.lastActivityAt = this.clock.now();
+    this.log.encounter(
+      `player=${userId} joined encounter=${encounter.encounterId} players=${encounter.players.size} monsters=${encounter.monsters.length}`,
+    );
+  }
+
+  private findNearbyEncounter(zone: ZoneConfig, position: Vec3): Encounter | undefined {
+    let best: Encounter | undefined;
+    let bestDist = Number.POSITIVE_INFINITY;
+    for (const enc of this.listActiveInZone(zone.zoneId)) {
+      const d = distance3(position, enc.center);
+      if (d <= zone.groupingDistance && d < bestDist) {
+        best = enc;
+        bestDist = d;
+      }
+    }
+    return best;
+  }
+
+  private computeBaseLevel(encounter: Encounter): number {
+    let max = 1;
+    for (const p of encounter.players.values()) {
+      if (p.level > max) max = p.level;
+    }
+    return max;
+  }
+
+  private finalizeDespawn(encounter: Encounter): void {
+    const zone = this.zones.get(encounter.zoneId);
+    const aliveMs = encounter.spawnTime > 0 ? this.clock.now() - encounter.spawnTime : 0;
+    const monsterCount = encounter.monsters.length;
+
+    this.spawner.despawnMonsters(encounter);
+    encounter.state = "DESPAWNED";
+    encounter.despawnTimerEndsAt = null;
+    encounter.players.clear();
+    this.despawn.clear(encounter.encounterId);
+
+    if (zone) {
+      this.spawnPoints.markCooldown(zone.zoneId, encounter.spawnPointId, zone.respawnSeconds);
+    }
+
+    this.log.despawn(
+      `encounter=${encounter.encounterId} despawned monsters=${monsterCount} aliveMs=${aliveMs} cooldown=${zone?.respawnSeconds ?? "?"}s spawnPoint=${encounter.spawnPointId}`,
+    );
+    this.encounters.delete(encounter.encounterId);
+  }
+}

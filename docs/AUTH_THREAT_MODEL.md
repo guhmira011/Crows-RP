@@ -117,6 +117,6 @@ Atacante lê o PostgreSQL.
 | Risco residual | Justificativa |
 |----------------|---------------|
 | Ticket em arquivo local por segundos | Canal provisório documentado; TTL curto + one-shot; substituição planejada (Fase 3+) |
-| Sem MFA | Planejado (`two_factor_enabled`) — Fase 9 |
+| Sem MFA | Estrutura de elevation pronta; MFA completo ainda não — ver [ADMIN_ELEVATION.md](ADMIN_ELEVATION.md) |
 | Sem anti-cheat ativo | Interfaces reservadas — Fase 8 |
 | Service key estática | Rotação planejada; escopo local nesta fase |

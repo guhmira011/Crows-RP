@@ -12,6 +12,10 @@ public static class ProductionEndpoints
 
     /// <summary>Feed Velopack (HTTP). Pacotes servidos na porta 8090 do host público.</summary>
     public const string UpdateSource = "http://152.243.189.244:8090";
+
+    /// <summary>Feed do pacote oficial do cliente (~377 MB). Separado do Velopack.</summary>
+    public const string ClientPackageFeed = "http://152.243.189.244:8090/client";
+
     public const string DefaultUpdateChannel = UpdateChannels.Stable;
 
     public static string ServerEndpointText => $"{ServerAddress}:{ServerPort}";

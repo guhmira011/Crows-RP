@@ -10,10 +10,12 @@ foreach ($name in @("SkyMP Game UDP 7777", "SkyMP UI TCP 3000")) {
   }
 }
 
-# Open new ports
+# Open public Crows RP / SkyMP ports
 foreach ($rule in @(
   @{ Name="SkyMP Game UDP 4000"; Proto="UDP"; Port=4000 },
-  @{ Name="SkyMP UI TCP 4001"; Proto="TCP"; Port=4001 }
+  @{ Name="SkyMP UI TCP 4001"; Proto="TCP"; Port=4001 },
+  @{ Name="CrowsRP API TCP 8080"; Proto="TCP"; Port=8080 },
+  @{ Name="CrowsRP Update Feed TCP 8090"; Proto="TCP"; Port=8090 }
 )) {
   if (-not (Get-NetFirewallRule -DisplayName $rule.Name -EA SilentlyContinue)) {
     New-NetFirewallRule -DisplayName $rule.Name -Direction Inbound -Action Allow -Protocol $rule.Proto -LocalPort $rule.Port -Profile Any | Out-Null
@@ -24,4 +26,5 @@ foreach ($rule in @(
   }
 }
 
-Get-NetFirewallRule -DisplayName "SkyMP*" | Format-Table DisplayName, Enabled, Direction, Action
+Get-NetFirewallRule -DisplayName "SkyMP*","CrowsRP*" -ErrorAction SilentlyContinue |
+  Format-Table DisplayName, Enabled, Direction, Action

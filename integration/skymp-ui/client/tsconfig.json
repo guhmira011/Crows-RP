@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "declaration": true,
+    "outDir": "../dist/client-types",
+    "rootDir": "..",
+    "lib": ["ES2020", "DOM"]
+  },
+  "include": ["src/**/*", "../shared/**/*"],
+  "exclude": ["tests/**/*"]
+}

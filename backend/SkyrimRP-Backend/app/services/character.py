@@ -84,13 +84,13 @@ class CharacterService:
             race="Nord",
             sex=0,
             appearance_data={},
-            last_world_or_cell=0x3C,  # Tamriel exterior default hint
-            last_position_x=22659.0,
-            last_position_y=-8697.0,
-            last_position_z=-3592.0,
+            last_world_or_cell=0x3C,  # Tamriel — captura ao vivo spawn
+            last_position_x=15232.0,
+            last_position_y=-8337.0,
+            last_position_z=-4128.0,
             last_angle_x=0.0,
             last_angle_y=0.0,
-            last_angle_z=0.0,
+            last_angle_z=178.0,
             created_at=utcnow(),
             updated_at=utcnow(),
         )

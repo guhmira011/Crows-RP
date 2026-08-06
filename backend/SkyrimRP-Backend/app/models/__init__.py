@@ -166,3 +166,44 @@ class AuditLog(Base):
     ip_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
     metadata_json: Mapped[dict[str, Any] | None] = mapped_column(JsonDict, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+# RBAC / admin (imported for Alembic metadata)
+from app.models.rbac import (  # noqa: E402
+    AccountRole,
+    AdminAction,
+    Permission,
+    Punishment,
+    PunishmentStatus,
+    PunishmentType,
+    Report,
+    ReportStatus,
+    Role,
+    RolePermission,
+    ServerPolicy,
+)
+
+__all__ = [
+    "Account",
+    "AccountRole",
+    "AccountStatus",
+    "AdminAction",
+    "AuditLog",
+    "Character",
+    "CharacterStatus",
+    "EngineProfile",
+    "GameTicket",
+    "GameTicketStatus",
+    "JsonDict",
+    "Permission",
+    "Punishment",
+    "PunishmentStatus",
+    "PunishmentType",
+    "RefreshSession",
+    "RefreshSessionStatus",
+    "Report",
+    "ReportStatus",
+    "Role",
+    "RolePermission",
+    "ServerPolicy",
+]

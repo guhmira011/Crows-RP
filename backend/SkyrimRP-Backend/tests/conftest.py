@@ -37,6 +37,10 @@ async def engine_and_sessionmaker():
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
     Session = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+    from app.db.seed_rbac import seed_rbac
+
+    async with Session() as session:
+        await seed_rbac(session, assign_default_user=False)
     yield engine, Session
     await engine.dispose()
 

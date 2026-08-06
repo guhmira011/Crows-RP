@@ -11,18 +11,15 @@ public sealed class GameTicketService : IGameTicketService
 {
     private readonly HttpClient _http;
     private readonly IAuthenticationService _auth;
-    private readonly IConfigurationService _configuration;
     private readonly ILoggingService _logger;
 
     public GameTicketService(
         IHttpClientFactory httpClientFactory,
         IAuthenticationService auth,
-        IConfigurationService configuration,
         ILoggingService logger)
     {
         _http = httpClientFactory.CreateClient("SkyrimRpApi");
         _auth = auth;
-        _configuration = configuration;
         _logger = logger;
     }
 
@@ -37,13 +34,33 @@ public sealed class GameTicketService : IGameTicketService
         await using var stream = await res.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
         using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: ct).ConfigureAwait(false);
         var root = doc.RootElement;
-        var server = root.GetProperty("server");
+
+        // Endpoint do jogo é sempre o host público — ignora address da API (ex.: 127.0.0.1 no Docker).
+        var apiAddress = "n/a";
+        try
+        {
+            if (root.TryGetProperty("server", out var server) &&
+                server.TryGetProperty("address", out var addrEl))
+                apiAddress = addrEl.GetString() ?? "n/a";
+        }
+        catch
+        {
+            // ignore
+        }
+
+        if (!string.Equals(apiAddress, ProductionEndpoints.ServerAddress, StringComparison.OrdinalIgnoreCase))
+        {
+            _logger.Info(
+                $"GameTicket: address da API ({apiAddress}) ignorado; " +
+                $"cliente usa {ProductionEndpoints.ServerAddress}:{ProductionEndpoints.ServerPort}");
+        }
+
         return new GameConnectionTicket
         {
             Ticket = root.GetProperty("ticket").GetString() ?? string.Empty,
             ExpiresAt = root.GetProperty("expiresAt").GetDateTimeOffset(),
-            ServerAddress = server.GetProperty("address").GetString() ?? "127.0.0.1",
-            ServerPort = server.GetProperty("port").GetInt32()
+            ServerAddress = ProductionEndpoints.ServerAddress,
+            ServerPort = ProductionEndpoints.ServerPort
         };
     }
 
@@ -79,7 +96,7 @@ public sealed class GameTicketService : IGameTicketService
         File.WriteAllText(authData, "//" + remote);
 
         DeployAuthBootstrap(skyrimPath);
-        PatchClientSettings(ticket, skyrimPath);
+        // skymp5-client-settings.txt é regenerado por IDynamicClientConfigurationService (não patch).
 
         _logger.Info("GameTicket provisório gravado (hash não logado).");
     }
@@ -99,109 +116,6 @@ public sealed class GameTicketService : IGameTicketService
             var authData = Path.Combine(skyrimPath, "Data", "Platform", "PluginsNoLoad", "auth-data-no-load.js");
             if (File.Exists(authData))
                 File.WriteAllText(authData, "//null");
-        }
-    }
-
-    private void PatchClientSettings(GameConnectionTicket ticket, string skyrimPath)
-    {
-        var settingsPath = Path.Combine(skyrimPath, "Data", "Platform", "Plugins", "skymp5-client-settings.txt");
-        if (!File.Exists(settingsPath))
-        {
-            _logger.Warning("skymp5-client-settings.txt não encontrado; não foi possível apontar master local.");
-            return;
-        }
-
-        var master = ProductionEndpoints.ApiBaseUrl;
-        var masterKey = ProductionEndpoints.GameServerId;
-        var serverIp = ProductionEndpoints.ServerAddress;
-        var serverPort = ProductionEndpoints.ServerPort;
-
-        try
-        {
-            using var doc = JsonDocument.Parse(File.ReadAllText(settingsPath));
-            using var stream = new MemoryStream();
-            using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true }))
-            {
-                var written = new HashSet<string>(StringComparer.Ordinal);
-
-                writer.WriteStartObject();
-                foreach (var prop in doc.RootElement.EnumerateObject())
-                {
-                    if (prop.NameEquals("gameData"))
-                    {
-                        writer.WritePropertyName("gameData");
-                        writer.WriteStartObject();
-                        writer.WriteEndObject();
-                        written.Add("gameData");
-                        continue;
-                    }
-
-                    if (prop.NameEquals("server-ip"))
-                    {
-                        writer.WriteString("server-ip", serverIp);
-                        written.Add("server-ip");
-                        continue;
-                    }
-
-                    if (prop.NameEquals("server-port"))
-                    {
-                        writer.WriteNumber("server-port", serverPort);
-                        written.Add("server-port");
-                        continue;
-                    }
-
-                    if (prop.NameEquals("master"))
-                    {
-                        writer.WriteString("master", master);
-                        written.Add("master");
-                        continue;
-                    }
-
-                    if (prop.NameEquals("server-master-key") || prop.NameEquals("master-key"))
-                    {
-                        writer.WriteString(prop.Name, masterKey);
-                        written.Add(prop.Name);
-                        continue;
-                    }
-
-                    if (prop.NameEquals("server-info-ignore"))
-                    {
-                        writer.WriteBoolean("server-info-ignore", true);
-                        written.Add("server-info-ignore");
-                        continue;
-                    }
-
-                    prop.WriteTo(writer);
-                    written.Add(prop.Name);
-                }
-
-                if (!written.Contains("gameData"))
-                {
-                    writer.WritePropertyName("gameData");
-                    writer.WriteStartObject();
-                    writer.WriteEndObject();
-                }
-
-                if (!written.Contains("server-ip"))
-                    writer.WriteString("server-ip", serverIp);
-                if (!written.Contains("server-port"))
-                    writer.WriteNumber("server-port", serverPort);
-                if (!written.Contains("master"))
-                    writer.WriteString("master", master);
-                if (!written.Contains("server-master-key"))
-                    writer.WriteString("server-master-key", masterKey);
-                if (!written.Contains("server-info-ignore"))
-                    writer.WriteBoolean("server-info-ignore", true);
-
-                writer.WriteEndObject();
-            }
-
-            File.WriteAllBytes(settingsPath, stream.ToArray());
-            _logger.Info("Cliente apontado para o servidor de produção.");
-        }
-        catch (Exception ex)
-        {
-            _logger.Warning($"Não foi possível atualizar settings do cliente: {ex.Message}");
         }
     }
 

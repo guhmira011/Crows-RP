@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
-from app.api.routes import adapter, auth, characters, game
+from app.api.routes import adapter, admin, auth, characters, game
 from app.core.config import get_settings
 from app.core.errors import AppError, VALIDATION_ERROR
 from app.database.redis import close_redis, get_redis
@@ -56,9 +56,12 @@ def create_app() -> FastAPI:
 
     @app.exception_handler(AppError)
     async def app_error_handler(_request: Request, exc: AppError):
+        payload: dict = {"code": exc.code, "message": exc.message}
+        if exc.metadata:
+            payload["metadata"] = exc.metadata
         return JSONResponse(
             status_code=exc.status_code,
-            content={"error": {"code": exc.code, "message": exc.message}},
+            content={"error": payload},
         )
 
     @app.exception_handler(RequestValidationError)
@@ -91,6 +94,7 @@ def create_app() -> FastAPI:
     app.include_router(auth.router)
     app.include_router(characters.router)
     app.include_router(game.router)
+    app.include_router(admin.router)
     app.include_router(adapter.router)
     return app
 

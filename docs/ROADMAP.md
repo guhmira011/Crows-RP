@@ -88,9 +88,13 @@ telemetria de violações e política de sanção.
 
 ## Fase 9 — Administração
 
-Escopo: Admin API, roles/`permission_group`, verificação de email
-(`email_verified`), MFA (`two_factor_enabled`), painéis de banimento
-(`ban_reason`/`ban_until`), recuperação de senha.
+**Entregue (RBAC admin):** Admin API `/api/v1/admin/*`, roles/permissions granulares,
+punições (soft/permanent), elevation Redis, auditoria `admin_actions`, kick SkyMP,
+CLI `promote-superadmin`, painel Administração no launcher. Ver
+[RBAC_ARCHITECTURE.md](RBAC_ARCHITECTURE.md).
+
+Ainda fora desta entrega: MFA completo, verificação de email, recuperação de senha,
+`roles.manage_superadmin`, economia/inventário adjust.
 
 ## Fase 10 — Escalabilidade
 

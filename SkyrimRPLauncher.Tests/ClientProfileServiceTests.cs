@@ -12,7 +12,7 @@ namespace SkyrimRPLauncher.Tests;
 public sealed class ClientProfileServiceTests
 {
     [Fact]
-    public async Task EnsureReady_repairs_conflict_with_backup_and_passes_final_validation()
+    public async Task EnsureReady_repairs_conflict_with_quarantine_and_passes_final_validation()
     {
         var root = Path.Combine(Path.GetTempPath(), "crows-client-profile-" + Guid.NewGuid().ToString("N"));
         var official = Path.Combine(root, "official");
@@ -29,16 +29,21 @@ public sealed class ClientProfileServiceTests
         await File.WriteAllBytesAsync(destFile, staleBytes);
 
         var sha = Convert.ToHexString(SHA256.HashData(officialBytes));
-        var manifest = new[]
+        var manifest = new
         {
-            new
+            version = "1",
+            packageId = "crows-rp-client",
+            files = new[]
             {
-                relativeDestination = "Data/Platform/Plugins/skymp5-client.js",
-                sha256 = sha,
-                size = officialBytes.LongLength,
-                version = "2",
-                required = true,
-                purpose = "core"
+                new
+                {
+                    relativeDestination = "Data/Platform/Plugins/skymp5-client.js",
+                    sha256 = sha,
+                    size = officialBytes.LongLength,
+                    version = "2",
+                    required = true,
+                    purpose = "core"
+                }
             }
         };
         await File.WriteAllTextAsync(
@@ -48,24 +53,23 @@ public sealed class ClientProfileServiceTests
         var config = new FakeConfig(new AppConfig
         {
             SkyrimPath = skyrim,
-            SkyMpClientPath = official
+            SkyMpClientPath = official,
+            DeveloperMode = true
         });
         var logger = new FakeLogger();
         var svc = new ClientProfileService(config, logger);
 
-        // Isolar backup path: ClientProfilePaths usa LocalAppData real — ok para teste
         var result = await svc.EnsureReadyAsync(skyrim);
 
         Assert.True(result.Success, result.Message + " | " + string.Join("; ", result.Errors));
         Assert.Equal(1, result.RepairedCount);
-        Assert.True(result.BackedUpCount >= 1);
+        Assert.True(result.QuarantinedCount >= 1);
         Assert.Equal("official-client-v2", await File.ReadAllTextAsync(destFile));
-        Assert.NotNull(result.BackupDirectory);
-        Assert.True(Directory.Exists(result.BackupDirectory));
-        Assert.True(File.Exists(Path.Combine(result.BackupDirectory!, rel)));
-        Assert.True(File.Exists(Path.Combine(result.BackupDirectory!, "backup-manifest.json")));
+        Assert.NotNull(result.QuarantineDirectory);
+        Assert.True(Directory.Exists(result.QuarantineDirectory));
+        Assert.True(File.Exists(Path.Combine(result.QuarantineDirectory!, rel)));
+        Assert.True(File.Exists(Path.Combine(result.QuarantineDirectory!, "quarantine-manifest.json")));
 
-        // Segunda chamada: identical, sem repair
         var again = await svc.EnsureReadyAsync(skyrim);
         Assert.True(again.Success);
         Assert.Equal(0, again.RepairedCount);
@@ -80,7 +84,8 @@ public sealed class ClientProfileServiceTests
         var config = new FakeConfig(new AppConfig
         {
             SkyrimPath = @"C:\crows-rp-no-such-skyrim",
-            SkyMpClientPath = @"C:\crows-rp-no-such-official"
+            SkyMpClientPath = @"C:\crows-rp-no-such-official",
+            DeveloperMode = true
         });
         var svc = new ClientProfileService(config, new FakeLogger());
         var result = await svc.EnsureReadyAsync(@"C:\crows-rp-no-such-skyrim");

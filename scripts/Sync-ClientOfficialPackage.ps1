@@ -4,7 +4,8 @@
   Sincroniza runtime/client-staging para o pacote oficial usado pelo launcher:
   %LocalAppData%\CrowsRP\ClientProfile\official\current
 
-  Também regenera manifest.json sem caminhos absolutos de source (portable).
+  Regenera manifest.json SEMPRE a partir dos arquivos no destino (hashes/tamanhos do disco).
+  Para publicar o feed HTTP do jogador, preferir Publish-ClientOfficialPackage.ps1.
 #>
 param(
   [string]$StagingPath = "",
@@ -51,17 +52,29 @@ Get-ChildItem -Path $Destination -Recurse -File | ForEach-Object {
   $e = $meta[$key]
   $hash = (Get-FileHash -Path $_.FullName -Algorithm SHA256).Hash.ToUpperInvariant()
   $required = if ($null -ne $e) { [bool]$e.required } else {
-    # Heurística: DLLs/plugins/JS principais são obrigatórios
-    $rel -match '\\(SKSE\\Plugins\\|Platform\\Plugins\\)|SkyrimPlatform|MpClient|skymp5-client\.js$'
+    # Heurística: SKSE raiz + DLLs/plugins/JS principais são obrigatórios
+    ($rel -match '^skse64_') -or ($rel -match '\\(SKSE\\Plugins\\|Platform\\Plugins\\)|SkyrimPlatform|MpClient|skymp5-client\.js$')
   }
-  $portable += [ordered]@{
-    relativeDestination = ($rel -replace '\\', '/')
-    sha256 = $hash
-    size = $_.Length
+  $relPosix = ($rel -replace '\\', '/')
+  $isDynamicSettings = $relPosix -ieq 'Data/Platform/Plugins/skymp5-client-settings.txt'
+  $entry = [ordered]@{
+    relativeDestination = $relPosix
+    sha256 = $(if ($isDynamicSettings) { "" } else { $hash })
+    size = $(if ($isDynamicSettings) { 0 } else { $_.Length })
     version = "1"
     required = [bool]$required
     purpose = $(if ($null -ne $e -and $e.purpose) { [string]$e.purpose } else { "client" })
   }
+  if ($isDynamicSettings) {
+    $entry["type"] = "dynamic"
+    $entry["owner"] = "CrowsRP"
+    $entry["required"] = $true
+    $entry["purpose"] = "dynamic-client-settings"
+  }
+  elseif ($null -ne $e -and $e.PSObject.Properties['type'] -and $e.type) {
+    $entry["type"] = [string]$e.type
+  }
+  $portable += $entry
 }
 $portable = @($portable | Sort-Object { $_.relativeDestination })
 

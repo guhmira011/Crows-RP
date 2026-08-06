@@ -5,11 +5,12 @@ using System.Windows.Input;
 using Microsoft.Win32;
 using SkyrimRPLauncher.Helpers;
 using SkyrimRPLauncher.Models;
+using SkyrimRPLauncher.Services;
 using SkyrimRPLauncher.Services.Interfaces;
 
 namespace SkyrimRPLauncher.ViewModels;
 
-public sealed class MainViewModel : ViewModelBase
+public sealed partial class MainViewModel : ViewModelBase
 {
     private readonly IConfigurationService _configuration;
     private readonly ISkyrimDetectionService _skyrimDetection;
@@ -22,8 +23,12 @@ public sealed class MainViewModel : ViewModelBase
     private readonly ICharacterService _characters;
     private readonly IGameTicketService _tickets;
     private readonly IClientProfileService _clientProfile;
+    private readonly IOfficialClientPackageService _officialPackage;
+    private readonly IDynamicClientConfigurationService _dynamicClientConfig;
     private readonly IApplicationUpdateService _updates;
+    private readonly IAdminApiService _adminApi;
     private readonly ILoggingService _logger;
+    // Campos do painel admin: ver MainViewModel.Admin.cs
     private CancellationTokenSource? _updateDownloadCts;
     private ApplicationUpdateInfo? _availableUpdate;
 
@@ -91,7 +96,10 @@ public sealed class MainViewModel : ViewModelBase
         ICharacterService characters,
         IGameTicketService tickets,
         IClientProfileService clientProfile,
+        IOfficialClientPackageService officialPackage,
+        IDynamicClientConfigurationService dynamicClientConfig,
         IApplicationUpdateService updates,
+        IAdminApiService adminApi,
         ILoggingService logger)
     {
         _configuration = configuration;
@@ -105,10 +113,14 @@ public sealed class MainViewModel : ViewModelBase
         _characters = characters;
         _tickets = tickets;
         _clientProfile = clientProfile;
+        _officialPackage = officialPackage;
+        _dynamicClientConfig = dynamicClientConfig;
         _updates = updates;
+        _adminApi = adminApi;
         _logger = logger;
 
         Characters = new ObservableCollection<CharacterSummary>();
+        InitAdminCollections();
 
         PrimaryActionCommand = new AsyncRelayCommand(ExecutePrimaryActionAsync, () => !IsBusy && IsPrimaryActionEnabled);
         BrowseSkyrimCommand = new AsyncRelayCommand(BrowseSkyrimAsync, () => !IsBusy);
@@ -125,6 +137,7 @@ public sealed class MainViewModel : ViewModelBase
         TestConfigurationCommand = new AsyncRelayCommand(TestConfigurationAsync, () => !IsBusy);
         DismissMessageCommand = new RelayCommand(ClearMessage);
         OpenAccountCommand = new RelayCommand(OpenAccount);
+        InitAdminCommands();
         OpenCharactersCommand = new RelayCommand(OpenCharacters);
         CloseAuthCommand = new RelayCommand(CloseAuth);
         ShowLoginFormCommand = new RelayCommand(() => IsRegisterMode = false);
@@ -208,6 +221,9 @@ public sealed class MainViewModel : ViewModelBase
                 UpdatePrimaryActionState();
         }
     }
+
+    /// <summary>Campos de path SkyMP só em DeveloperMode.</summary>
+    public bool IsDeveloperMode => _configuration.Config.DeveloperMode;
 
     public bool IsBusy
     {
@@ -472,6 +488,7 @@ public sealed class MainViewModel : ViewModelBase
             AccountCreatedAtText = profile.CreatedAt.HasValue
                 ? profile.CreatedAt.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
                 : "—";
+            NotifyAdminPermissionProps();
         }
         catch (Exception ex)
         {
@@ -704,6 +721,7 @@ public sealed class MainViewModel : ViewModelBase
             }
 
             LoadSettingsFromConfig();
+            OnPropertyChanged(nameof(IsDeveloperMode));
             await ResolveSkyrimPathAsync().ConfigureAwait(true);
             await ResolveSkyMpAsync().ConfigureAwait(true);
             await RefreshServerStatusAsync().ConfigureAwait(true);
@@ -714,6 +732,7 @@ public sealed class MainViewModel : ViewModelBase
                 {
                     IsAuthenticated = true;
                     AccountLabel = _auth.Account?.Username ?? "Autenticado";
+                    await LoadAccountProfileAsync().ConfigureAwait(true);
                     await RefreshCharactersAsync().ConfigureAwait(true);
                 }
             }
@@ -724,7 +743,8 @@ public sealed class MainViewModel : ViewModelBase
 
             UpdatePrimaryActionState();
 
-            // Atualização em segundo plano — não bloqueia login/UI.
+            // Pacote oficial + updates em segundo plano
+            _ = EnsureOfficialPackageInBackgroundAsync();
             _ = CheckForUpdatesInBackgroundAsync();
         }
         catch (Exception ex)
@@ -790,6 +810,25 @@ public sealed class MainViewModel : ViewModelBase
 
     private async Task ResolveSkyMpAsync()
     {
+        // Produção: SKSE vem no pacote oficial e é instalado no JOGAR se ausente.
+        if (!_configuration.Config.DeveloperMode)
+        {
+            IsSkyMpReady = IsSkyrimReady;
+            if (IsSkyrimReady)
+            {
+                var skyrim = _configuration.Config.SkyrimPath;
+                var skse = Path.Combine(skyrim, "skse64_loader.exe");
+                _configuration.Apply(c =>
+                {
+                    c.SkyMpExecutable = File.Exists(skse) ? skse : Path.Combine(skyrim, "skse64_loader.exe");
+                    c.SkyMpWorkingDirectory = skyrim;
+                });
+            }
+
+            await Task.CompletedTask.ConfigureAwait(true);
+            return;
+        }
+
         var config = _configuration.Config;
         var validated = _skyMpDetection.Validate(
             config.SkyMpClientPath,
@@ -809,6 +848,13 @@ public sealed class MainViewModel : ViewModelBase
         var best = candidates.FirstOrDefault(c => c.IsValid);
         if (best is null)
         {
+            // Dev: ainda pode jogar se Skyrim+SKSE existirem e pacote oficial for baixado
+            if (IsSkyrimReady && File.Exists(Path.Combine(_configuration.Config.SkyrimPath, "skse64_loader.exe")))
+            {
+                IsSkyMpReady = true;
+                return;
+            }
+
             IsSkyMpReady = false;
             return;
         }
@@ -834,6 +880,34 @@ public sealed class MainViewModel : ViewModelBase
         }
     }
 
+    private async Task EnsureOfficialPackageInBackgroundAsync()
+    {
+        try
+        {
+            ShowMessage("Verificando cliente oficial do Crows RP…", isError: false);
+            var result = await _officialPackage.EnsureOfficialPackageAsync().ConfigureAwait(true);
+            if (result.Success)
+            {
+                if (result.Downloaded)
+                    ShowMessage("Cliente oficial baixado e validado.", isError: false);
+                else
+                    ClearMessage();
+                _logger.Info(
+                    $"Pacote oficial pronto version={result.PackageVersion ?? "?"} downloaded={result.Downloaded}");
+            }
+            else
+            {
+                _logger.Warning("EnsureOfficialPackage (startup): " + result.Message);
+                // Não bloqueia UI — JOGAR tentará de novo
+                ClearMessage();
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.Warning($"EnsureOfficialPackage background: {ex.Message}");
+        }
+    }
+
     private async Task ExecutePrimaryActionAsync()
     {
         if (!IsSkyrimReady)
@@ -844,7 +918,10 @@ public sealed class MainViewModel : ViewModelBase
 
         if (!IsSkyMpReady)
         {
-            OpenSettings();
+            if (IsDeveloperMode)
+                OpenSettings();
+            else
+                ShowMessage("Localize a pasta do Skyrim Special Edition para continuar.", isError: true);
             return;
         }
 
@@ -880,37 +957,139 @@ public sealed class MainViewModel : ViewModelBase
         try
         {
             var skyrimPath = _configuration.Config.SkyrimPath;
-            ShowMessage("Preparando cliente Crows RP…", isError: false);
+            if (string.IsNullOrWhiteSpace(skyrimPath) || !Directory.Exists(skyrimPath))
+            {
+                ShowMessage("Pasta do Skyrim inválida.", isError: true);
+                return;
+            }
 
+            // 1–2) Pacote oficial (inclui SKSE) + reparo na pasta do Skyrim
+            ShowMessage("Baixando cliente oficial do Crows RP…", isError: false);
+            var pkg = await _officialPackage.EnsureOfficialPackageAsync().ConfigureAwait(true);
+            if (!pkg.Success)
+            {
+                ShowMessage(
+                    "Não foi possível obter o cliente oficial. Verifique a conexão e tente novamente.",
+                    isError: true);
+                _logger.Warning("JOGAR bloqueado: pacote oficial — " + string.Join("; ", pkg.Errors.Take(3)));
+                return;
+            }
+
+            ShowMessage("Preparando cliente Crows RP…", isError: false);
             var prepare = await _clientProfile.EnsureReadyAsync(skyrimPath).ConfigureAwait(true);
             if (!prepare.Success)
             {
                 var detail = prepare.Errors.Count > 0
                     ? $" ({prepare.Errors[0]})"
                     : string.Empty;
+                if (detail.Contains("skymp5-client-settings", StringComparison.OrdinalIgnoreCase))
+                    detail = string.Empty;
                 ShowMessage(
                     (prepare.Message ?? "Preparação do cliente falhou.") + detail,
                     isError: true);
                 _logger.Warning(
-                    $"JOGAR bloqueado: preparação falhou. repaired={prepare.RepairedCount} " +
-                    $"errors={prepare.Errors.Count} durationMs={prepare.Duration.TotalMilliseconds:0}");
+                    $"JOGAR bloqueado: preparação estática falhou. repaired={prepare.RepairedCount} " +
+                    $"quarantined={prepare.QuarantinedCount} errors={prepare.Errors.Count}");
+                return;
+            }
+
+            // SKSE + Address Library devem ter sido copiados do pacote oficial
+            var skse = Path.Combine(skyrimPath, "skse64_loader.exe");
+            var skseDll = Path.Combine(skyrimPath, "skse64_1_6_1170.dll");
+            var addressLib = Path.Combine(
+                skyrimPath, "Data", "SKSE", "Plugins", "versionlib-1-6-1170-0.bin");
+            if (!File.Exists(skse) || !File.Exists(skseDll))
+            {
+                ShowMessage(
+                    "Não foi possível instalar o SKSE na pasta do Skyrim. Tente novamente.",
+                    isError: true);
+                _logger.Warning(
+                    $"JOGAR bloqueado: SKSE ausente após prepare. loader={File.Exists(skse)} dll={File.Exists(skseDll)}");
+                return;
+            }
+
+            if (!File.Exists(addressLib))
+            {
+                ShowMessage(
+                    "Não foi possível instalar o Address Library na pasta do Skyrim. Tente novamente.",
+                    isError: true);
+                _logger.Warning("JOGAR bloqueado: Address Library (versionlib-1-6-1170-0.bin) ausente após prepare.");
+                return;
+            }
+
+            if (prepare.RepairedCount > 0)
+                _logger.Info($"Arquivos reparados/instalados (incl. SKSE se faltava): {prepare.RepairedCount}");
+
+            if (SelectedCharacterId.HasValue)
+                await _characters.SelectAsync(SelectedCharacterId.Value).ConfigureAwait(true);
+
+            // 3) GameTicket + endpoint
+            var ticket = await _tickets.IssueAsync().ConfigureAwait(true);
+            if (!NetworkValidation.IsValidHost(ticket.ServerAddress) ||
+                !NetworkValidation.IsValidPort(ticket.ServerPort))
+            {
+                ShowMessage("Endereço ou porta do servidor inválidos.", isError: true);
+                _logger.Warning("JOGAR bloqueado: ticket com endpoint inválido.");
+                return;
+            }
+
+            // 4) Dinâmicos
+            ShowMessage("Aplicando configuração do Crows RP…", isError: false);
+            var dyn = await _dynamicClientConfig
+                .WriteSkyMpClientSettingsAsync(skyrimPath, ticket)
+                .ConfigureAwait(true);
+            if (!dyn.Success)
+            {
+                ShowMessage("Não foi possível criar a configuração do cliente.", isError: true);
+                _logger.Warning(
+                    $"JOGAR bloqueado: settings dinâmico falhou. errors={dyn.Errors.Count} " +
+                    $"quarantine={dyn.QuarantinePath ?? "(none)"}");
+                return;
+            }
+
+            // 5) auth-data
+            _tickets.WriteProvisionalTicketFiles(ticket, skyrimPath);
+
+            var settingsPath = Path.Combine(
+                skyrimPath, "Data", "Platform", "Plugins", "skymp5-client-settings.txt");
+            var settingsOk = await _dynamicClientConfig
+                .ValidateSkyMpClientSettingsAsync(settingsPath, ticket)
+                .ConfigureAwait(true);
+            if (!settingsOk.Success)
+            {
+                ShowMessage("Não foi possível criar a configuração do cliente.", isError: true);
+                return;
+            }
+
+            var authData = Path.Combine(
+                skyrimPath, "Data", "Platform", "PluginsNoLoad", "auth-data-no-load.js");
+            if (!File.Exists(authData) || !ValidateAuthDataNoLoad(authData, ticket))
+            {
+                ShowMessage("Não foi possível criar a configuração do cliente.", isError: true);
+                return;
+            }
+
+            // 6) Revalidar dinâmicos (prepare já rodou antes)
+            settingsOk = await _dynamicClientConfig
+                .ValidateSkyMpClientSettingsAsync(settingsPath, ticket)
+                .ConfigureAwait(true);
+            if (!settingsOk.Success)
+            {
+                ShowMessage("Não foi possível criar a configuração do cliente.", isError: true);
                 return;
             }
 
             _logger.Info(
                 $"Cliente pronto: repaired={prepare.RepairedCount} identical={prepare.IdenticalCount} " +
-                $"backup={prepare.BackupDirectory ?? "(none)"}");
+                $"quarantine={prepare.QuarantineDirectory ?? "(none)"} " +
+                $"settingsAddress={dyn.AppliedServerAddress}:{dyn.AppliedServerPort}");
 
-            if (IsAuthenticated)
+            // 7) SKSE
+            _configuration.Apply(c =>
             {
-                if (SelectedCharacterId.HasValue)
-                    await _characters.SelectAsync(SelectedCharacterId.Value).ConfigureAwait(true);
-
-                // Sempre nova sessão/ticket — nunca reutilizar profileId/session antigos.
-                var ticket = await _tickets.IssueAsync().ConfigureAwait(true);
-                _tickets.WriteProvisionalTicketFiles(ticket, skyrimPath);
-            }
-
+                c.SkyMpExecutable = skse;
+                c.SkyMpWorkingDirectory = skyrimPath;
+            });
             var profile = _profileService.CreateSkyMpProfile(_configuration.Config);
             var result = await _gameLauncher.LaunchAsync(profile).ConfigureAwait(true);
             if (!result.Success)
@@ -919,11 +1098,7 @@ public sealed class MainViewModel : ViewModelBase
                 return;
             }
 
-            ShowMessage(
-                prepare.RepairedCount > 0
-                    ? $"Cliente reparado ({prepare.RepairedCount}) e SkyMP iniciado."
-                    : "SkyMP iniciado.",
-                isError: false);
+            ShowMessage("Configuração do cliente atualizada.", isError: false);
         }
         catch (Exception ex)
         {
@@ -933,6 +1108,33 @@ public sealed class MainViewModel : ViewModelBase
         finally
         {
             IsBusy = false;
+        }
+    }
+
+    /// <summary>
+    /// Valida auth-data sem logar session/ticket.
+    /// Formato stock: //{"session":"...","masterApiId":0,...}
+    /// </summary>
+    private static bool ValidateAuthDataNoLoad(string path, GameConnectionTicket ticket)
+    {
+        try
+        {
+            var text = File.ReadAllText(path);
+            if (!text.StartsWith("//", StringComparison.Ordinal))
+                return false;
+            var json = text[2..].Trim();
+            if (string.IsNullOrWhiteSpace(json) || json == "null")
+                return false;
+            using var doc = System.Text.Json.JsonDocument.Parse(json);
+            if (!doc.RootElement.TryGetProperty("session", out var sessionEl))
+                return false;
+            var session = sessionEl.GetString();
+            return !string.IsNullOrEmpty(session)
+                   && string.Equals(session, ticket.Ticket, StringComparison.Ordinal);
+        }
+        catch
+        {
+            return false;
         }
     }
 
@@ -1233,7 +1435,7 @@ public sealed class MainViewModel : ViewModelBase
 
         if (!IsSkyMpReady)
         {
-            PrimaryActionLabel = "CONFIGURAR SKYMP";
+            PrimaryActionLabel = IsDeveloperMode ? "CONFIGURAR SKYMP" : "LOCALIZAR SKYRIM";
             IsPrimaryActionEnabled = true;
             return;
         }
@@ -1443,6 +1645,7 @@ public sealed class MainViewModel : ViewModelBase
             _tickets.ClearProvisionalTicketFiles(_configuration.Config.SkyrimPath);
             await _auth.LogoutAsync().ConfigureAwait(true);
             IsAuthenticated = false;
+            ClearAdminState();
             AccountLabel = "Não autenticado";
             AccountStatusText = "—";
             AccountCreatedAtText = "—";

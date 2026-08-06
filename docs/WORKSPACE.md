@@ -51,6 +51,12 @@ O launcher permanece na raiz para não quebrar `SkyrimRPLauncher.sln`.
 - `Test-SkyMpPlayableClient.ps1` → `docs/PLAYABLE_CLIENT_TEST.md`
 - Character/movement: `SKYMP_CHARACTER_CREATION_FLOW.md`, `SKYMP_MOVEMENT_FLOW.md`
 
+## UI HUD (Crows RP)
+
+- Módulo: `integration/skymp-ui/`
+- Docs: `UI_ARCHITECTURE.md`, `SKYMP_UI_TRANSPORT.md`, `HUD_EVENT_CONTRACT.md`, `UI_DEPLOYMENT.md`
+- Build: `integration/skymp-ui/scripts/Build-SkyMpUi.ps1`
+
 ## Black screen
 
 - `docs/BLACK_SCREEN_DIAGNOSTIC.md`, `docs/SKYMP_BLACK_OVERLAY_ANALYSIS.md`

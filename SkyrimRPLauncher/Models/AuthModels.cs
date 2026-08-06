@@ -6,6 +6,22 @@ public sealed class AuthenticatedAccount
     public string Username { get; init; } = string.Empty;
     public string Status { get; init; } = "active";
     public DateTimeOffset? CreatedAt { get; init; }
+    public IReadOnlyList<string> Roles { get; init; } = Array.Empty<string>();
+    public IReadOnlyList<string> Permissions { get; init; } = Array.Empty<string>();
+
+    public bool HasPermission(string code) =>
+        Permissions.Any(p => string.Equals(p, code, StringComparison.OrdinalIgnoreCase));
+
+    public bool CanAccessAdmin =>
+        HasPermission(PermissionCodes.UsersRead) ||
+        HasPermission(PermissionCodes.UsersSearch) ||
+        HasPermission(PermissionCodes.CharactersRead) ||
+        HasPermission(PermissionCodes.SessionsRead) ||
+        HasPermission(PermissionCodes.PunishmentsRead) ||
+        HasPermission(PermissionCodes.ReportsRead) ||
+        HasPermission(PermissionCodes.AuditRead) ||
+        HasPermission(PermissionCodes.RolesRead) ||
+        HasPermission(PermissionCodes.ServersRead);
 }
 
 public enum AuthPanelKind
@@ -35,6 +51,6 @@ public sealed class GameConnectionTicket
 {
     public string Ticket { get; init; } = string.Empty;
     public DateTimeOffset ExpiresAt { get; init; }
-    public string ServerAddress { get; init; } = "127.0.0.1";
-    public int ServerPort { get; init; } = 4000;
+    public string ServerAddress { get; init; } = ProductionEndpoints.ServerAddress;
+    public int ServerPort { get; init; } = ProductionEndpoints.ServerPort;
 }

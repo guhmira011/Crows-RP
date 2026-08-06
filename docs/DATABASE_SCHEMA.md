@@ -31,16 +31,29 @@ updated_at             timestamptz
 last_login_at          timestamptz null
 failed_login_attempts  int default 0
 locked_until           timestamptz null
--- Planejados (documentados, não criados na Fase 1):
+-- Planejados (não nesta entrega RBAC):
 email_verified         bool
-role                   text
-permission_group       UUID null
-ban_reason             text null
-ban_until              timestamptz null
 two_factor_enabled     bool
 created_by             UUID null
 updated_by             UUID null
+-- Roles/bans: ver tabelas RBAC abaixo (não colunas role/ban_* em accounts)
 ```
+
+### RBAC / Admin (migration `0002_rbac_admin`)
+
+```text
+roles                  id, code, name, priority, description, ...
+permissions            id, code, name, description, ...
+role_permissions       role_id, permission_id
+account_roles          id, account_id, role_id, assigned_by, revoked_at, ...
+punishments            id, account_id, type, status, reason, expires_at, ...
+admin_actions          id, actor_account_id, target_*, action_type, ...
+reports                id, reporter_account_id, target_account_id, status, reason, ...
+server_policies        key PK, value_json, updated_by_account_id, updated_at
+```
+
+Estado de ban **derivado** de `punishments` ativas (não só `accounts.status`).
+Detalhes: [RBAC_ARCHITECTURE.md](RBAC_ARCHITECTURE.md), [PUNISHMENT_SYSTEM.md](PUNISHMENT_SYSTEM.md).
 
 ### refresh_sessions
 

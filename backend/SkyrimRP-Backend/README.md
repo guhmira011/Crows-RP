@@ -27,6 +27,17 @@ alembic upgrade head
 alembic revision --autogenerate -m "descricao"
 ```
 
+## RBAC / Admin
+
+```bash
+alembic upgrade head
+python -m app.cli seed-rbac
+python -m app.cli promote-superadmin --username <seu_user>
+```
+
+Documentação: `docs/RBAC_ARCHITECTURE.md`, `docs/ADMIN_API.md`, `docs/FIRST_SUPERADMIN_SETUP.md`.  
+Prefixo admin: `/api/v1/admin/*` (exige permissões granulares).
+
 ## Testes
 
 ```bash

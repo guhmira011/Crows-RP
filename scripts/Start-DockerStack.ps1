@@ -60,8 +60,9 @@ if ($Build) { $args += "--build" }
 if ($Detach) { $args += "-d" }
 
 Write-Host "docker $($args -join ' ')"
-Write-Host "API:   http://127.0.0.1:8080"
-Write-Host "SkyMP: UDP 4000 / UI TCP 4001"
-Write-Host "Launcher: use ApiBaseUrl=http://127.0.0.1:8080 e server 127.0.0.1:4000"
-Write-Host "Nota: produção Linux usa compose.yml + compose.production.yml (docs/PRODUCTION_DEPLOY.md)"
+Write-Host "API:   http://127.0.0.1:8080  (público: http://152.243.189.244:8080)"
+Write-Host "SkyMP: UDP 4000 / UI TCP 4001  (público: 152.243.189.244)"
+Write-Host "Feed:  http://152.243.189.244:8090 (se o update-feed estiver no ar)"
+Write-Host "Launcher: ProductionEndpoints (152.243.189.244) — não use 127.0.0.1 para outros jogadores"
+Write-Host "Importante: NÃO rode Start-SkyMpServer.ps1 enquanto o container skymp-server estiver up"
 & docker @args

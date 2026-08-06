@@ -1,0 +1,16 @@
+{
+  "name": "skymp-ui-client",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Crows RP SkyMP client UI plugin (no upstream fork)",
+  "scripts": {
+    "build": "node ./esbuild.client.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node --test ../dist/client-tests/uiEventBus.test.js ../dist/client-tests/pingService.test.js ../dist/client-tests/bridgeQueue.test.js ../dist/client-tests/notification.test.js ../dist/client-tests/integration.test.js"
+  },
+  "devDependencies": {
+    "@types/node": "^20.17.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.6.3"
+  }
+}

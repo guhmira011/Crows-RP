@@ -1,0 +1,9 @@
+{
+  "hud": true,
+  "notifications": true,
+  "hunger": false,
+  "profession": true,
+  "faction": true,
+  "currency": true,
+  "latency": true
+}

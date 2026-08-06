@@ -31,12 +31,39 @@ public sealed class ClientManifestEntry
     [JsonPropertyName("required")]
     public bool Required { get; set; } = true;
 
+    /// <summary>static (default) ou dynamic — dinâmicos não usam SHA/tamanho fixos.</summary>
+    [JsonPropertyName("type")]
+    public string? Type { get; set; }
+
+    [JsonPropertyName("owner")]
+    public string? Owner { get; set; }
+
     [JsonPropertyName("purpose")]
     public string? Purpose { get; set; }
 
     /// <summary>Ignorado na validação; legado do staging PowerShell.</summary>
     [JsonPropertyName("source")]
     public string? Source { get; set; }
+
+    [JsonIgnore]
+    public bool IsDynamic =>
+        string.Equals(Type, "dynamic", StringComparison.OrdinalIgnoreCase)
+        || ClientManagedPaths.IsDynamicClientSettings(RelativeDestination);
+}
+
+/// <summary>Caminhos gerenciados com regras especiais.</summary>
+public static class ClientManagedPaths
+{
+    public const string SkyMpClientSettingsRelative =
+        "Data/Platform/Plugins/skymp5-client-settings.txt";
+
+    public static bool IsDynamicClientSettings(string? relativePath)
+    {
+        if (string.IsNullOrWhiteSpace(relativePath))
+            return false;
+        var n = relativePath.Replace('\\', '/').TrimStart('/');
+        return string.Equals(n, SkyMpClientSettingsRelative, StringComparison.OrdinalIgnoreCase);
+    }
 }
 
 public sealed class ClientPrepareResult
@@ -45,9 +72,11 @@ public sealed class ClientPrepareResult
     public string Message { get; init; } = string.Empty;
     public string? OfficialRoot { get; init; }
     public string? BackupDirectory { get; init; }
+    public string? QuarantineDirectory { get; init; }
     public int RepairedCount { get; init; }
     public int IdenticalCount { get; init; }
     public int BackedUpCount { get; init; }
+    public int QuarantinedCount { get; init; }
     public TimeSpan Duration { get; init; }
     public IReadOnlyList<string> Errors { get; init; } = Array.Empty<string>();
 }
@@ -57,5 +86,7 @@ public enum ClientFileClass
     Missing,
     Identical,
     Conflict,
+    Corrupted,
+    Foreign,
     OfficialMissing
 }

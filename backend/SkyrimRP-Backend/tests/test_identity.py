@@ -101,8 +101,12 @@ async def test_logout_and_me(client: AsyncClient):
     headers = {"Authorization": f"Bearer {logged['accessToken']}"}
     me = await client.get("/api/v1/auth/me", headers=headers)
     assert me.status_code == 200
-    assert me.json()["username"] == "lucas"
-    assert "password_hash" not in me.json()
+    body = me.json()
+    assert body["account"]["username"] == "lucas"
+    assert "roles" in body
+    assert "permissions" in body
+    assert "password_hash" not in body
+    assert "password_hash" not in body["account"]
 
     out = await client.post("/api/v1/auth/logout", json={"refreshToken": logged["refreshToken"]})
     assert out.status_code == 204

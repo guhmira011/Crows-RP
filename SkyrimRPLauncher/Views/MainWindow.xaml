@@ -47,6 +47,15 @@
             <Setter Property="FontSize" Value="13"/>
         </Style>
 
+        <Style x:Key="AdminListBox" TargetType="ListBox">
+            <Setter Property="Background" Value="#FF0A1014"/>
+            <Setter Property="Foreground" Value="{StaticResource BrushTextPrimary}"/>
+            <Setter Property="BorderBrush" Value="#33FFFFFF"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="4"/>
+            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+        </Style>
+
         <Style x:Key="ToastBanner" TargetType="Border">
             <Setter Property="CornerRadius" Value="10"/>
             <Setter Property="Padding" Value="12,10"/>
@@ -168,6 +177,11 @@
                                 Style="{StaticResource TopButton}"
                                 Command="{Binding OpenSettingsCommand}"
                                 Margin="0,0,10,0"/>
+                        <Button Content="ADMINISTRAÇÃO"
+                                Style="{StaticResource TopButton}"
+                                Command="{Binding OpenAdminCommand}"
+                                Margin="0,0,10,0"
+                                Visibility="{Binding CanAccessAdmin, Converter={StaticResource BoolToVisibility}}"/>
                         <Button Style="{StaticResource TopButton}"
                                 Command="{Binding OpenAccountCommand}"
                                 ToolTip="{Binding AuthStatusSummary}"
@@ -437,6 +451,413 @@
             </Border>
         </Grid>
 
+        <!-- Admin overlay -->
+        <Grid Visibility="{Binding IsAdminOpen, Converter={StaticResource BoolToVisibility}}"
+              Background="#CC071015"
+              Panel.ZIndex="22">
+            <Border Width="920" MaxHeight="760" Margin="24"
+                    Background="#F20F161B" BorderBrush="#47E6C17A" BorderThickness="1"
+                    CornerRadius="16" Padding="28,24" VerticalAlignment="Center" HorizontalAlignment="Center">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <Grid Grid.Row="0" Margin="0,0,0,12">
+                        <TextBlock Text="ADMINISTRAÇÃO" FontFamily="{StaticResource DisplayFont}"
+                                   FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource BrushGold}"/>
+                        <Button Content="Fechar" Style="{StaticResource GhostButton}"
+                                Command="{Binding CloseAdminCommand}" HorizontalAlignment="Right"/>
+                    </Grid>
+                    <WrapPanel Grid.Row="1" Margin="0,0,0,10">
+                        <Button Content="Usuários" Style="{StaticResource GhostButton}" Margin="0,0,6,6"
+                                Command="{Binding SelectAdminSectionCommand}" CommandParameter="users"
+                                Visibility="{Binding ShowAdminUsers, Converter={StaticResource BoolToVisibility}}"/>
+                        <Button Content="Personagens" Style="{StaticResource GhostButton}" Margin="0,0,6,6"
+                                Command="{Binding SelectAdminSectionCommand}" CommandParameter="characters"
+                                Visibility="{Binding ShowAdminCharacters, Converter={StaticResource BoolToVisibility}}"/>
+                        <Button Content="Sessões" Style="{StaticResource GhostButton}" Margin="0,0,6,6"
+                                Command="{Binding SelectAdminSectionCommand}" CommandParameter="sessions"
+                                Visibility="{Binding ShowAdminSessions, Converter={StaticResource BoolToVisibility}}"/>
+                        <Button Content="Punições" Style="{StaticResource GhostButton}" Margin="0,0,6,6"
+                                Command="{Binding SelectAdminSectionCommand}" CommandParameter="punishments"
+                                Visibility="{Binding ShowAdminPunishments, Converter={StaticResource BoolToVisibility}}"/>
+                        <Button Content="Denúncias" Style="{StaticResource GhostButton}" Margin="0,0,6,6"
+                                Command="{Binding SelectAdminSectionCommand}" CommandParameter="reports"
+                                Visibility="{Binding ShowAdminReports, Converter={StaticResource BoolToVisibility}}"/>
+                        <Button Content="Auditoria" Style="{StaticResource GhostButton}" Margin="0,0,6,6"
+                                Command="{Binding SelectAdminSectionCommand}" CommandParameter="audit"
+                                Visibility="{Binding ShowAdminAudit, Converter={StaticResource BoolToVisibility}}"/>
+                        <Button Content="Roles" Style="{StaticResource GhostButton}" Margin="0,0,6,6"
+                                Command="{Binding SelectAdminSectionCommand}" CommandParameter="roles"
+                                Visibility="{Binding ShowAdminRoles, Converter={StaticResource BoolToVisibility}}"/>
+                        <Button Content="Servidores" Style="{StaticResource GhostButton}" Margin="0,0,6,6"
+                                Command="{Binding SelectAdminSectionCommand}" CommandParameter="servers"
+                                Visibility="{Binding ShowAdminServers, Converter={StaticResource BoolToVisibility}}"/>
+                    </WrapPanel>
+                    <Grid Grid.Row="2">
+                        <!-- USUÁRIOS -->
+                        <Grid Visibility="{Binding IsAdminUsersSection, Converter={StaticResource BoolToVisibility}}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1.2*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <DockPanel Grid.Column="0" Margin="0,0,12,0">
+                                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                                    <TextBox Width="220" Style="{StaticResource SettingsField}"
+                                             Text="{Binding AdminSearchQuery, UpdateSourceTrigger=PropertyChanged}"/>
+                                    <Button Content="Buscar" Style="{StaticResource GhostButton}" Margin="8,0,0,0"
+                                            Command="{Binding AdminSearchCommand}"/>
+                                </StackPanel>
+                                <TextBlock DockPanel.Dock="Bottom" Text="{Binding AdminStatusText}" Foreground="#AAFFFFFF" Margin="0,8,0,0"/>
+                                <ListBox Style="{StaticResource AdminListBox}"
+                                         ItemsSource="{Binding AdminUsers}" SelectedItem="{Binding SelectedAdminUser}">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="0,4">
+                                                <TextBlock Text="{Binding Username}" Foreground="White" FontWeight="SemiBold"/>
+                                                <TextBlock Foreground="#88FFFFFF" FontSize="11"
+                                                           Text="{Binding RolesSummary}"/>
+                                                <TextBlock Foreground="#66FFFFFF" FontSize="11">
+                                                    <Run Text="{Binding Status}"/>
+                                                    <Run Text=" · "/>
+                                                    <Run Text="{Binding ActivePunishment}"/>
+                                                    <Run Text=" · chars "/>
+                                                    <Run Text="{Binding CharacterCount}"/>
+                                                </TextBlock>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </DockPanel>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="Punição rápida" Foreground="{StaticResource BrushGold}" Margin="0,0,0,8"/>
+                                <TextBlock Text="Motivo" Foreground="#AAFFFFFF" FontSize="11"/>
+                                <TextBox Style="{StaticResource SettingsField}"
+                                         Text="{Binding AdminPunishReason, UpdateSourceTrigger=PropertyChanged}"
+                                         MinHeight="60" TextWrapping="Wrap" AcceptsReturn="True"/>
+                                <Button Content="Soft ban (7 dias)" Style="{StaticResource GhostButton}" Margin="0,12,0,0"
+                                        Command="{Binding AdminSoftBanCommand}"
+                                        Visibility="{Binding CanSoftBan, Converter={StaticResource BoolToVisibility}}"/>
+                                <TextBlock Text="Ban permanente — confirme o username" Foreground="#AAFFFFFF" FontSize="11" Margin="0,16,0,4"
+                                           Visibility="{Binding CanPermanentBan, Converter={StaticResource BoolToVisibility}}"/>
+                                <TextBox Style="{StaticResource SettingsField}"
+                                         Text="{Binding AdminConfirmUsername, UpdateSourceTrigger=PropertyChanged}"
+                                         Visibility="{Binding CanPermanentBan, Converter={StaticResource BoolToVisibility}}"/>
+                                <TextBlock Text="Sua senha (elevation)" Foreground="#AAFFFFFF" FontSize="11" Margin="0,8,0,4"
+                                           Visibility="{Binding CanPermanentBan, Converter={StaticResource BoolToVisibility}}"/>
+                                <PasswordBox x:Name="AdminElevationBox"
+                                             Style="{StaticResource SettingsPassword}"
+                                             Visibility="{Binding CanPermanentBan, Converter={StaticResource BoolToVisibility}}"/>
+                                <Button Content="Ban permanente" Style="{StaticResource GhostButton}" Margin="0,8,0,0"
+                                        Click="OnAdminPermanentBanClick"
+                                        Visibility="{Binding CanPermanentBan, Converter={StaticResource BoolToVisibility}}"/>
+                                <TextBlock Text="Economia/Inventário: indisponível nesta versão." Foreground="#66FFFFFF" Margin="0,20,0,0" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- PERSONAGENS -->
+                        <Grid Visibility="{Binding IsAdminCharactersSection, Converter={StaticResource BoolToVisibility}}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1.3*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <DockPanel Grid.Column="0" Margin="0,0,12,0">
+                                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                                    <TextBox Width="240" Style="{StaticResource SettingsField}"
+                                             Text="{Binding AdminSearchQuery, UpdateSourceTrigger=PropertyChanged}"/>
+                                    <Button Content="Buscar" Style="{StaticResource GhostButton}" Margin="8,0,0,0"
+                                            Command="{Binding AdminSearchCommand}"/>
+                                </StackPanel>
+                                <TextBlock DockPanel.Dock="Bottom" Text="{Binding AdminStatusText}" Foreground="#AAFFFFFF" Margin="0,8,0,0"/>
+                                <ListBox Style="{StaticResource AdminListBox}"
+                                         ItemsSource="{Binding AdminCharacters}"
+                                         SelectedItem="{Binding SelectedAdminCharacter}">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="0,4">
+                                                <TextBlock Text="{Binding Name}" Foreground="White" FontWeight="SemiBold"/>
+                                                <TextBlock Text="{Binding Subtitle}" Foreground="#88FFFFFF" FontSize="11"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </DockPanel>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="Ações do personagem" Foreground="{StaticResource BrushGold}" Margin="0,0,0,12"/>
+                                <Button Content="Desabilitar" Style="{StaticResource GhostButton}" Margin="0,0,0,8"
+                                        Command="{Binding AdminDisableCharacterCommand}"
+                                        Visibility="{Binding CanDisableCharacter, Converter={StaticResource BoolToVisibility}}"/>
+                                <Button Content="Restaurar" Style="{StaticResource GhostButton}" Margin="0,0,0,8"
+                                        Command="{Binding AdminRestoreCharacterCommand}"
+                                        Visibility="{Binding CanRestoreCharacter, Converter={StaticResource BoolToVisibility}}"/>
+                                <Button Content="Resetar posição" Style="{StaticResource GhostButton}"
+                                        Command="{Binding AdminResetPositionCommand}"
+                                        Visibility="{Binding CanResetPosition, Converter={StaticResource BoolToVisibility}}"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- SESSÕES -->
+                        <Grid Visibility="{Binding IsAdminSessionsSection, Converter={StaticResource BoolToVisibility}}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="1.2*"/>
+                            </Grid.ColumnDefinitions>
+                            <DockPanel Grid.Column="0" Margin="0,0,12,0">
+                                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                                    <TextBox Width="160" Style="{StaticResource SettingsField}"
+                                             Text="{Binding AdminSearchQuery, UpdateSourceTrigger=PropertyChanged}"/>
+                                    <Button Content="Buscar" Style="{StaticResource GhostButton}" Margin="8,0,0,0"
+                                            Command="{Binding AdminSearchCommand}"/>
+                                </StackPanel>
+                                <TextBlock DockPanel.Dock="Top" Text="Selecione um usuário" Foreground="#AAFFFFFF" FontSize="11" Margin="0,0,0,6"/>
+                                <ListBox Style="{StaticResource AdminListBox}"
+                                         ItemsSource="{Binding AdminUsers}" SelectedItem="{Binding SelectedAdminUser}">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding Username}" Foreground="White" Margin="0,4"/>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </DockPanel>
+                            <DockPanel Grid.Column="1">
+                                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                                    <Button Content="Revogar selecionada" Style="{StaticResource GhostButton}" Margin="0,0,8,0"
+                                            Command="{Binding AdminRevokeSessionCommand}"
+                                            Visibility="{Binding CanRevokeSession, Converter={StaticResource BoolToVisibility}}"/>
+                                    <Button Content="Revogar todas" Style="{StaticResource GhostButton}"
+                                            Command="{Binding AdminRevokeAllSessionsCommand}"
+                                            Visibility="{Binding CanRevokeSession, Converter={StaticResource BoolToVisibility}}"/>
+                                </StackPanel>
+                                <TextBlock DockPanel.Dock="Bottom" Text="{Binding AdminStatusText}" Foreground="#AAFFFFFF" Margin="0,8,0,0"/>
+                                <ListBox Style="{StaticResource AdminListBox}"
+                                         ItemsSource="{Binding AdminSessions}"
+                                         SelectedItem="{Binding SelectedAdminSession}">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="0,4">
+                                                <TextBlock Text="{Binding Id}" Foreground="White" FontSize="11"/>
+                                                <TextBlock Text="{Binding Subtitle}" Foreground="#88FFFFFF" FontSize="11"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </DockPanel>
+                        </Grid>
+
+                        <!-- PUNIÇÕES -->
+                        <Grid Visibility="{Binding IsAdminPunishmentsSection, Converter={StaticResource BoolToVisibility}}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="1.2*"/>
+                            </Grid.ColumnDefinitions>
+                            <DockPanel Grid.Column="0" Margin="0,0,12,0">
+                                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                                    <TextBox Width="160" Style="{StaticResource SettingsField}"
+                                             Text="{Binding AdminSearchQuery, UpdateSourceTrigger=PropertyChanged}"/>
+                                    <Button Content="Buscar" Style="{StaticResource GhostButton}" Margin="8,0,0,0"
+                                            Command="{Binding AdminSearchCommand}"/>
+                                </StackPanel>
+                                <ListBox Style="{StaticResource AdminListBox}"
+                                         ItemsSource="{Binding AdminUsers}" SelectedItem="{Binding SelectedAdminUser}">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="0,4">
+                                                <TextBlock Text="{Binding Username}" Foreground="White"/>
+                                                <TextBlock Text="{Binding ActivePunishment}" Foreground="#88FFFFFF" FontSize="11"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </DockPanel>
+                            <DockPanel Grid.Column="1">
+                                <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                                    <TextBox Style="{StaticResource SettingsField}"
+                                             Text="{Binding AdminPunishReason, UpdateSourceTrigger=PropertyChanged}"
+                                             MinHeight="40" TextWrapping="Wrap"
+                                             ToolTip="Motivo para soft ban / revogação"/>
+                                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                        <Button Content="Soft ban 7d" Style="{StaticResource GhostButton}" Margin="0,0,8,0"
+                                                Command="{Binding AdminSoftBanCommand}"
+                                                Visibility="{Binding CanSoftBan, Converter={StaticResource BoolToVisibility}}"/>
+                                        <Button Content="Revogar punição" Style="{StaticResource GhostButton}"
+                                                Command="{Binding AdminRevokePunishmentCommand}"
+                                                Visibility="{Binding CanRevokePunishment, Converter={StaticResource BoolToVisibility}}"/>
+                                    </StackPanel>
+                                </StackPanel>
+                                <TextBlock DockPanel.Dock="Bottom" Text="{Binding AdminStatusText}" Foreground="#AAFFFFFF" Margin="0,8,0,0"/>
+                                <ListBox Style="{StaticResource AdminListBox}"
+                                         ItemsSource="{Binding AdminPunishments}"
+                                         SelectedItem="{Binding SelectedAdminPunishment}">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="0,4">
+                                                <TextBlock Text="{Binding Type}" Foreground="White" FontWeight="SemiBold"/>
+                                                <TextBlock Text="{Binding Reason}" Foreground="#AAFFFFFF" FontSize="11" TextWrapping="Wrap"/>
+                                                <TextBlock Text="{Binding Subtitle}" Foreground="#66FFFFFF" FontSize="11"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </DockPanel>
+                        </Grid>
+
+                        <!-- DENÚNCIAS -->
+                        <Grid Visibility="{Binding IsAdminReportsSection, Converter={StaticResource BoolToVisibility}}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1.2*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <DockPanel Grid.Column="0" Margin="0,0,12,0">
+                                <Button DockPanel.Dock="Top" Content="Atualizar" Style="{StaticResource GhostButton}" Margin="0,0,0,8"
+                                        Command="{Binding AdminSearchCommand}" HorizontalAlignment="Left"/>
+                                <TextBlock DockPanel.Dock="Bottom" Text="{Binding AdminStatusText}" Foreground="#AAFFFFFF" Margin="0,8,0,0"/>
+                                <ListBox Style="{StaticResource AdminListBox}"
+                                         ItemsSource="{Binding AdminReports}"
+                                         SelectedItem="{Binding SelectedAdminReport}">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="0,4">
+                                                <TextBlock Text="{Binding Status}" Foreground="{StaticResource BrushGold}" FontSize="11"/>
+                                                <TextBlock Text="{Binding Reason}" Foreground="White" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </DockPanel>
+                            <DockPanel Grid.Column="1">
+                                <StackPanel DockPanel.Dock="Top">
+                                    <TextBlock Text="Nova denúncia" Foreground="{StaticResource BrushGold}" Margin="0,0,0,8"/>
+                                    <TextBlock Text="Alvo opcional (lista abaixo)" Foreground="#88FFFFFF" FontSize="11" Margin="0,0,0,6"/>
+                                    <ListBox Style="{StaticResource AdminListBox}" Height="100" Margin="0,0,0,8"
+                                             ItemsSource="{Binding AdminUsers}" SelectedItem="{Binding SelectedAdminUser}">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Username}" Foreground="White" Margin="0,2"/>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                    <TextBox Style="{StaticResource SettingsField}"
+                                             Text="{Binding AdminReportReason, UpdateSourceTrigger=PropertyChanged}"
+                                             MinHeight="50" TextWrapping="Wrap" AcceptsReturn="True"/>
+                                    <Button Content="Registrar" Style="{StaticResource GhostButton}" Margin="0,8,0,12"
+                                            Command="{Binding AdminCreateReportCommand}"
+                                            Visibility="{Binding CanManageReports, Converter={StaticResource BoolToVisibility}}"/>
+                                    <TextBlock Text="Denúncia selecionada" Foreground="{StaticResource BrushGold}" Margin="0,0,0,8"/>
+                                    <Button Content="Resolver" Style="{StaticResource GhostButton}" Margin="0,0,0,8"
+                                            Command="{Binding AdminResolveReportCommand}"
+                                            Visibility="{Binding CanManageReports, Converter={StaticResource BoolToVisibility}}"/>
+                                    <Button Content="Dispensar" Style="{StaticResource GhostButton}"
+                                            Command="{Binding AdminDismissReportCommand}"
+                                            Visibility="{Binding CanManageReports, Converter={StaticResource BoolToVisibility}}"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </Grid>
+
+                        <!-- AUDITORIA -->
+                        <DockPanel Visibility="{Binding IsAdminAuditSection, Converter={StaticResource BoolToVisibility}}">
+                            <Button DockPanel.Dock="Top" Content="Atualizar" Style="{StaticResource GhostButton}" Margin="0,0,0,8"
+                                    Command="{Binding AdminSearchCommand}" HorizontalAlignment="Left"/>
+                            <TextBlock DockPanel.Dock="Bottom" Text="{Binding AdminStatusText}" Foreground="#AAFFFFFF" Margin="0,8,0,0"/>
+                            <ListBox Style="{StaticResource AdminListBox}" ItemsSource="{Binding AdminAuditItems}">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Margin="0,4">
+                                            <TextBlock Text="{Binding ActionType}" Foreground="White" FontWeight="SemiBold"/>
+                                            <TextBlock Foreground="#88FFFFFF" FontSize="11">
+                                                <Run Text="{Binding Result}"/>
+                                                <Run Text=" · "/>
+                                                <Run Text="{Binding Reason}"/>
+                                            </TextBlock>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </DockPanel>
+
+                        <!-- ROLES -->
+                        <Grid Visibility="{Binding IsAdminRolesSection, Converter={StaticResource BoolToVisibility}}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <DockPanel Grid.Column="0" Margin="0,0,8,0">
+                                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                                    <TextBox Width="120" Style="{StaticResource SettingsField}"
+                                             Text="{Binding AdminSearchQuery, UpdateSourceTrigger=PropertyChanged}"/>
+                                    <Button Content="Buscar" Style="{StaticResource GhostButton}" Margin="6,0,0,0"
+                                            Command="{Binding AdminSearchCommand}"/>
+                                </StackPanel>
+                                <ListBox Style="{StaticResource AdminListBox}"
+                                         ItemsSource="{Binding AdminUsers}" SelectedItem="{Binding SelectedAdminUser}">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding Username}" Foreground="White" Margin="0,4"/>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </DockPanel>
+                            <DockPanel Grid.Column="1" Margin="0,0,8,0">
+                                <TextBlock DockPanel.Dock="Top" Text="Catálogo" Foreground="{StaticResource BrushGold}" Margin="0,0,0,6"/>
+                                <ListBox Style="{StaticResource AdminListBox}"
+                                         ItemsSource="{Binding AdminRoles}"
+                                         SelectedItem="{Binding SelectedCatalogRole}">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="0,4">
+                                                <TextBlock Text="{Binding Code}" Foreground="White" FontWeight="SemiBold"/>
+                                                <TextBlock Text="{Binding Name}" Foreground="#88FFFFFF" FontSize="11"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </DockPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Roles da conta" Foreground="{StaticResource BrushGold}" Margin="0,0,0,6"/>
+                                <ListBox Style="{StaticResource AdminListBox}" Height="180"
+                                         ItemsSource="{Binding AdminAccountRoles}"
+                                         SelectedItem="{Binding SelectedAdminAccountRole}">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding RoleCode}" Foreground="White" Margin="0,4"/>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                                <TextBox Style="{StaticResource SettingsField}" Margin="0,8,0,0"
+                                         Text="{Binding AdminAssignRoleCode, UpdateSourceTrigger=PropertyChanged}"/>
+                                <TextBlock Text="Senha (só SUPERADMIN)" Foreground="#AAFFFFFF" FontSize="11" Margin="0,8,0,4"/>
+                                <PasswordBox x:Name="AdminRoleElevationBox" Style="{StaticResource SettingsPassword}"/>
+                                <Button Content="Atribuir role" Style="{StaticResource GhostButton}" Margin="0,8,0,0"
+                                        Click="OnAdminAssignRoleClick"
+                                        Visibility="{Binding CanAssignRoles, Converter={StaticResource BoolToVisibility}}"/>
+                                <Button Content="Revogar role" Style="{StaticResource GhostButton}" Margin="0,8,0,0"
+                                        Command="{Binding AdminRevokeRoleCommand}"
+                                        Visibility="{Binding CanAssignRoles, Converter={StaticResource BoolToVisibility}}"/>
+                                <TextBlock Text="{Binding AdminStatusText}" Foreground="#AAFFFFFF" Margin="0,12,0,0" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- SERVIDORES -->
+                        <StackPanel Visibility="{Binding IsAdminServersSection, Converter={StaticResource BoolToVisibility}}">
+                            <TextBlock Text="Servidores / políticas" Foreground="{StaticResource BrushGold}" Margin="0,0,0,8"/>
+                            <TextBlock Text="{Binding AdminInfoText}" Foreground="#CCFFFFFF" TextWrapping="Wrap"/>
+                            <TextBlock Text="Senha (elevation) para alternar manutenção" Foreground="#AAFFFFFF" FontSize="11" Margin="0,16,0,4"
+                                       Visibility="{Binding CanToggleMaintenance, Converter={StaticResource BoolToVisibility}}"/>
+                            <PasswordBox x:Name="AdminMaintenanceElevationBox" Style="{StaticResource SettingsPassword}" Width="280" HorizontalAlignment="Left"
+                                         Visibility="{Binding CanToggleMaintenance, Converter={StaticResource BoolToVisibility}}"/>
+                            <Button Content="Alternar manutenção" Style="{StaticResource GhostButton}" Margin="0,12,0,0" HorizontalAlignment="Left"
+                                    Click="OnAdminToggleMaintenanceClick"
+                                    Visibility="{Binding CanToggleMaintenance, Converter={StaticResource BoolToVisibility}}"/>
+                            <TextBlock Text="{Binding AdminStatusText}" Foreground="#88FFFFFF" Margin="0,12,0,0"/>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+
         <!-- Settings overlay -->
         <Grid Visibility="{Binding IsSettingsOpen, Converter={StaticResource BoolToVisibility}}"
               Background="#CC071015"
@@ -505,44 +926,46 @@
                                         Margin="10,0,0,0"/>
                             </Grid>
 
-                            <TextBlock Text="PASTA DO CLIENTE SKYMP" Style="{StaticResource SectionLabel}"/>
-                            <Grid Margin="0,6,0,14">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBox Text="{Binding SettingsClientPath, UpdateSourceTrigger=PropertyChanged}"
-                                         Style="{StaticResource SettingsField}"/>
-                                <Button Grid.Column="1"
-                                        Content="LOCALIZAR CLIENTE"
-                                        Style="{StaticResource GhostButton}"
-                                        Command="{Binding BrowseSkyMpClientCommand}"
-                                        Margin="10,0,0,0"/>
-                            </Grid>
+                            <StackPanel Visibility="{Binding IsDeveloperMode, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Text="PASTA DO CLIENTE SKYMP (DEV)" Style="{StaticResource SectionLabel}"/>
+                                <Grid Margin="0,6,0,14">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox Text="{Binding SettingsClientPath, UpdateSourceTrigger=PropertyChanged}"
+                                             Style="{StaticResource SettingsField}"/>
+                                    <Button Grid.Column="1"
+                                            Content="LOCALIZAR CLIENTE"
+                                            Style="{StaticResource GhostButton}"
+                                            Command="{Binding BrowseSkyMpClientCommand}"
+                                            Margin="10,0,0,0"/>
+                                </Grid>
 
-                            <TextBlock Text="EXECUTÁVEL" Style="{StaticResource SectionLabel}"/>
-                            <Grid Margin="0,6,0,14">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBox Text="{Binding SettingsExecutable, UpdateSourceTrigger=PropertyChanged}"
-                                         Style="{StaticResource SettingsField}"/>
-                                <Button Grid.Column="1"
-                                        Content="LOCALIZAR EXECUTÁVEL"
-                                        Style="{StaticResource GhostButton}"
-                                        Command="{Binding BrowseSkyMpExecutableCommand}"
-                                        Margin="10,0,0,0"/>
-                            </Grid>
+                                <TextBlock Text="EXECUTÁVEL (DEV)" Style="{StaticResource SectionLabel}"/>
+                                <Grid Margin="0,6,0,14">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox Text="{Binding SettingsExecutable, UpdateSourceTrigger=PropertyChanged}"
+                                             Style="{StaticResource SettingsField}"/>
+                                    <Button Grid.Column="1"
+                                            Content="LOCALIZAR EXECUTÁVEL"
+                                            Style="{StaticResource GhostButton}"
+                                            Command="{Binding BrowseSkyMpExecutableCommand}"
+                                            Margin="10,0,0,0"/>
+                                </Grid>
 
-                            <TextBlock Text="ARGUMENTOS" Style="{StaticResource SectionLabel}"/>
-                            <TextBox Text="{Binding SettingsArguments, UpdateSourceTrigger=PropertyChanged}"
-                                     Style="{StaticResource SettingsField}"
-                                     Margin="0,6,0,6"/>
-                            <TextBlock Text="Placeholders: {{skyrimPath}} {{clientPath}}"
-                                       Foreground="{StaticResource BrushTextMuted}"
-                                       FontSize="11"
-                                       Margin="0,0,0,14"/>
+                                <TextBlock Text="ARGUMENTOS" Style="{StaticResource SectionLabel}"/>
+                                <TextBox Text="{Binding SettingsArguments, UpdateSourceTrigger=PropertyChanged}"
+                                         Style="{StaticResource SettingsField}"
+                                         Margin="0,6,0,6"/>
+                                <TextBlock Text="Placeholders: {{skyrimPath}} {{clientPath}}"
+                                           Foreground="{StaticResource BrushTextMuted}"
+                                           FontSize="11"
+                                           Margin="0,0,0,14"/>
+                            </StackPanel>
 
                             <StackPanel Visibility="{Binding AllowChannelSelection, Converter={StaticResource BoolToVisibility}}"
                                         Margin="0,0,0,14">

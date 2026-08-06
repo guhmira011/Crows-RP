@@ -68,6 +68,12 @@ class Settings(BaseSettings):
     rate_limit_ticket_per_minute: int = 10
     cors_origins: str = "*"
     app_env: str = "local"
+    soft_ban_blocks_launcher: bool = False
+    permanent_ban_blocks_launcher: bool = True
+    authz_cache_ttl_seconds: int = 60
+    admin_elevation_ttl_seconds: int = 300
+    moderator_max_punishment_hours: int = 24
+    admin_max_punishment_days: int = 30
 
     @model_validator(mode="before")
     @classmethod

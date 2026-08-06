@@ -116,16 +116,54 @@ public sealed class AuthenticationService : IAuthenticationService
         var doc = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
         using var json = JsonDocument.Parse(doc);
         var root = json.RootElement;
-        _account = new AuthenticatedAccount
+        _account = ParseMe(root);
+        return _account;
+    }
+
+    private static AuthenticatedAccount ParseMe(JsonElement root)
+    {
+        // Novo formato: { account, roles, permissions }
+        if (root.TryGetProperty("account", out var accountEl))
+        {
+            var roles = ReadStringArray(root, "roles");
+            var perms = ReadStringArray(root, "permissions");
+            return new AuthenticatedAccount
+            {
+                Id = Guid.Parse(accountEl.GetProperty("id").GetString()!),
+                Username = accountEl.GetProperty("username").GetString() ?? string.Empty,
+                Status = accountEl.TryGetProperty("status", out var st) ? st.GetString() ?? "active" : "active",
+                CreatedAt = accountEl.TryGetProperty("createdAt", out var ca) && ca.ValueKind != JsonValueKind.Null
+                    ? ca.GetDateTimeOffset()
+                    : null,
+                Roles = roles,
+                Permissions = perms
+            };
+        }
+
+        // Legado
+        return new AuthenticatedAccount
         {
             Id = Guid.Parse(root.GetProperty("id").GetString()!),
             Username = root.GetProperty("username").GetString() ?? string.Empty,
-            Status = root.TryGetProperty("status", out var st) ? st.GetString() ?? "active" : "active",
-            CreatedAt = root.TryGetProperty("createdAt", out var ca) && ca.ValueKind != JsonValueKind.Null
-                ? ca.GetDateTimeOffset()
+            Status = root.TryGetProperty("status", out var st2) ? st2.GetString() ?? "active" : "active",
+            CreatedAt = root.TryGetProperty("createdAt", out var ca2) && ca2.ValueKind != JsonValueKind.Null
+                ? ca2.GetDateTimeOffset()
                 : null
         };
-        return _account;
+    }
+
+    private static IReadOnlyList<string> ReadStringArray(JsonElement root, string name)
+    {
+        if (!root.TryGetProperty(name, out var arr) || arr.ValueKind != JsonValueKind.Array)
+            return Array.Empty<string>();
+        var list = new List<string>();
+        foreach (var item in arr.EnumerateArray())
+        {
+            var s = item.GetString();
+            if (!string.IsNullOrWhiteSpace(s))
+                list.Add(s);
+        }
+        return list;
     }
 
     public async Task LogoutAsync(CancellationToken ct = default)

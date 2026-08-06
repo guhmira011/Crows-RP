@@ -212,3 +212,9 @@ Documentação do launcher:
 - [docs/LAUNCHER_RELEASE_PROCESS.md](docs/LAUNCHER_RELEASE_PROCESS.md)
 - [docs/LAUNCHER_LOCAL_UPDATE_TEST.md](docs/LAUNCHER_LOCAL_UPDATE_TEST.md)
 - [docs/CODE_SIGNING_PLAN.md](docs/CODE_SIGNING_PLAN.md)
+- [docs/ADMIN_LAUNCHER_UI.md](docs/ADMIN_LAUNCHER_UI.md) — área Administração (RBAC)
+
+### Admin / RBAC
+
+Backend: `alembic upgrade head` → `python -m app.cli seed-rbac` → `promote-superadmin`.  
+Docs: [RBAC_ARCHITECTURE.md](docs/RBAC_ARCHITECTURE.md), [ADMIN_API.md](docs/ADMIN_API.md), [FIRST_SUPERADMIN_SETUP.md](docs/FIRST_SUPERADMIN_SETUP.md).

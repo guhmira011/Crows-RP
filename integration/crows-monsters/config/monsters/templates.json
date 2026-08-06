@@ -1,0 +1,22 @@
+{
+  "templates": [
+    {
+      "templateId": "wolf",
+      "displayName": "Wolf",
+      "baseFormId": "0x00023ABE",
+      "baseFormDesc": "23abe:Skyrim.esm"
+    },
+    {
+      "templateId": "skeever",
+      "displayName": "Skeever",
+      "baseFormId": "0x00023AB5",
+      "baseFormDesc": "23ab5:Skyrim.esm"
+    },
+    {
+      "templateId": "mudcrab",
+      "displayName": "Mudcrab",
+      "baseFormId": "0x000E4011",
+      "baseFormDesc": "e4011:Skyrim.esm"
+    }
+  ]
+}

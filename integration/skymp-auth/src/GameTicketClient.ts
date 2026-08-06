@@ -8,6 +8,7 @@ export type ConsumeResult = {
 export type ProfileLookup = {
   accountId: string;
   characterId: string;
+  characterName: string;
   status: string;
 };
 
@@ -41,5 +42,15 @@ export class GameTicketClient {
       throw new Error(`lookup_failed_${res.status}`);
     }
     return (await res.json()) as ProfileLookup;
+  }
+
+  async pendingKicks(): Promise<{ characterIds: string[]; accountIds: string[] }> {
+    const res = await this.fetchImpl(`${this.apiBase}/internal/v1/game/admin/pending-kicks`, {
+      headers: { "X-Service-Key": this.serviceKey },
+    });
+    if (!res.ok) {
+      throw new Error(`pending_kicks_failed_${res.status}`);
+    }
+    return (await res.json()) as { characterIds: string[]; accountIds: string[] };
   }
 }

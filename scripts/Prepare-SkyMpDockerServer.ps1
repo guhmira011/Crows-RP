@@ -56,28 +56,98 @@ $utf8 = New-Object System.Text.UTF8Encoding $false
 
 Copy-Item (Join-Path $DockerServerTpl "gamemode.js") (Join-Path $Out "gamemode.js") -Force
 
+# HudService (UI) — caminho absoluto /work no container
+$hudDist = Join-Path $RepoRoot "integration\skymp-ui\server\dist"
+$hudEntry = Join-Path $hudDist "server\src\index.js"
+if (Test-Path $hudEntry) {
+  $hudOut = Join-Path $Out "skymp-ui-server"
+  if (Test-Path $hudOut) { Remove-Item $hudOut -Recurse -Force }
+  New-Item -ItemType Directory -Force -Path $hudOut | Out-Null
+  Copy-Item "$hudDist\*" $hudOut -Recurse -Force
+  Write-Host "OK: HudService copiado para skymp-ui-server/"
+} else {
+  Write-Warning "HudService ausente ($hudEntry). Rode build em integration/skymp-ui/server"
+}
+
+# Monster Encounter PoC — /work/crows-monsters
+$monstersRoot = Join-Path $RepoRoot "integration\crows-monsters"
+$monstersDistEntry = Join-Path $monstersRoot "dist\src\index.js"
+if (Test-Path $monstersDistEntry) {
+  $monOut = Join-Path $Out "crows-monsters"
+  if (Test-Path $monOut) { Remove-Item $monOut -Recurse -Force }
+  New-Item -ItemType Directory -Force -Path (Join-Path $monOut "dist"), (Join-Path $monOut "config") | Out-Null
+  Copy-Item (Join-Path $monstersRoot "dist\*") (Join-Path $monOut "dist") -Recurse -Force
+  Copy-Item (Join-Path $monstersRoot "config\*") (Join-Path $monOut "config") -Recurse -Force
+  Write-Host "OK: crows-monsters copiado para crows-monsters/"
+} else {
+  Write-Warning "crows-monsters ausente ($monstersDistEntry). Rode: npm run build em integration/crows-monsters"
+}
+
 # skymp-auth dist se existir
 $authDist = Join-Path $RepoRoot "integration\skymp-auth\dist"
-if (Test-Path (Join-Path $authDist "src\index.js")) {
+$hasAuth = Test-Path (Join-Path $authDist "src\index.js")
+if ($hasAuth) {
   $authOut = Join-Path $Out "skymp-auth"
   New-Item -ItemType Directory -Force -Path $authOut | Out-Null
   Copy-Item "$authDist\*" $authOut -Recurse -Force
-  # atualiza gamemode para attach
-  $gm = @'
-console.log("[skyrp] gamemode docker carregado");
-try {
-  // Caminho absoluto: SkyMP copia gamemode.js para /tmp e require relativo quebra
-  const { attachSkyrimRpAuth } = require("/work/skymp-auth/src/index.js");
-  if (typeof mp !== "undefined") {
-    attachSkyrimRpAuth(mp);
-    console.log("[skyrp] skymp-auth anexado");
+}
+
+# Gamemode docker: auth + HUD + monsters (requires absolutos — SkyMP copia gamemode para /tmp)
+$gm = @'
+/**
+ * Gamemode Docker Crows RP — skymp-auth + HudService + Monster Encounter PoC.
+ * SkyMP copia este arquivo para /tmp; requires devem ser absolutos em /work.
+ */
+(function crowsRpDockerGamemode() {
+  console.log("[skyrp] gamemode docker carregado");
+
+  try {
+    if (typeof mp === "undefined") {
+      console.warn("[skyrp] mp global ausente — gamemode abort");
+      return;
+    }
+
+    try {
+      const { attachSkyrimRpAuth } = require("/work/skymp-auth/src/index.js");
+      attachSkyrimRpAuth(mp);
+      console.log("[skyrp] skymp-auth anexado");
+    } catch (e) {
+      console.warn("[skyrp] skymp-auth nao carregado:", e && e.message);
+    }
+
+    try {
+      const hud = require("/work/skymp-ui-server/server/src/index.js");
+      if (typeof hud.attachCrowsHudOffline === "function") {
+        hud.attachCrowsHudOffline(mp);
+        console.log("[CROWS_HUD] HudService anexado (docker)");
+      } else {
+        console.warn("[CROWS_HUD] attachCrowsHudOffline ausente");
+      }
+    } catch (e) {
+      console.warn("[CROWS_HUD] nao carregado:", e && e.message);
+    }
+
+    try {
+      const monsters = require("/work/crows-monsters/dist/src/index.js");
+      if (typeof monsters.attachCrowsMonsters === "function") {
+        global.__crowsMonsters = monsters.attachCrowsMonsters({
+          mp,
+          configRoot: "/work/crows-monsters",
+          log: (m) => console.log(m),
+        });
+        console.log("[CROWS_ENCOUNTER] MonsterEncounterService anexado (docker)");
+      } else {
+        console.warn("[CROWS_ENCOUNTER] attachCrowsMonsters ausente");
+      }
+    } catch (e) {
+      console.warn("[CROWS_ENCOUNTER] nao carregado:", e && e.message);
+    }
+  } catch (e) {
+    console.error("[skyrp] falha no gamemode:", e && e.stack ? e.stack : e);
   }
-} catch (e) {
-  console.warn("[skyrp] skymp-auth nao carregado:", e && e.message);
-}
+})();
 '@
-  [IO.File]::WriteAllText((Join-Path $Out "gamemode.js"), ($gm -replace "`r`n", "`n"), $utf8)
-}
+[IO.File]::WriteAllText((Join-Path $Out "gamemode.js"), ($gm -replace "`r`n", "`n"), $utf8)
 
 # .env na raiz se nao existir
 $envRoot = Join-Path $RepoRoot ".env"

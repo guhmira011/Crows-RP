@@ -20,11 +20,20 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IGameLauncherService, GameLauncherService>();
         services.AddSingleton<IServerStatusService, ServerStatusService>();
         services.AddSingleton<IClientProfileService, ClientProfileService>();
+        services.AddSingleton<IOfficialClientPackageService, OfficialClientPackageService>();
+        services.AddSingleton<IDynamicClientConfigurationService, DynamicClientConfigurationService>();
         services.AddSingleton<IConfigurationTestService, ConfigurationTestService>();
+
+        services.AddHttpClient("CrowsRpClientPackage", client =>
+        {
+            client.BaseAddress = new Uri(ProductionEndpoints.ClientPackageFeed.TrimEnd('/') + "/");
+            client.Timeout = TimeSpan.FromMinutes(30);
+        });
         services.AddSingleton<ILaunchTargetResolver, SkyrimLaunchTargetResolver>();
 
         services.AddSingleton<ISecureTokenStorageService, SecureTokenStorageService>();
         services.AddSingleton<IAuthenticationService, AuthenticationService>();
+        services.AddSingleton<IAdminApiService, AdminApiService>();
         services.AddSingleton<ICharacterService, CharacterService>();
         services.AddSingleton<IGameTicketService, GameTicketService>();
         services.AddSingleton<IVelopackUpdateClient, VelopackUpdateClient>();

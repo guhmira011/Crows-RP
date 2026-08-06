@@ -1,0 +1,80 @@
+{
+  "regionName": "Whiterun Plains",
+  "zoneId": "whiterun_plains_01",
+  "worldSpace": "3c:Skyrim.esm",
+  "center": [19500, -12800, -3800],
+  "activationRadius": 2500,
+  "retentionRadius": 4000,
+  "despawnSeconds": 30,
+  "respawnSeconds": 180,
+  "maxAlive": 6,
+  "maxEncounters": 1,
+  "minimumEncounterDistance": 1500,
+  "groupingDistance": 1500,
+  "levelRange": { "min": 1, "max": 50 },
+  "levelVariance": 2,
+  "trackerIntervalMs": 500,
+  "countDistribution": [
+    { "count": 1, "weight": 10 },
+    { "count": 2, "weight": 20 },
+    { "count": 3, "weight": 25 },
+    { "count": 4, "weight": 25 },
+    { "count": 5, "weight": 15 },
+    { "count": 6, "weight": 5 }
+  ],
+  "spawnPoints": [
+    {
+      "id": "wp01_gate_south",
+      "position": [18500, -12500, -3800],
+      "weight": 20,
+      "enabled": true
+    },
+    {
+      "id": "wp02_farm_east",
+      "position": [20500, -11800, -3750],
+      "weight": 15,
+      "enabled": true
+    },
+    {
+      "id": "wp03_ridge_west",
+      "position": [17500, -13200, -3900],
+      "weight": 15,
+      "enabled": true
+    },
+    {
+      "id": "wp04_stream",
+      "position": [19800, -14000, -4000],
+      "weight": 10,
+      "enabled": true
+    },
+    {
+      "id": "wp05_rocks",
+      "position": [21500, -13000, -3850],
+      "weight": 10,
+      "enabled": true
+    },
+    {
+      "id": "wp06_path",
+      "position": [19000, -11200, -3600],
+      "weight": 10,
+      "enabled": true
+    },
+    {
+      "id": "wp07_hollow",
+      "position": [16800, -12200, -3700],
+      "weight": 10,
+      "enabled": true
+    },
+    {
+      "id": "wp08_plains_mid",
+      "position": [20000, -12800, -3800],
+      "weight": 10,
+      "enabled": true
+    }
+  ],
+  "spawnTable": [
+    { "templateId": "wolf", "weight": 60 },
+    { "templateId": "skeever", "weight": 30 },
+    { "templateId": "mudcrab", "weight": 10 }
+  ]
+}

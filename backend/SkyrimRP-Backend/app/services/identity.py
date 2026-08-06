@@ -83,6 +83,23 @@ class IdentityService:
             failed_login_attempts=0,
         )
         self._db.add(account)
+        await self._db.flush()
+        # Role USER se seed já rodou (idempotente se role ausente).
+        from app.domain.permissions import RoleCodes
+        from app.models import AccountRole, Role
+
+        user_role = await self._db.scalar(select(Role).where(Role.code == RoleCodes.USER))
+        if user_role:
+            self._db.add(
+                AccountRole(
+                    id=new_uuid7(),
+                    account_id=account.id,
+                    role_id=user_role.id,
+                    assigned_by_account_id=None,
+                    reason="register default USER",
+                    created_at=utcnow(),
+                )
+            )
         await self._audit.log(
             event_type="account_registered",
             result="success",
