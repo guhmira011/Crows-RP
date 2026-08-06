@@ -5,6 +5,7 @@ using System.Windows.Input;
 using Microsoft.Win32;
 using SkyrimRPLauncher.Helpers;
 using SkyrimRPLauncher.Models;
+using SkyrimRPLauncher.Models.Mods;
 using SkyrimRPLauncher.Services;
 using SkyrimRPLauncher.Services.Interfaces;
 
@@ -27,6 +28,7 @@ public sealed partial class MainViewModel : ViewModelBase
     private readonly IDynamicClientConfigurationService _dynamicClientConfig;
     private readonly IApplicationUpdateService _updates;
     private readonly IAdminApiService _adminApi;
+    private readonly IModSyncService _modSync;
     private readonly ILoggingService _logger;
     // Campos do painel admin: ver MainViewModel.Admin.cs
     private CancellationTokenSource? _updateDownloadCts;
@@ -100,6 +102,7 @@ public sealed partial class MainViewModel : ViewModelBase
         IDynamicClientConfigurationService dynamicClientConfig,
         IApplicationUpdateService updates,
         IAdminApiService adminApi,
+        IModSyncService modSync,
         ILoggingService logger)
     {
         _configuration = configuration;
@@ -117,6 +120,7 @@ public sealed partial class MainViewModel : ViewModelBase
         _dynamicClientConfig = dynamicClientConfig;
         _updates = updates;
         _adminApi = adminApi;
+        _modSync = modSync;
         _logger = logger;
 
         Characters = new ObservableCollection<CharacterSummary>();
@@ -138,6 +142,7 @@ public sealed partial class MainViewModel : ViewModelBase
         DismissMessageCommand = new RelayCommand(ClearMessage);
         OpenAccountCommand = new RelayCommand(OpenAccount);
         InitAdminCommands();
+        InitModsCommands();
         OpenCharactersCommand = new RelayCommand(OpenCharacters);
         CloseAuthCommand = new RelayCommand(CloseAuth);
         ShowLoginFormCommand = new RelayCommand(() => IsRegisterMode = false);
@@ -1019,6 +1024,23 @@ public sealed partial class MainViewModel : ViewModelBase
 
             if (prepare.RepairedCount > 0)
                 _logger.Info($"Arquivos reparados/instalados (incl. SKSE se faltava): {prepare.RepairedCount}");
+
+            // 2b) Mod Sync obrigatório
+            ShowMessage("Preparando mods…", isError: false);
+            var modsProgress = new Progress<ModSyncProgress>(p =>
+            {
+                if (!string.IsNullOrWhiteSpace(p.Message))
+                    ShowMessage(p.Message, isError: p.State == ModSyncUiState.Error);
+                ApplyModsProgress(p);
+            });
+            var mods = await _modSync.EnsureModsReadyAsync(skyrimPath, modsProgress).ConfigureAwait(true);
+            ApplyModsResult(mods);
+            if (!mods.Success)
+            {
+                ShowMessage(mods.Message, isError: true);
+                _logger.Warning("JOGAR bloqueado: Mod Sync — " + string.Join("; ", mods.Errors.Take(3)));
+                return;
+            }
 
             if (SelectedCharacterId.HasValue)
                 await _characters.SelectAsync(SelectedCharacterId.Value).ConfigureAwait(true);

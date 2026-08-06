@@ -142,6 +142,8 @@ public sealed class ConfigurationService : IConfigurationService
         UpdateChannel = ProductionEndpoints.DefaultUpdateChannel,
         UpdateSource = ProductionEndpoints.UpdateSource,
         AllowChannelSelection = false,
+        ModlistChannel = ProductionEndpoints.DefaultUpdateChannel,
+        AllowModlistChannelSelection = false,
 #if DEBUG
         DeveloperMode = true,
 #else
@@ -162,6 +164,10 @@ public sealed class ConfigurationService : IConfigurationService
         config.UpdateChannel = UpdateChannels.Normalize(config.UpdateChannel);
         if (string.IsNullOrWhiteSpace(config.UpdateSource))
             config.UpdateSource = ProductionEndpoints.UpdateSource;
+
+        if (string.IsNullOrWhiteSpace(config.ModlistChannel))
+            config.ModlistChannel = config.UpdateChannel;
+        config.ModlistChannel = UpdateChannels.Normalize(config.ModlistChannel);
 
         config.LaunchMode = LaunchModes.Normalize(config.LaunchMode);
 

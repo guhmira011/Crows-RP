@@ -23,4 +23,6 @@ public static class PermissionCodes
     public const string ServersRead = "servers.read";
     public const string ServersManage = "servers.manage";
     public const string ServersMaintenance = "servers.maintenance";
+    public const string InventoryRead = "inventory.read";
+    public const string InventoryAdjust = "inventory.adjust";
 }

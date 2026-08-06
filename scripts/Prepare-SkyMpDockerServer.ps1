@@ -83,6 +83,28 @@ if (Test-Path $monstersDistEntry) {
   Write-Warning "crows-monsters ausente ($monstersDistEntry). Rode: npm run build em integration/crows-monsters"
 }
 
+# World clock — /work/crows-world-clock
+$clockSrc = Join-Path $RepoRoot "integration\crows-world-clock\attach-world-clock.js"
+if (Test-Path $clockSrc) {
+  $clockOut = Join-Path $Out "crows-world-clock"
+  New-Item -ItemType Directory -Force -Path $clockOut | Out-Null
+  Copy-Item $clockSrc (Join-Path $clockOut "attach-world-clock.js") -Force
+  Write-Host "OK: crows-world-clock copiado"
+} else {
+  Write-Warning "crows-world-clock ausente: $clockSrc"
+}
+
+# Admin give-item — /work/crows-give-item
+$giveSrc = Join-Path $RepoRoot "integration\crows-give-item\attach-give-item.js"
+if (Test-Path $giveSrc) {
+  $giveOut = Join-Path $Out "crows-give-item"
+  New-Item -ItemType Directory -Force -Path $giveOut | Out-Null
+  Copy-Item $giveSrc (Join-Path $giveOut "attach-give-item.js") -Force
+  Write-Host "OK: crows-give-item copiado"
+} else {
+  Write-Warning "crows-give-item ausente: $giveSrc"
+}
+
 # skymp-auth dist se existir
 $authDist = Join-Path $RepoRoot "integration\skymp-auth\dist"
 $hasAuth = Test-Path (Join-Path $authDist "src\index.js")
@@ -141,6 +163,32 @@ $gm = @'
       }
     } catch (e) {
       console.warn("[CROWS_ENCOUNTER] nao carregado:", e && e.message);
+    }
+
+    try {
+      const attachWorldClock = require("/work/crows-world-clock/attach-world-clock.js");
+      global.__crowsWorldClock = attachWorldClock(mp, {
+        startHour: 13,
+        timeScale: 8,
+        broadcastMs: 5000,
+        log: (m) => console.log(m),
+      });
+      console.log("[CROWS_CLOCK] WorldClock anexado (13h)");
+    } catch (e) {
+      console.warn("[CROWS_CLOCK] nao carregado:", e && e.message);
+    }
+
+    try {
+      const attachGiveItem = require("/work/crows-give-item/attach-give-item.js");
+      global.__crowsGiveItem = attachGiveItem(mp, {
+        apiBase: process.env.SKYRPR_API_BASE || "http://backend:8080",
+        serviceKey: process.env.SKYRPR_SERVICE_KEY || "",
+        pollMs: 2000,
+        log: (m) => console.log(m),
+      });
+      console.log("[CROWS_GIVE] give-item anexado");
+    } catch (e) {
+      console.warn("[CROWS_GIVE] nao carregado:", e && e.message);
     }
   } catch (e) {
     console.error("[skyrp] falha no gamemode:", e && e.stack ? e.stack : e);

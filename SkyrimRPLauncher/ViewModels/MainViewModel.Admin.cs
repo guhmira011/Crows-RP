@@ -19,12 +19,16 @@ public sealed partial class MainViewModel
     private AdminReportRow? _selectedAdminReport;
     private AdminAccountRoleRow? _selectedAdminAccountRole;
     private AdminRoleRow? _selectedCatalogRole;
+    private AdminItemCatalogRow? _selectedAdminItem;
     private string _adminPunishReason = string.Empty;
     private string _adminElevationPassword = string.Empty;
     private string _adminConfirmUsername = string.Empty;
     private string _adminReportReason = string.Empty;
     private string _adminAssignRoleCode = "MODERATOR";
     private bool _adminMaintenanceEnabled;
+    private string _adminItemSearchQuery = string.Empty;
+    private string _adminItemCustomFormId = string.Empty;
+    private string _adminItemQuantityText = "1";
 
     private void InitAdminCollections()
     {
@@ -36,6 +40,7 @@ public sealed partial class MainViewModel
         AdminAuditItems = new ObservableCollection<AdminAuditRow>();
         AdminRoles = new ObservableCollection<AdminRoleRow>();
         AdminAccountRoles = new ObservableCollection<AdminAccountRoleRow>();
+        AdminItemCatalog = new ObservableCollection<AdminItemCatalogRow>();
     }
 
     private void InitAdminCommands()
@@ -58,6 +63,8 @@ public sealed partial class MainViewModel
         AdminAssignRoleCommand = new AsyncRelayCommand(AdminAssignRoleAsync, () => !IsBusy && SelectedAdminUser is not null);
         AdminRevokeRoleCommand = new AsyncRelayCommand(AdminRevokeRoleAsync, () => !IsBusy && SelectedAdminUser is not null && SelectedAdminAccountRole is not null);
         AdminToggleMaintenanceCommand = new AsyncRelayCommand(AdminToggleMaintenanceAsync, () => !IsBusy);
+        AdminSearchItemsCommand = new AsyncRelayCommand(LoadAdminItemCatalogAsync, () => !IsBusy && IsAdminOpen);
+        AdminGiveItemCommand = new AsyncRelayCommand(AdminGiveItemAsync, () => !IsBusy && CanGiveItems && SelectedAdminCharacter is not null);
     }
 
     public bool CanAccessAdmin => _auth.Account?.CanAccessAdmin == true;
@@ -70,6 +77,8 @@ public sealed partial class MainViewModel
     public bool ShowAdminAudit => _auth.Account?.HasPermission(PermissionCodes.AuditRead) == true;
     public bool ShowAdminRoles => _auth.Account?.HasPermission(PermissionCodes.RolesRead) == true;
     public bool ShowAdminServers => _auth.Account?.HasPermission(PermissionCodes.ServersRead) == true;
+    public bool ShowAdminItems => _auth.Account?.HasPermission(PermissionCodes.InventoryRead) == true
+                                  || _auth.Account?.HasPermission(PermissionCodes.InventoryAdjust) == true;
     public bool CanSoftBan => _auth.Account?.HasPermission(PermissionCodes.PunishmentsSoftBan) == true;
     public bool CanPermanentBan => _auth.Account?.HasPermission(PermissionCodes.PunishmentsPermanentBan) == true;
     public bool CanRevokePunishment => _auth.Account?.HasPermission(PermissionCodes.PunishmentsRevoke) == true;
@@ -81,6 +90,7 @@ public sealed partial class MainViewModel
     public bool CanAssignRoles => _auth.Account?.HasPermission(PermissionCodes.RolesAssign) == true;
     public bool CanToggleMaintenance => _auth.Account?.HasPermission(PermissionCodes.ServersMaintenance) == true
                                         || _auth.Account?.HasPermission(PermissionCodes.ServersManage) == true;
+    public bool CanGiveItems => _auth.Account?.HasPermission(PermissionCodes.InventoryAdjust) == true;
 
     public bool IsAdminUsersSection => AdminSection == "users";
     public bool IsAdminCharactersSection => AdminSection == "characters";
@@ -90,6 +100,7 @@ public sealed partial class MainViewModel
     public bool IsAdminAuditSection => AdminSection == "audit";
     public bool IsAdminRolesSection => AdminSection == "roles";
     public bool IsAdminServersSection => AdminSection == "servers";
+    public bool IsAdminItemsSection => AdminSection == "items";
 
     public bool IsAdminOpen
     {
@@ -132,7 +143,11 @@ public sealed partial class MainViewModel
     public AdminCharacterRow? SelectedAdminCharacter
     {
         get => _selectedAdminCharacter;
-        set => SetProperty(ref _selectedAdminCharacter, value);
+        set
+        {
+            if (SetProperty(ref _selectedAdminCharacter, value))
+                (AdminGiveItemCommand as AsyncRelayCommand)?.RaiseCanExecuteChanged();
+        }
     }
 
     public AdminSessionRow? SelectedAdminSession
@@ -205,6 +220,34 @@ public sealed partial class MainViewModel
         set => SetProperty(ref _adminMaintenanceEnabled, value);
     }
 
+    public string AdminItemSearchQuery
+    {
+        get => _adminItemSearchQuery;
+        set => SetProperty(ref _adminItemSearchQuery, value);
+    }
+
+    public string AdminItemCustomFormId
+    {
+        get => _adminItemCustomFormId;
+        set => SetProperty(ref _adminItemCustomFormId, value);
+    }
+
+    public string AdminItemQuantityText
+    {
+        get => _adminItemQuantityText;
+        set => SetProperty(ref _adminItemQuantityText, value);
+    }
+
+    public AdminItemCatalogRow? SelectedAdminItem
+    {
+        get => _selectedAdminItem;
+        set
+        {
+            if (SetProperty(ref _selectedAdminItem, value) && value is not null)
+                AdminItemCustomFormId = value.Id;
+        }
+    }
+
     public string AdminSection
     {
         get => _adminSection;
@@ -220,6 +263,7 @@ public sealed partial class MainViewModel
                 OnPropertyChanged(nameof(IsAdminAuditSection));
                 OnPropertyChanged(nameof(IsAdminRolesSection));
                 OnPropertyChanged(nameof(IsAdminServersSection));
+                OnPropertyChanged(nameof(IsAdminItemsSection));
             }
         }
     }
@@ -242,6 +286,8 @@ public sealed partial class MainViewModel
     public ICommand AdminAssignRoleCommand { get; private set; } = null!;
     public ICommand AdminRevokeRoleCommand { get; private set; } = null!;
     public ICommand AdminToggleMaintenanceCommand { get; private set; } = null!;
+    public ICommand AdminSearchItemsCommand { get; private set; } = null!;
+    public ICommand AdminGiveItemCommand { get; private set; } = null!;
 
     public ObservableCollection<AdminUserRow> AdminUsers { get; private set; } = null!;
     public ObservableCollection<AdminCharacterRow> AdminCharacters { get; private set; } = null!;
@@ -251,6 +297,7 @@ public sealed partial class MainViewModel
     public ObservableCollection<AdminAuditRow> AdminAuditItems { get; private set; } = null!;
     public ObservableCollection<AdminRoleRow> AdminRoles { get; private set; } = null!;
     public ObservableCollection<AdminAccountRoleRow> AdminAccountRoles { get; private set; } = null!;
+    public ObservableCollection<AdminItemCatalogRow> AdminItemCatalog { get; private set; } = null!;
 
     private void NotifyAdminPermissionProps()
     {
@@ -263,6 +310,7 @@ public sealed partial class MainViewModel
         OnPropertyChanged(nameof(ShowAdminAudit));
         OnPropertyChanged(nameof(ShowAdminRoles));
         OnPropertyChanged(nameof(ShowAdminServers));
+        OnPropertyChanged(nameof(ShowAdminItems));
         OnPropertyChanged(nameof(CanSoftBan));
         OnPropertyChanged(nameof(CanPermanentBan));
         OnPropertyChanged(nameof(CanRevokePunishment));
@@ -273,6 +321,7 @@ public sealed partial class MainViewModel
         OnPropertyChanged(nameof(CanManageReports));
         OnPropertyChanged(nameof(CanAssignRoles));
         OnPropertyChanged(nameof(CanToggleMaintenance));
+        OnPropertyChanged(nameof(CanGiveItems));
         (OpenAdminCommand as AsyncRelayCommand)?.RaiseCanExecuteChanged();
     }
 
@@ -287,6 +336,7 @@ public sealed partial class MainViewModel
         AdminAuditItems.Clear();
         AdminRoles.Clear();
         AdminAccountRoles.Clear();
+        AdminItemCatalog.Clear();
         AdminInfoText = string.Empty;
         AdminStatusText = string.Empty;
         AdminSection = "users";
@@ -296,6 +346,7 @@ public sealed partial class MainViewModel
         SelectedAdminPunishment = null;
         SelectedAdminReport = null;
         SelectedAdminAccountRole = null;
+        SelectedAdminItem = null;
         NotifyAdminPermissionProps();
     }
 
@@ -315,6 +366,7 @@ public sealed partial class MainViewModel
             : ShowAdminReports ? "reports"
             : ShowAdminAudit ? "audit"
             : ShowAdminRoles ? "roles"
+            : ShowAdminItems ? "items"
             : "servers";
         await SelectAdminSectionAsync(section).ConfigureAwait(true);
     }
@@ -355,6 +407,10 @@ public sealed partial class MainViewModel
                 break;
             case "servers":
                 await LoadAdminServersAsync().ConfigureAwait(true);
+                break;
+            case "items":
+                await LoadAdminCharactersAsync().ConfigureAwait(true);
+                await LoadAdminItemCatalogAsync().ConfigureAwait(true);
                 break;
             default:
                 AdminStatusText = "Seção desconhecida.";
@@ -671,5 +727,74 @@ public sealed partial class MainViewModel
             ? (enable ? "Manutenção ativada." : "Manutenção desligada.")
             : (error ?? "Falha");
         if (ok) await LoadAdminServersAsync().ConfigureAwait(true);
+    }
+
+    private async Task LoadAdminItemCatalogAsync()
+    {
+        var (items, error) = await _adminApi.SearchItemCatalogAsync(AdminItemSearchQuery, 200).ConfigureAwait(true);
+        AdminItemCatalog.Clear();
+        foreach (var item in items)
+            AdminItemCatalog.Add(item);
+        AdminStatusText = error ?? $"{items.Count} item(ns) no catálogo";
+    }
+
+    private async Task AdminGiveItemAsync()
+    {
+        if (!CanGiveItems)
+        {
+            AdminStatusText = "Sem permissão inventory.adjust.";
+            return;
+        }
+
+        if (SelectedAdminCharacter is null)
+        {
+            AdminStatusText = "Selecione um personagem.";
+            return;
+        }
+
+        if (!TryParseFormId(AdminItemCustomFormId, out var baseId) && SelectedAdminItem is not null)
+            baseId = SelectedAdminItem.BaseId;
+
+        if (baseId <= 0)
+        {
+            AdminStatusText = "Escolha um item ou informe um Form ID (ex.: 0000000F).";
+            return;
+        }
+
+        if (!int.TryParse(AdminItemQuantityText.Trim(), out var count) || count < 1)
+        {
+            AdminStatusText = "Quantidade inválida.";
+            return;
+        }
+
+        if (count > 100_000)
+        {
+            AdminStatusText = "Quantidade máxima: 100000.";
+            return;
+        }
+
+        var (ok, note, error) = await _adminApi.GiveItemAsync(
+            SelectedAdminCharacter.Id,
+            baseId,
+            count,
+            reason: null).ConfigureAwait(true);
+
+        AdminStatusText = ok
+            ? $"Enfileirado: {count}x 0x{baseId:X8} → {SelectedAdminCharacter.Name}. {note}"
+            : (error ?? "Falha ao dar item.");
+    }
+
+    private static bool TryParseFormId(string? raw, out int baseId)
+    {
+        baseId = 0;
+        if (string.IsNullOrWhiteSpace(raw))
+            return false;
+
+        var s = raw.Trim();
+        if (s.StartsWith("0x", StringComparison.OrdinalIgnoreCase))
+            s = s[2..];
+
+        return int.TryParse(s, System.Globalization.NumberStyles.HexNumber, null, out baseId)
+               || int.TryParse(s, out baseId);
     }
 }

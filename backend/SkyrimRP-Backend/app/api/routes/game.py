@@ -1,6 +1,10 @@
 from __future__ import annotations
 
+import json
+import time
+
 from fastapi import APIRouter, Depends, Request
+from pydantic import BaseModel, Field
 
 from app.api.dependencies import (
     AuthContext,
@@ -33,6 +37,26 @@ from app.services.game_ticket import GameTicketService
 from app.services.rate_limit import RateLimitService
 
 router = APIRouter(tags=["game"])
+
+GIVE_ITEM_QUEUE_KEY = "admin:give_item:queue"
+GIVE_ITEM_MAX_ATTEMPTS = 120
+
+
+class GiveItemCommandOut(BaseModel):
+    id: str
+    characterId: str
+    accountId: str | None = None
+    profileId: int
+    baseId: int
+    count: int = Field(ge=1)
+
+
+class PendingGiveItemsResponse(BaseModel):
+    commands: list[GiveItemCommandOut]
+
+
+class RequeueGiveItemRequest(BaseModel):
+    commands: list[dict] = Field(default_factory=list)
 
 
 @router.post("/api/v1/game/tickets", response_model=GameTicketResponse, status_code=201)
@@ -135,6 +159,70 @@ async def pending_kicks(redis=Depends(get_redis)):
         else:
             character_ids.append(suffix)
     return {"characterIds": character_ids, "accountIds": account_ids}
+
+
+@router.get(
+    "/internal/v1/game/admin/pending-give-items",
+    response_model=PendingGiveItemsResponse,
+    dependencies=[Depends(require_service_key)],
+)
+async def pending_give_items(redis=Depends(get_redis), limit: int = 40):
+    """Consome comandos de give-item prontos para o gamemode aplicar."""
+    now_ms = int(time.time() * 1000)
+    ready: list[GiveItemCommandOut] = []
+    deferred: list[str] = []
+    for _ in range(max(1, min(limit, 100))):
+        raw = await redis.lpop(GIVE_ITEM_QUEUE_KEY)
+        if raw is None:
+            break
+        text = raw.decode() if isinstance(raw, bytes) else str(raw)
+        try:
+            data = json.loads(text)
+        except json.JSONDecodeError:
+            continue
+        next_at = int(data.get("nextAt") or 0)
+        if next_at > now_ms:
+            deferred.append(text)
+            continue
+        try:
+            ready.append(
+                GiveItemCommandOut(
+                    id=str(data["id"]),
+                    characterId=str(data["characterId"]),
+                    accountId=str(data["accountId"]) if data.get("accountId") else None,
+                    profileId=int(data["profileId"]),
+                    baseId=int(data["baseId"]),
+                    count=int(data["count"]),
+                )
+            )
+        except (KeyError, TypeError, ValueError):
+            continue
+    for item in deferred:
+        await redis.rpush(GIVE_ITEM_QUEUE_KEY, item)
+    return PendingGiveItemsResponse(commands=ready)
+
+
+@router.post(
+    "/internal/v1/game/admin/requeue-give-items",
+    dependencies=[Depends(require_service_key)],
+)
+async def requeue_give_items(body: RequeueGiveItemRequest, redis=Depends(get_redis)):
+    """Reenfileira entregas quando o personagem ainda não está online."""
+    now_ms = int(time.time() * 1000)
+    queued = 0
+    dropped = 0
+    for data in body.commands:
+        if not isinstance(data, dict):
+            continue
+        attempts = int(data.get("attempts") or 0) + 1
+        if attempts > GIVE_ITEM_MAX_ATTEMPTS:
+            dropped += 1
+            continue
+        data["attempts"] = attempts
+        data["nextAt"] = now_ms + 5000
+        await redis.rpush(GIVE_ITEM_QUEUE_KEY, json.dumps(data))
+        queued += 1
+    return {"queued": queued, "dropped": dropped}
 
 
 @router.post(

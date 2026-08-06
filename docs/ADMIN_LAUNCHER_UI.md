@@ -12,8 +12,10 @@ Navegação separada da home. Menus conforme `permissions` de `/auth/me`.
 | Auditoria | `audit.read` | Lista de `admin_actions` |
 | Roles | `roles.read` | Catálogo + atribuir/revogar (`roles.assign`) |
 | Servidores | `servers.read` | Manutenção (`servers.maintenance` + elevation) |
+| Itens | `inventory.read` / `inventory.adjust` | Catálogo pesquisável; dar item a personagem online |
 
 Esconder botão ≠ segurança. API revalida tudo.  
 Logout limpa roles/permissions em memória.
 
-Economia/Inventário: indisponível (API 501 / stub).
+Economia: indisponível (API 501 / stub).
+Inventário: dar itens online via seção **Itens** (`inventory.adjust`).

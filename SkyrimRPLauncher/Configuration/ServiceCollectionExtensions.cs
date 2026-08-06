@@ -24,9 +24,26 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IDynamicClientConfigurationService, DynamicClientConfigurationService>();
         services.AddSingleton<IConfigurationTestService, ConfigurationTestService>();
 
+        services.AddSingleton<IModManifestSignatureService, ModManifestSignatureService>();
+        services.AddSingleton<IModStateService, ModStateService>();
+        services.AddSingleton<IModlistFeedService, ModlistFeedService>();
+        services.AddSingleton<IModSyncPlanner, ModSyncPlanner>();
+        services.AddSingleton<IModDownloadService, ModDownloadService>();
+        services.AddSingleton<IModPackageService, ModPackageService>();
+        services.AddSingleton<IModValidationService, ModValidationService>();
+        services.AddSingleton<IModQuarantineService, ModQuarantineService>();
+        services.AddSingleton<IPluginLoadOrderService, PluginLoadOrderService>();
+        services.AddSingleton<IModInstallationService, ModInstallationService>();
+        services.AddSingleton<IModSyncService, ModSyncService>();
+
         services.AddHttpClient("CrowsRpClientPackage", client =>
         {
             client.BaseAddress = new Uri(ProductionEndpoints.ClientPackageFeed.TrimEnd('/') + "/");
+            client.Timeout = TimeSpan.FromMinutes(30);
+        });
+        services.AddHttpClient("CrowsRpModlist", client =>
+        {
+            client.BaseAddress = new Uri(ProductionEndpoints.ModlistFeed.TrimEnd('/') + "/");
             client.Timeout = TimeSpan.FromMinutes(30);
         });
         services.AddSingleton<ILaunchTargetResolver, SkyrimLaunchTargetResolver>();

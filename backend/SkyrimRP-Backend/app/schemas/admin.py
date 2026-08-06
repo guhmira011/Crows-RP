@@ -178,3 +178,27 @@ class UpdateReportRequest(BaseModel):
 class DisconnectRequest(BaseModel):
     accountId: UUID | None = None
     characterId: UUID | None = None
+
+
+class ItemCatalogEntry(BaseModel):
+    id: str
+    baseId: int
+    name: str
+    category: str
+
+
+class GiveItemRequest(BaseModel):
+    characterId: UUID
+    baseId: int = Field(ge=1, le=0xFFFFFFFF)
+    count: int = Field(ge=1, le=100_000)
+    reason: str | None = Field(default=None, max_length=500)
+
+
+class GiveItemResponse(BaseModel):
+    queued: bool
+    commandId: str
+    characterId: UUID
+    profileId: int | None = None
+    baseId: int
+    count: int
+    note: str | None = None

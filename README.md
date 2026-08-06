@@ -175,21 +175,35 @@ Alterar `SKYMP_COMMIT` ou `SKYMP_BUILD_VERSION` força novo artefato. Cache em `
 O launcher usa **Velopack 1.2.0**. O usuário instala o Setup uma vez e recebe updates pelo feed.
 
 Ao clicar em **JOGAR**, o cliente Crows RP é validado/reparado automaticamente (SHA-256) — sem opção de ignorar.  
-Ver [docs/CLIENT_PROFILE_REPAIR.md](docs/CLIENT_PROFILE_REPAIR.md). Pacote oficial local:
+Em seguida o **Mod Sync** baixa/valida/instala a modlist oficial do CDN (`:8090/mods/`) antes do GameTicket/SKSE.  
+Ver [docs/CLIENT_PROFILE_REPAIR.md](docs/CLIENT_PROFILE_REPAIR.md) e [docs/MOD_SYNC_ARCHITECTURE.md](docs/MOD_SYNC_ARCHITECTURE.md).
+
+Pacote oficial local:
 
 ```powershell
 .\scripts\Sync-ClientOfficialPackage.ps1
 ```
 
+Publicar mods (separado do Velopack e do pacote de cliente):
+
+```powershell
+.\scripts\mods\Build-ModPackage.ps1 ... -RedistributionAllowed
+.\scripts\mods\Publish-ModPackage.ps1 ...
+.\scripts\mods\Generate-Modlist.ps1 -Channel beta
+```
+
 Pipeline do launcher é **separado** do deploy do servidor de jogo.
 
-Feed de exemplo (homologação): `http://152.243.189.244:8090`
+Feed de exemplo (homologação): `http://152.243.189.244:8090`  
+Modlist: `http://152.243.189.244:8090/mods/channels/<channel>/modlist.json`
 
 ### Canais
 
 - `stable` — público
 - `beta` — testadores
 - `development` — desenvolvimento
+
+(Canais do launcher e da modlist são independentes; `ModlistChannel` em `config.json`.)
 
 ### Nova versão (máquina Windows de build)
 
@@ -213,6 +227,14 @@ Documentação do launcher:
 - [docs/LAUNCHER_LOCAL_UPDATE_TEST.md](docs/LAUNCHER_LOCAL_UPDATE_TEST.md)
 - [docs/CODE_SIGNING_PLAN.md](docs/CODE_SIGNING_PLAN.md)
 - [docs/ADMIN_LAUNCHER_UI.md](docs/ADMIN_LAUNCHER_UI.md) — área Administração (RBAC)
+- [docs/MOD_SYNC_ARCHITECTURE.md](docs/MOD_SYNC_ARCHITECTURE.md)
+- [docs/MOD_MANIFEST_FORMAT.md](docs/MOD_MANIFEST_FORMAT.md)
+- [docs/MOD_PACKAGE_FORMAT.md](docs/MOD_PACKAGE_FORMAT.md)
+- [docs/MOD_RELEASE_PROCESS.md](docs/MOD_RELEASE_PROCESS.md)
+- [docs/MOD_DISTRIBUTION_POLICY.md](docs/MOD_DISTRIBUTION_POLICY.md)
+- [docs/MOD_SYNC_SECURITY.md](docs/MOD_SYNC_SECURITY.md)
+- [docs/MOD_SYNC_LOCAL_TEST.md](docs/MOD_SYNC_LOCAL_TEST.md)
+- [docs/MOD_SYNC_OPERATIONS.md](docs/MOD_SYNC_OPERATIONS.md)
 
 ### Admin / RBAC
 
