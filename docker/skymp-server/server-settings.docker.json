@@ -1,5 +1,5 @@
 {
-  "dataDir": "data",
+  "npcEnabled": false,
   "loadOrder": [
     "/skyrim/Data/Skyrim.esm",
     "/skyrim/Data/Update.esm",
@@ -7,13 +7,24 @@
     "/skyrim/Data/HearthFires.esm",
     "/skyrim/Data/Dragonborn.esm"
   ],
-  "master": "http://backend:8080",
+  "gamemodePath": "./gamemode.js",
   "masterKey": "skyrp-local-1",
-  "maxPlayers": 100,
   "name": "SKYRP Docker",
-  "npcEnabled": false,
-  "npcSettings": {},
-  "offlineMode": false,
   "port": 4000,
-  "gamemodePath": "./gamemode.js"
+  "offlineMode": false,
+  "maxPlayers": 100,
+  "startPoints": [
+    {
+      "pos": [
+        15232,
+        -8337,
+        -4128
+      ],
+      "worldOrCell": "0x3c",
+      "angleZ": 178
+    }
+  ],
+  "master": "http://backend:8080",
+  "dataDir": "data",
+  "npcSettings": {}
 }

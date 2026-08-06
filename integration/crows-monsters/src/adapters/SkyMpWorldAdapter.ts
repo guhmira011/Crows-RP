@@ -6,9 +6,9 @@ export interface SkyMpApi {
   place?(baseFormId: number): number;
   destroyActor?(formId: number): void;
   getUserActor?(userId: number): number;
+  getUserByActor?(actorFormId: number): number;
   getActorPos?(actorId: number): number[];
   on?(event: string, handler: (...args: unknown[]) => void): void;
-  /** onlinePlayers property on form 0 */
 }
 
 export interface SkyMpWorldAdapterOptions {
@@ -33,6 +33,7 @@ export class SkyMpWorldAdapter implements WorldAdapter {
     this.getPlayerLevel = options.getPlayerLevel ?? (() => 1);
     this.log = options.log ?? ((m) => console.log(`[CROWS_SPAWN] ${m}`));
     this.attachLifecycle();
+    this.seedOnlinePlayers();
   }
 
   listOnlinePlayers(): PlayerSnapshot[] {
@@ -72,11 +73,11 @@ export class SkyMpWorldAdapter implements WorldAdapter {
       throw new Error("SkyMpWorldAdapter: mp.place/mp.set unavailable");
     }
     const formId = mp.place(request.baseFormId);
-    mp.set(formId, "pos", request.position);
-    mp.set(formId, "worldOrCellDesc", request.worldSpace);
-    if (request.angleZ !== undefined) {
-      mp.set(formId, "angle", [0, 0, request.angleZ]);
-    }
+    mp.set(formId, "locationalData", {
+      cellOrWorldDesc: request.worldSpace,
+      pos: request.position,
+      rot: [0, 0, request.angleZ ?? 0],
+    });
     this.log(
       `placed template=${request.templateId} formId=0x${formId.toString(16)} base=0x${request.baseFormId.toString(16)} level=${request.level}`,
     );
@@ -94,8 +95,11 @@ export class SkyMpWorldAdapter implements WorldAdapter {
 
   setMonsterPosition(formId: number, position: Vec3, worldSpace: string): void {
     const mp = this.options.mp;
-    mp.set?.(formId, "pos", position);
-    mp.set?.(formId, "worldOrCellDesc", worldSpace);
+    mp.set?.(formId, "locationalData", {
+      cellOrWorldDesc: worldSpace,
+      pos: position,
+      rot: [0, 0, 0],
+    });
   }
 
   markOnline(userId: number): void {
@@ -115,5 +119,26 @@ export class SkyMpWorldAdapter implements WorldAdapter {
     mp.on("disconnect", (userId: unknown) => {
       this.online.delete(Number(userId));
     });
+  }
+
+  /** Seed users already connected when the gamemode attaches mid-session. */
+  private seedOnlinePlayers(): void {
+    const mp = this.options.mp;
+    if (!mp.get) return;
+    try {
+      const onlineActors = mp.get(0, "onlinePlayers") as number[] | undefined;
+      if (!Array.isArray(onlineActors)) return;
+      for (const actorId of onlineActors) {
+        const userId = mp.getUserByActor?.(Number(actorId));
+        if (typeof userId === "number" && userId >= 0) {
+          this.online.add(userId);
+        }
+      }
+      if (this.online.size > 0) {
+        this.log(`seeded ${this.online.size} online player(s) from onlinePlayers`);
+      }
+    } catch {
+      // ignore — connect events will populate after restart
+    }
   }
 }

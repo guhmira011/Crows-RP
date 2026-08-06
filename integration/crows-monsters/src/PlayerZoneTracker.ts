@@ -59,6 +59,12 @@ export class PlayerZoneTracker {
     for (const player of online) {
       if (!player.online) continue;
       seen.add(player.userId);
+      const prev = this.states.get(player.userId);
+      if (!prev) {
+        this.log.zone(
+          `track player=${player.userId} world=${player.worldSpace} pos=[${player.position.map((n) => Math.round(n)).join(",")}] level=${player.level}`,
+        );
+      }
       this.updatePlayer(player.userId, player.actorId, player.position, player.worldSpace, player.level);
     }
 
