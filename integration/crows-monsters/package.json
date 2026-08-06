@@ -1,0 +1,16 @@
+{
+  "name": "crows-monsters",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Crows RP Monster Encounter System (PoC) — gamemode module, no upstream SkyMP changes",
+  "main": "dist/src/index.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node --test dist/tests/encounterFlow.test.js"
+  },
+  "devDependencies": {
+    "@types/node": "^20.17.0",
+    "typescript": "^5.6.3"
+  }
+}
