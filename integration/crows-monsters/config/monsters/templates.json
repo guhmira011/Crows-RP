@@ -9,14 +9,14 @@
     {
       "templateId": "skeever",
       "displayName": "Skeever",
-      "baseFormId": "0x00023AB5",
-      "baseFormDesc": "23ab5:Skyrim.esm"
+      "baseFormId": "0x00023AB7",
+      "baseFormDesc": "23ab7:Skyrim.esm"
     },
     {
       "templateId": "mudcrab",
       "displayName": "Mudcrab",
-      "baseFormId": "0x000E4011",
-      "baseFormDesc": "e4011:Skyrim.esm"
+      "baseFormId": "0x000E4010",
+      "baseFormDesc": "e4010:Skyrim.esm"
     }
   ]
 }

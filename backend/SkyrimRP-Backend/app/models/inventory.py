@@ -9,7 +9,7 @@ from uuid import UUID
 
 from sqlalchemy import JSON, BigInteger, Boolean, DateTime, Enum, Float, ForeignKey, Integer, String, Text, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.types import Uuid
 
 from app.database.session import Base
@@ -142,6 +142,13 @@ class InventoryTransactionRow(Base):
     )
     applied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
+    items: Mapped[list["InventoryTransactionItemRow"]] = relationship(
+        "InventoryTransactionItemRow",
+        back_populates="transaction",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+
 
 class InventoryTransactionItemRow(Base):
     __tablename__ = "inventory_transaction_items"
@@ -160,6 +167,11 @@ class InventoryTransactionItemRow(Base):
     quantity: Mapped[int] = mapped_column(Integer, nullable=False)
     operation: Mapped[str] = mapped_column(String(32), nullable=False)
     metadata_json: Mapped[dict[str, Any] | None] = mapped_column(JsonDict, nullable=True)
+
+    transaction: Mapped["InventoryTransactionRow"] = relationship(
+        "InventoryTransactionRow",
+        back_populates="items",
+    )
 
 
 class InventoryCommandRow(Base):

@@ -54,23 +54,29 @@ function placeInZone(
   });
 }
 
-test("config loads Whiterun Plains with 8 spawn points and 3 templates", () => {
+test("config loads Whiterun Plains with 8 spawn points and weak wildlife templates", () => {
   const { zone, templates } = loadPoC();
   assert.equal(zone.zoneId, "whiterun_plains_01");
   assert.equal(zone.regionName, "Whiterun Plains");
   assert.equal(zone.spawnPoints.length, 8);
   assert.equal(zone.maxEncounters, 1);
-  assert.equal(zone.maxAlive, 6);
-  assert.equal(zone.despawnSeconds, 30);
-  assert.equal(zone.respawnSeconds, 180);
+  assert.equal(zone.maxAlive, 3);
+  assert.equal(zone.despawnSeconds, 20);
+  assert.equal(zone.respawnSeconds, 25);
+  assert.equal(zone.clearRespawnSeconds, 15);
+  assert.equal(zone.levelRange.max, 5);
   assert.equal(templates.length, 3);
+  const byId = Object.fromEntries(templates.map((t) => [t.templateId, t]));
+  assert.equal(byId.skeever.baseFormId, 0x00023ab7); // EncSkeever (not EncSabreCat)
+  assert.equal(byId.mudcrab.baseFormId, 0x000e4010); // EncMudcrabMedium
+  assert.equal(byId.wolf.baseFormId, 0x00023abe); // EncWolf
   assert.deepEqual(
     zone.spawnTable.map((s) => s.templateId).sort(),
     ["mudcrab", "skeever", "wolf"],
   );
 });
 
-test("first player entering zone creates encounter with 1–6 monsters", () => {
+test("first player entering zone creates encounter with 1–maxAlive monsters", () => {
   const { service, world, zone } = setup();
   placeInZone(world, 1, zone, 12);
   service.tick();
@@ -80,7 +86,7 @@ test("first player entering zone creates encounter with 1–6 monsters", () => {
   assert.equal(encs[0].zoneId, "whiterun_plains_01");
   assert.equal(encs[0].state, "ACTIVE");
   assert.ok(encs[0].players.has(1));
-  assert.ok(encs[0].monsters.length >= 1 && encs[0].monsters.length <= 6);
+  assert.ok(encs[0].monsters.length >= 1 && encs[0].monsters.length <= zone.maxAlive);
   assert.equal(world.monsters.size, encs[0].monsters.length);
 });
 
@@ -105,7 +111,7 @@ test("second and third players join the same encounter (no duplicate packs)", ()
   assert.equal(world.monsters.size, monsterCount);
 });
 
-test("monster levels use max player level ± variance, never below 1", () => {
+test("monster levels use max player level ± variance, clamped to zone levelRange", () => {
   const { service, world, zone } = setup(99);
   placeInZone(world, 10, zone, 20);
   service.tick();
@@ -113,13 +119,12 @@ test("monster levels use max player level ± variance, never below 1", () => {
   assert.ok(enc);
   assert.equal([...enc.players.values()][0].level, 20);
   for (const m of enc.monsters) {
-    assert.ok(m.level >= 1);
-    assert.ok(m.level >= 20 - zone.levelVariance);
-    assert.ok(m.level <= 20 + zone.levelVariance);
+    assert.ok(m.level >= zone.levelRange.min);
+    assert.ok(m.level <= zone.levelRange.max);
   }
 });
 
-test("all players leave → despawn after 30s", () => {
+test("all players leave → despawn after despawnSeconds", () => {
   const { service, world, clock, zone } = setup(3);
   placeInZone(world, 1, zone, 10);
   placeInZone(world, 2, zone, 10);
@@ -136,17 +141,17 @@ test("all players leave → despawn after 30s", () => {
   assert.ok(pending);
   assert.equal(pending.state, "DESPAWN_PENDING");
 
-  clock.advance(29_000);
+  clock.advance((zone.despawnSeconds - 1) * 1000);
   service.tick();
   assert.equal(service.manager.getEncounter(encId)?.state, "DESPAWN_PENDING");
 
-  clock.advance(1_000);
+  clock.advance(1000);
   service.tick();
   assert.equal(service.manager.getEncounter(encId), undefined);
   assert.equal(world.monsters.size, 0);
 });
 
-test("player returns before 30s → cancels despawn", () => {
+test("player returns before despawnSeconds → cancels despawn", () => {
   const { service, world, clock, zone } = setup(11);
   placeInZone(world, 1, zone, 10);
   service.tick();
@@ -156,20 +161,20 @@ test("player returns before 30s → cancels despawn", () => {
   service.tick();
   assert.equal(service.manager.getEncounter(encId)?.state, "DESPAWN_PENDING");
 
-  clock.advance(10_000);
+  clock.advance(5_000);
   placeInZone(world, 1, zone, 10);
   service.tick();
   assert.equal(service.manager.getEncounter(encId)?.state, "ACTIVE");
   assert.ok(service.manager.getEncounter(encId)!.players.has(1));
 
-  clock.advance(30_000);
+  clock.advance(zone.despawnSeconds * 1000);
   service.tick();
   // Still active — timer was cancelled
   assert.equal(service.manager.getEncounter(encId)?.state, "ACTIVE");
   assert.ok(world.monsters.size > 0);
 });
 
-test("cooldown blocks new encounter on same spawn point for 180s", () => {
+test("cooldown blocks new encounter on same spawn point for respawnSeconds", () => {
   const { service, world, clock, zone } = setup(21);
   placeInZone(world, 1, zone, 10);
   service.tick();
@@ -177,7 +182,7 @@ test("cooldown blocks new encounter on same spawn point for 180s", () => {
 
   world.removePlayer(1);
   service.tick();
-  clock.advance(30_000);
+  clock.advance(zone.despawnSeconds * 1000);
   service.tick();
   assert.equal(service.manager.listEncounters().length, 0);
   assert.ok(service.spawnPoints.isOnCooldown(zone.zoneId, spawnPointId));
@@ -200,17 +205,17 @@ test("cooldown blocks new encounter on same spawn point for 180s", () => {
     "should not create while cooldown active on only enabled point",
   );
 
-  clock.advance(180_000);
+  clock.advance(zone.respawnSeconds * 1000);
   service.tick();
   placeInZone(world, 1, zone, 10);
   service.tick();
   assert.equal(service.manager.listEncounters().length, 1);
 });
 
-test("maxAlive never exceeds 6 and maxEncounters is 1", () => {
+test("maxAlive never exceeds zone cap and maxEncounters is 1", () => {
   const { zone, templates } = loadPoC();
   const clock = new ManualClock(0);
-  // Random that always picks count=6
+  // Random that always picks highest weight bucket
   const random = {
     next: () => 0.999,
   };
@@ -226,7 +231,6 @@ test("maxAlive never exceeds 6 and maxEncounters is 1", () => {
   placeInZone(world, 1, zone, 10);
   service.tick();
   const enc = service.manager.listEncounters()[0];
-  assert.ok(enc.monsters.length <= 6);
   assert.ok(enc.monsters.length <= zone.maxAlive);
 
   placeInZone(world, 2, zone, 10, [200, 0, 0]);
@@ -271,4 +275,37 @@ test("leaving retention radius (not just activation) triggers leave", () => {
   service.tick();
   assert.equal(service.tracker.getState(1)?.zoneId, null);
   assert.equal(service.manager.listEncounters()[0]?.state, "DESPAWN_PENDING");
+});
+
+test("killing entire pack while staying in zone respawns after clearRespawnSeconds", () => {
+  const { service, world, clock, zone } = setup(55);
+  placeInZone(world, 1, zone, 5);
+  service.tick();
+
+  const first = service.manager.listEncounters()[0];
+  assert.ok(first);
+  const firstId = first.encounterId;
+  const firstForms = first.monsters.map((m) => m.formId);
+  assert.ok(firstForms.length >= 1);
+
+  for (const formId of firstForms) {
+    world.killMonster(formId);
+  }
+  service.tick();
+  assert.ok(service.manager.getEncounter(firstId)?.clearTimerEndsAt != null);
+
+  clock.advance((zone.clearRespawnSeconds - 1) * 1000);
+  service.tick();
+  assert.equal(service.manager.getEncounter(firstId)?.encounterId, firstId);
+
+  clock.advance(1000);
+  service.tick();
+
+  const encs = service.manager.listEncounters();
+  assert.equal(encs.length, 1);
+  assert.notEqual(encs[0].encounterId, firstId);
+  assert.equal(encs[0].state, "ACTIVE");
+  assert.ok(encs[0].players.has(1));
+  assert.ok(encs[0].monsters.length >= 1);
+  assert.ok(encs[0].monsters.every((m) => !firstForms.includes(m.formId)));
 });

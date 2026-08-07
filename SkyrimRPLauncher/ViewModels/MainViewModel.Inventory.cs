@@ -387,12 +387,20 @@ public sealed partial class MainViewModel
 
     private async Task InventorySearchAsync()
     {
-        InventoryStatusText = "Buscando…";
-        var (items, error) = await _adminApi.SearchInventoryCharactersAsync(InventorySearchQuery).ConfigureAwait(true);
-        InventorySearchResults.Clear();
-        foreach (var item in items)
-            InventorySearchResults.Add(item);
-        InventoryStatusText = error ?? $"{items.Count} resultado(s)";
+        try
+        {
+            InventoryStatusText = "Buscando…";
+            var (items, error) = await _adminApi.SearchInventoryCharactersAsync(InventorySearchQuery).ConfigureAwait(true);
+            InventorySearchResults.Clear();
+            foreach (var item in items)
+                InventorySearchResults.Add(item);
+            InventoryStatusText = error ?? $"{items.Count} resultado(s)";
+        }
+        catch (Exception ex)
+        {
+            _logger.Error("Falha na busca de inventário admin.", ex);
+            InventoryStatusText = "Falha na busca. Veja os logs do launcher.";
+        }
     }
 
     private async Task InventoryOpenSelectedAsync()
@@ -618,6 +626,13 @@ public sealed partial class MainViewModel
         }
 
         InventoryStatusText = $"{InventoryUiHelpers.StatusLabel(result.Status)} · tx {result.TransactionId}";
+        if (result.Status is "FAILED" or "REQUIRES_RECONCILIATION")
+        {
+            InventoryStatusText =
+                $"{InventoryUiHelpers.StatusLabel(result.Status)} · {InventoryUiHelpers.MapError(result.ErrorCode)} · tx {result.TransactionId}";
+            return;
+        }
+
         CloseInventoryModals();
         if (result.Status is "APPLYING" or "VALIDATING")
             StartApplyingPoll(InventoryDetail.CharacterId);

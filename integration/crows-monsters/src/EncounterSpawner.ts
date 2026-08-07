@@ -23,11 +23,11 @@ export class EncounterSpawner {
     private readonly log: EncounterLogger,
   ) {}
 
-  /** Rolls 1–6 (weighted) and spawns monsters for the encounter. */
+  /** Rolls weighted count and spawns monsters for the encounter (capped by maxAlive). */
   spawnForEncounter(encounter: Encounter, zone: ZoneConfig, baseLevel: number): SpawnedMonster[] {
     encounter.state = "SPAWNING";
     const count = this.rollCount(zone);
-    const capped = Math.min(count, zone.maxAlive, 6);
+    const capped = Math.min(count, zone.maxAlive);
     const variance = zone.levelVariance ?? 2;
     const spawned: SpawnedMonster[] = [];
 
@@ -38,7 +38,12 @@ export class EncounterSpawner {
     for (let i = 0; i < capped; i++) {
       const entry = pickWeighted(zone.spawnTable, this.random);
       const template = this.templates.require(entry.templateId);
-      const level = this.rollMonsterLevel(baseLevel, variance, zone.levelRange.min);
+      const level = this.rollMonsterLevel(
+        baseLevel,
+        variance,
+        zone.levelRange.min,
+        zone.levelRange.max,
+      );
       const position = offsetAround(encounter.center, i);
 
       const formId = this.world.spawnMonster({
@@ -84,11 +89,17 @@ export class EncounterSpawner {
 
   rollCount(zone: ZoneConfig): number {
     const picked = pickWeighted(zone.countDistribution, this.random);
-    return Math.max(1, Math.min(6, picked.count));
+    return Math.max(1, Math.min(zone.maxAlive, picked.count));
   }
 
-  rollMonsterLevel(baseLevel: number, variance: number, minLevel: number): number {
+  rollMonsterLevel(
+    baseLevel: number,
+    variance: number,
+    minLevel: number,
+    maxLevel: number = Number.POSITIVE_INFINITY,
+  ): number {
     const delta = Math.floor(this.random.next() * (variance * 2 + 1)) - variance;
-    return Math.max(minLevel, baseLevel + delta);
+    const rolled = Math.max(minLevel, baseLevel + delta);
+    return Math.min(rolled, maxLevel);
   }
 }

@@ -1148,7 +1148,7 @@ async def inventory_give(
     can_admin_only = any(r.code == RoleCodes.SUPERADMIN for r in actor_roles)
     result = await service.grant_item(
         character_id=character.id,
-        item={"baseId": body.baseId, "pluginName": "Skyrim.esm"},
+        item={"baseId": body.baseId},
         quantity=body.count,
         actor=InventoryOperationActor(
             created_by_type=CreatedByType.ADMIN,

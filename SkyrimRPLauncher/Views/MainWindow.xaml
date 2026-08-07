@@ -607,11 +607,11 @@
                                                 <TextBlock Foreground="#88FFFFFF" FontSize="11"
                                                            Text="{Binding RolesSummary}"/>
                                                 <TextBlock Foreground="#66FFFFFF" FontSize="11">
-                                                    <Run Text="{Binding Status}"/>
+                                                    <Run Text="{Binding Status, Mode=OneWay}"/>
                                                     <Run Text=" · "/>
-                                                    <Run Text="{Binding ActivePunishment}"/>
+                                                    <Run Text="{Binding ActivePunishment, Mode=OneWay}"/>
                                                     <Run Text=" · chars "/>
-                                                    <Run Text="{Binding CharacterCount}"/>
+                                                    <Run Text="{Binding CharacterCount, Mode=OneWay, StringFormat={}{0}}"/>
                                                 </TextBlock>
                                             </StackPanel>
                                         </DataTemplate>
@@ -1003,10 +1003,14 @@
                                 <TextBlock Text="Quantidade" Foreground="#AAFFFFFF" FontSize="11" Margin="0,10,0,0"/>
                                 <TextBox Style="{StaticResource SettingsField}" Width="120" HorizontalAlignment="Left"
                                          Text="{Binding AdminItemQuantityText, UpdateSourceTrigger=PropertyChanged}"/>
+                                <TextBlock Text="Motivo" Foreground="#AAFFFFFF" FontSize="11" Margin="0,10,0,0"/>
+                                <TextBox Style="{StaticResource SettingsField}"
+                                         Text="{Binding AdminItemReason, UpdateSourceTrigger=PropertyChanged}"
+                                         ToolTip="Obrigatório (≥3 caracteres)"/>
                                 <Button Content="Dar item" Style="{StaticResource GhostButton}" Margin="0,14,0,0" HorizontalAlignment="Left"
                                         Command="{Binding AdminGiveItemCommand}"
                                         Visibility="{Binding CanGiveItems, Converter={StaticResource BoolToVisibility}}"/>
-                                <TextBlock Text="O personagem precisa estar online. Entrega via fila do servidor."
+                                <TextBlock Text="Usa o mesmo Inventory Service da aba Inventário (crows-inventory). Offline: fica na fila até o login."
                                            Foreground="#66FFFFFF" FontSize="11" Margin="0,14,0,0" TextWrapping="Wrap"/>
                                 <TextBlock Text="{Binding AdminStatusText}" Foreground="#AAFFFFFF" Margin="0,12,0,0" TextWrapping="Wrap"/>
                             </StackPanel>
@@ -1089,22 +1093,8 @@
                                         <ListBox.ItemTemplate>
                                             <DataTemplate>
                                                 <StackPanel Margin="0,4">
-                                                    <TextBlock Foreground="White" FontWeight="SemiBold">
-                                                        <Run Text="{Binding DisplayName}"/>
-                                                        <Run Text=" ×"/>
-                                                        <Run Text="{Binding Quantity}"/>
-                                                    </TextBlock>
-                                                    <TextBlock Foreground="#88FFFFFF" FontSize="11">
-                                                        <Run Text="{Binding FormIdHex}"/>
-                                                        <Run Text=" · "/>
-                                                        <Run Text="{Binding PluginName}"/>
-                                                        <Run Text=" · Eq:"/>
-                                                        <Run Text="{Binding EquippedLabel}"/>
-                                                        <Run Text=" · Enc:"/>
-                                                        <Run Text="{Binding EnchantedLabel}"/>
-                                                        <Run Text=" · "/>
-                                                        <Run Text="{Binding CatalogLabel}"/>
-                                                    </TextBlock>
+                                                    <TextBlock Text="{Binding TitleLine, Mode=OneWay}" Foreground="White" FontWeight="SemiBold"/>
+                                                    <TextBlock Text="{Binding DetailLine, Mode=OneWay}" Foreground="#88FFFFFF" FontSize="11"/>
                                                 </StackPanel>
                                             </DataTemplate>
                                         </ListBox.ItemTemplate>
@@ -1123,15 +1113,9 @@
                                         <ListBox.ItemTemplate>
                                             <DataTemplate>
                                                 <StackPanel Margin="0,4">
-                                                    <TextBlock Text="{Binding StatusLabel}" Foreground="White" FontWeight="SemiBold"/>
-                                                    <TextBlock Foreground="#88FFFFFF" FontSize="11">
-                                                        <Run Text="{Binding Operation}"/>
-                                                        <Run Text=" · "/>
-                                                        <Run Text="{Binding ItemDisplay}"/>
-                                                        <Run Text=" ×"/>
-                                                        <Run Text="{Binding RequestedQuantity}"/>
-                                                    </TextBlock>
-                                                    <TextBlock Foreground="#66FFFFFF" FontSize="10" Text="{Binding Reason}"/>
+                                                    <TextBlock Text="{Binding StatusLabel, Mode=OneWay}" Foreground="White" FontWeight="SemiBold"/>
+                                                    <TextBlock Text="{Binding SummaryLine, Mode=OneWay}" Foreground="#88FFFFFF" FontSize="11"/>
+                                                    <TextBlock Foreground="#66FFFFFF" FontSize="10" Text="{Binding Reason, Mode=OneWay}"/>
                                                 </StackPanel>
                                             </DataTemplate>
                                         </ListBox.ItemTemplate>
@@ -1169,18 +1153,8 @@
                                         <ListBox.ItemTemplate>
                                             <DataTemplate>
                                                 <StackPanel Margin="0,4">
-                                                    <TextBlock Text="{Binding StatusLabel}" Foreground="White" FontWeight="SemiBold"/>
-                                                    <TextBlock Foreground="#88FFFFFF" FontSize="11">
-                                                        <Run Text="{Binding Operation}"/>
-                                                        <Run Text=" · "/>
-                                                        <Run Text="{Binding ItemDisplay}"/>
-                                                        <Run Text=" ×"/>
-                                                        <Run Text="{Binding Quantity}"/>
-                                                        <Run Text=" · tentativas "/>
-                                                        <Run Text="{Binding Attempts}"/>
-                                                        <Run Text="/"/>
-                                                        <Run Text="{Binding MaxAttempts}"/>
-                                                    </TextBlock>
+                                                    <TextBlock Text="{Binding StatusLabel, Mode=OneWay}" Foreground="White" FontWeight="SemiBold"/>
+                                                    <TextBlock Text="{Binding SummaryLine, Mode=OneWay}" Foreground="#88FFFFFF" FontSize="11"/>
                                                 </StackPanel>
                                             </DataTemplate>
                                         </ListBox.ItemTemplate>
@@ -1213,19 +1187,8 @@
                                         <ListBox.ItemTemplate>
                                             <DataTemplate>
                                                 <StackPanel Margin="0,4">
-                                                    <TextBlock Foreground="White" FontWeight="SemiBold">
-                                                        <Run Text="{Binding DivergenceType}"/>
-                                                        <Run Text=" · "/>
-                                                        <Run Text="{Binding Severity}"/>
-                                                    </TextBlock>
-                                                    <TextBlock Foreground="#88FFFFFF" FontSize="11">
-                                                        <Run Text="baseId "/>
-                                                        <Run Text="{Binding BaseId}"/>
-                                                        <Run Text=" · snap "/>
-                                                        <Run Text="{Binding SnapshotQuantity}"/>
-                                                        <Run Text=" · live "/>
-                                                        <Run Text="{Binding LiveQuantity}"/>
-                                                    </TextBlock>
+                                                    <TextBlock Text="{Binding TitleLine, Mode=OneWay}" Foreground="White" FontWeight="SemiBold"/>
+                                                    <TextBlock Text="{Binding DetailLine, Mode=OneWay}" Foreground="#88FFFFFF" FontSize="11"/>
                                                 </StackPanel>
                                             </DataTemplate>
                                         </ListBox.ItemTemplate>
@@ -1281,11 +1244,9 @@
                                         CornerRadius="12" Padding="20" VerticalAlignment="Center" HorizontalAlignment="Center">
                                     <StackPanel>
                                         <TextBlock Text="Remover item" Foreground="{StaticResource BrushGold}" FontSize="16" Margin="0,0,0,12"/>
-                                        <TextBlock Text="{Binding SelectedInventoryItem.DisplayName}" Foreground="White"/>
-                                        <TextBlock Foreground="#88FFFFFF" Margin="0,4,0,0">
-                                            <Run Text="Disponível: "/>
-                                            <Run Text="{Binding SelectedInventoryItem.Quantity}"/>
-                                        </TextBlock>
+                                        <TextBlock Text="{Binding SelectedInventoryItem.DisplayName, FallbackValue=''}" Foreground="White"/>
+                                        <TextBlock Foreground="#88FFFFFF" Margin="0,4,0,0"
+                                                   Text="{Binding SelectedInventoryItem.Quantity, StringFormat=Disponível: {0}, FallbackValue=Disponível: —, TargetNullValue=Disponível: —}"/>
                                         <TextBlock Text="Quantidade a remover" Foreground="#AAFFFFFF" FontSize="11" Margin="0,10,0,0"/>
                                         <TextBox Style="{StaticResource SettingsField}" Text="{Binding InventoryRemoveQuantityText, UpdateSourceTrigger=PropertyChanged}"/>
                                         <TextBlock Text="Motivo" Foreground="#AAFFFFFF" FontSize="11" Margin="0,8,0,0"/>

@@ -11,6 +11,7 @@ namespace SkyrimRPLauncher;
 public partial class App : Application
 {
     private ServiceProvider? _services;
+    private DateTime _lastUiErrorDialogUtc = DateTime.MinValue;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -51,11 +52,17 @@ public partial class App : Application
             // ignore
         }
 
-        MessageBox.Show(
-            "Ocorreu um erro inesperado. Detalhes foram registrados nos logs.",
-            "Skyrim RP Launcher",
-            MessageBoxButton.OK,
-            MessageBoxImage.Error);
+        // Evita cascata de MessageBox quando o layout falha por item (ex.: ListBox virtualizado).
+        var now = DateTime.UtcNow;
+        if (now - _lastUiErrorDialogUtc > TimeSpan.FromSeconds(3))
+        {
+            _lastUiErrorDialogUtc = now;
+            MessageBox.Show(
+                "Ocorreu um erro inesperado. Detalhes foram registrados nos logs.",
+                "Skyrim RP Launcher",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+        }
 
         e.Handled = true;
     }

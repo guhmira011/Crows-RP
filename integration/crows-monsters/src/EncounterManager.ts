@@ -9,6 +9,7 @@ import type {
   EncounterPlayer,
   RandomSource,
   Vec3,
+  WorldAdapter,
   ZoneConfig,
   ZoneTrackerEvent,
 } from "./types";
@@ -25,6 +26,7 @@ export class EncounterManager {
     private readonly spawner: EncounterSpawner,
     private readonly despawn: EncounterDespawnService,
     private readonly spawnPoints: SpawnPointSelector,
+    private readonly world: WorldAdapter,
     private readonly clock: Clock,
     private readonly random: RandomSource,
     private readonly log: EncounterLogger,
@@ -44,8 +46,10 @@ export class EncounterManager {
     }
   }
 
-  /** Process despawn timers — call from service tick. */
+  /** Process despawn timers + pack-wipe clear — call from service tick. */
   tick(): void {
+    this.pollPackWipes();
+    this.processClearTimers();
     const expired = this.despawn.collectExpired(this.encounters.values());
     for (const enc of expired) {
       this.finalizeDespawn(enc);
@@ -94,6 +98,7 @@ export class EncounterManager {
     enc.players.clear();
     enc.state = "DESPAWNED";
     enc.despawnTimerEndsAt = null;
+    enc.clearTimerEndsAt = null;
     this.encounters.delete(encounterId);
     this.log.encounter(`reset encounter=${encounterId}`);
     return true;
@@ -152,6 +157,7 @@ export class EncounterManager {
     );
 
     if (enc.players.size === 0 && enc.state !== "DESPAWNED") {
+      enc.clearTimerEndsAt = null;
       const zone = this.zones.get(zoneId);
       if (zone) this.despawn.startDespawn(enc, zone);
     }
@@ -211,6 +217,7 @@ export class EncounterManager {
       players: new Map(),
       monsters: [],
       despawnTimerEndsAt: null,
+      clearTimerEndsAt: null,
       center: [...spawnPoint.position] as Vec3,
     };
 
@@ -272,6 +279,80 @@ export class EncounterManager {
     return max;
   }
 
+  /** Start clear timer when every monster in an ACTIVE encounter is dead. */
+  private pollPackWipes(): void {
+    if (!this.world.isMonsterDead) return;
+    for (const enc of this.encounters.values()) {
+      if (enc.state !== "ACTIVE") continue;
+      if (enc.clearTimerEndsAt != null) continue;
+      if (enc.monsters.length === 0) continue;
+      if (enc.players.size === 0) continue;
+
+      const allDead = enc.monsters.every((m) => this.world.isMonsterDead!(m.formId) === true);
+      if (!allDead) continue;
+
+      const zone = this.zones.get(enc.zoneId);
+      const waitSec = zone?.clearRespawnSeconds ?? 15;
+      enc.clearTimerEndsAt = this.clock.now() + waitSec * 1000;
+      this.log.spawn(
+        `encounter=${enc.encounterId} pack wiped — clearRespawn in ${waitSec}s`,
+      );
+    }
+  }
+
+  private processClearTimers(): void {
+    const now = this.clock.now();
+    for (const enc of [...this.encounters.values()]) {
+      if (enc.clearTimerEndsAt == null) continue;
+      if (now < enc.clearTimerEndsAt) continue;
+      if (enc.players.size === 0) {
+        enc.clearTimerEndsAt = null;
+        continue;
+      }
+      this.respawnAfterClear(enc);
+    }
+  }
+
+  /** Remove wiped pack and immediately create a new encounter for remaining players. */
+  private respawnAfterClear(encounter: Encounter): void {
+    const zone = this.zones.get(encounter.zoneId);
+    const players = [...encounter.players.values()];
+    const oldId = encounter.encounterId;
+    const oldSpawnPoint = encounter.spawnPointId;
+    const fallbackPos = encounter.center;
+
+    this.spawner.despawnMonsters(encounter);
+    encounter.clearTimerEndsAt = null;
+    encounter.despawnTimerEndsAt = null;
+    encounter.state = "DESPAWNED";
+    encounter.players.clear();
+    this.despawn.clear(oldId);
+    this.encounters.delete(oldId);
+
+    // Brief cooldown only on the used point so the next pack prefers another spot.
+    if (zone) {
+      this.spawnPoints.markCooldown(zone.zoneId, oldSpawnPoint, Math.min(5, zone.respawnSeconds));
+    }
+
+    this.log.spawn(`encounter=${oldId} cleared after wipe — respawning for ${players.length} player(s)`);
+
+    if (!zone || players.length === 0) return;
+
+    const lead = players[0];
+    const snap = this.world.getPlayer(lead.userId);
+    const pos = snap?.position ?? fallbackPos;
+    const created = this.createEncounter(zone, lead.userId, lead.actorId, lead.level, pos);
+    if (!created) {
+      this.log.encounter(
+        `zone=${zone.zoneId} wipe-respawn deferred — no spawn point (cooldown); players stay unmatched until next enter/move`,
+      );
+      return;
+    }
+    for (const other of players.slice(1)) {
+      this.attachPlayer(created, other.userId, other.actorId, other.level);
+    }
+  }
+
   private finalizeDespawn(encounter: Encounter): void {
     const zone = this.zones.get(encounter.zoneId);
     const aliveMs = encounter.spawnTime > 0 ? this.clock.now() - encounter.spawnTime : 0;
@@ -280,6 +361,7 @@ export class EncounterManager {
     this.spawner.despawnMonsters(encounter);
     encounter.state = "DESPAWNED";
     encounter.despawnTimerEndsAt = null;
+    encounter.clearTimerEndsAt = null;
     encounter.players.clear();
     this.despawn.clear(encounter.encounterId);
 

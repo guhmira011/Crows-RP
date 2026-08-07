@@ -29,8 +29,8 @@ Cobertura:
 1. `npm run build` em `integration/crows-monsters`
 2. Garantir que o gamemode Crows carrega `attach-crows-monsters.js` (já referenciado em `integration/skymp-ui/gamemode/crows-rp-gamemode.js`)
 3. Subir o servidor SkyMP local com **`npcEnabled: false`** (Docker: `server-settings.docker.json`). Com `true`, o SkyMP runtime Linux pode segfault (~15–20s após spawn no exterior Tamriel, `exit=139`); os “Timeout” do HUD são sintoma da queda do servidor.
-4. Spawnar personagem em Tamriel próximo ao centro da zona (~`19500, -12800, -3800`). Spawn padrão Docker capturado: `[15232, -8337, -4128]`.
-5. Observar logs `[CROWS_ZONE]` / `[CROWS_ENCOUNTER]` / `[CROWS_SPAWN]` — spawn real usa `mp.place` + `locationalData` (não `pos` sozinho).
+4. Spawnar personagem em Tamriel próximo a Whiterun. O start Docker `[15232, -8337, -4128]` fica **dentro** da zona (`center` ~`17000,-10500`, `activationRadius` 5000).
+5. Observar logs `[CROWS_ZONE]` / `[CROWS_ENCOUNTER]` / `[CROWS_SPAWN]` — spawn real usa `mp.place` + `locationalData` (não `pos` sozinho). Fauna: Skeever / Mudcrab médio / Wolf (packs ≤3).
 6. No REPL do processo (se disponível): `global.__crowsMonsters.debug.execute("list")`
 
 ### Comandos debug úteis

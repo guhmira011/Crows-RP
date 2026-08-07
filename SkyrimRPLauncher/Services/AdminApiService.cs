@@ -248,6 +248,28 @@ public sealed class AdminApiService : IAdminApiService
         return p.TryGetDateTimeOffset(out var dto) ? dto : null;
     }
 
+    private static int? ReadInt32(JsonElement el, string name)
+    {
+        if (!el.TryGetProperty(name, out var p) || p.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined)
+            return null;
+        if (p.ValueKind == JsonValueKind.Number && p.TryGetInt32(out var i32))
+            return i32;
+        if (p.ValueKind == JsonValueKind.String && int.TryParse(p.GetString(), out var parsed))
+            return parsed;
+        return null;
+    }
+
+    private static long? ReadInt64(JsonElement el, string name)
+    {
+        if (!el.TryGetProperty(name, out var p) || p.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined)
+            return null;
+        if (p.ValueKind == JsonValueKind.Number && p.TryGetInt64(out var i64))
+            return i64;
+        if (p.ValueKind == JsonValueKind.String && long.TryParse(p.GetString(), out var parsed))
+            return parsed;
+        return null;
+    }
+
     private static Guid? ReadGuid(JsonElement el, string name)
     {
         if (!el.TryGetProperty(name, out var p) || p.ValueKind == JsonValueKind.Null)
@@ -717,31 +739,20 @@ public sealed class AdminApiService : IAdminApiService
     public async Task<(bool Ok, string? Note, string? Error)> GiveItemAsync(
         Guid characterId, int baseId, int count, string? reason, CancellationToken ct = default)
     {
-        var payload = JsonSerializer.Serialize(new { characterId, baseId, count, reason });
-        using var req = Auth(HttpMethod.Post, "/api/v1/admin/inventory/give");
-        req.Content = new StringContent(payload, Encoding.UTF8, "application/json");
-        using var res = await _http.SendAsync(req, ct).ConfigureAwait(false);
-        if (!res.IsSuccessStatusCode)
-        {
-            var bodyText = await res.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
-            try
-            {
-                using var errDoc = JsonDocument.Parse(bodyText);
-                if (errDoc.RootElement.TryGetProperty("error", out var err) &&
-                    err.TryGetProperty("message", out var msg) &&
-                    msg.GetString() is { Length: > 0 } m)
-                    return (false, null, m);
-            }
-            catch (JsonException)
-            {
-                // ignore parse errors
-            }
-
-            return (false, null, ForbiddenOrFail(res, "Falha ao enfileirar entrega de item."));
-        }
-        using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync(ct).ConfigureAwait(false));
-        var note = doc.RootElement.TryGetProperty("note", out var n) ? n.GetString() : null;
-        return (true, note, null);
+        // Unificado com a aba Inventário — mesmo endpoint / Inventory Service.
+        var key = InventoryUiHelpers.NewIdempotencyKey(Guid.Empty, characterId, "grant");
+        var (result, error) = await GrantInventoryItemAsync(
+            characterId,
+            baseId,
+            count,
+            string.IsNullOrWhiteSpace(reason) ? "Entrega administrativa" : reason.Trim(),
+            key,
+            ct: ct).ConfigureAwait(false);
+        if (error is not null || result is null)
+            return (false, null, error ?? "Falha ao dar item.");
+        if (result.Status is "FAILED" or "REQUIRES_RECONCILIATION")
+            return (false, null, $"{InventoryUiHelpers.StatusLabel(result.Status)} · {InventoryUiHelpers.MapError(result.ErrorCode)}");
+        return (true, $"{InventoryUiHelpers.StatusLabel(result.Status)} · tx {result.TransactionId}", null);
     }
 
     private static string? ReadApiError(string bodyText, HttpResponseMessage res, string fallback)
@@ -801,15 +812,20 @@ public sealed class AdminApiService : IAdminApiService
         {
             foreach (var el in arr.EnumerateArray())
             {
+                var characterId = ReadGuid(el, "characterId");
+                var accountId = ReadGuid(el, "accountId");
+                if (characterId is null || accountId is null)
+                    continue;
                 items.Add(new InventorySearchCharacterRow
                 {
-                    CharacterId = Guid.Parse(el.GetProperty("characterId").GetString()!),
+                    CharacterId = characterId.Value,
                     CharacterName = el.TryGetProperty("characterName", out var n) ? n.GetString() ?? "" : "",
-                    AccountId = Guid.Parse(el.GetProperty("accountId").GetString()!),
+                    AccountId = accountId.Value,
                     AccountName = el.TryGetProperty("accountName", out var an) ? an.GetString() ?? "" : "",
-                    ProfileId = el.TryGetProperty("profileId", out var pid) && pid.ValueKind != JsonValueKind.Null ? pid.GetInt32() : null,
+                    ProfileId = ReadInt32(el, "profileId"),
                     Online = el.TryGetProperty("online", out var on) && on.ValueKind == JsonValueKind.True,
-                    ActorId = el.TryGetProperty("actorId", out var aid) && aid.ValueKind != JsonValueKind.Null ? aid.GetInt32() : null,
+                    // SkyMP actorIds costumam ser > Int32.MaxValue (ex.: 0xff000000).
+                    ActorId = ReadInt64(el, "actorId"),
                     LastSeenAt = ReadDto(el, "lastSeenAt"),
                 });
             }

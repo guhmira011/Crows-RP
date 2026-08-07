@@ -22,9 +22,9 @@ Com `maxEncounters: 1`, jogadores na mesma zona **nunca** geram packs duplicados
 1. `SpawnPointSelector` escolhe ponto enabled, fora de cooldown, respeitando `minimumEncounterDistance`.
 2. Encounter `CREATED` → `SPAWNING` → `ACTIVE`.
 3. `EncounterSpawner`:
-   - quantidade 1–6 via `countDistribution` (não uniforme)
-   - tipo via `spawnTable` (Wolf 60 / Skeever 30 / Mudcrab 10)
-   - nível: `baseLevel = max(níveis dos jogadores no encontro)` ± `levelVariance` (mín. 1)
+   - quantidade via `countDistribution` (Whiterun: 1–3)
+   - tipo via `spawnTable` (Skeever 50 / Mudcrab 30 / Wolf 20)
+   - nível: `baseLevel = max(níveis dos jogadores no encontro)` ± `levelVariance`, clamp em `levelRange`
 4. Offset leve em torno do spawn point para não empilhar modelos.
 
 ## Despawn

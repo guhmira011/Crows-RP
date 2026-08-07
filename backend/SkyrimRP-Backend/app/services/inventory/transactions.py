@@ -414,17 +414,8 @@ class InventoryTransactionService:
             },
         )
         self._db.add(tx)
-        self._db.add(
-            InventoryTransactionItemRow(
-                id=new_uuid7(),
-                transaction_id=tx.id,
-                base_id=ref.base_id,
-                plugin_name=ref.plugin_name,
-                editor_id=ref.editor_id,
-                quantity=quantity,
-                operation=operation.value,
-            )
-        )
+        # Flush parent first: without an ORM relationship, UoW can insert
+        # inventory_transaction_items before inventory_transactions and trip the FK.
         try:
             await self._db.flush()
         except IntegrityError:
@@ -437,6 +428,19 @@ class InventoryTransactionService:
             if existing.payload_hash and existing.payload_hash != payload_hash:
                 raise ValueError("IDEMPOTENCY_PAYLOAD_CONFLICT")
             return await self._result_from_tx(existing, idempotent_replay=True)
+
+        self._db.add(
+            InventoryTransactionItemRow(
+                id=new_uuid7(),
+                transaction_id=tx.id,
+                base_id=ref.base_id,
+                plugin_name=ref.plugin_name,
+                editor_id=ref.editor_id,
+                quantity=quantity,
+                operation=operation.value,
+            )
+        )
+        await self._db.flush()
 
         await self._audit.log(
             action="inventory.transaction.created",

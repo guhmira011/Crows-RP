@@ -63,6 +63,9 @@ function validateZoneConfig(cfg: ZoneConfig, filePath: string): void {
   if (!cfg.despawnSeconds || cfg.despawnSeconds <= 0) {
     throw new Error(`Zone config ${filePath} requires positive despawnSeconds`);
   }
+  if (cfg.clearRespawnSeconds == null || cfg.clearRespawnSeconds < 0) {
+    throw new Error(`Zone config ${filePath} requires clearRespawnSeconds >= 0`);
+  }
   if (!cfg.groupingDistance || cfg.groupingDistance <= 0) {
     throw new Error(`Zone config ${filePath} requires positive groupingDistance`);
   }

@@ -93,6 +93,18 @@ export class SkyMpWorldAdapter implements WorldAdapter {
     }
   }
 
+  isMonsterDead(formId: number): boolean | undefined {
+    const mp = this.options.mp;
+    if (!mp.get) return undefined;
+    try {
+      const dead = mp.get(formId, "isDead");
+      if (typeof dead === "boolean") return dead;
+      return undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
   setMonsterPosition(formId: number, position: Vec3, worldSpace: string): void {
     const mp = this.options.mp;
     mp.set?.(formId, "locationalData", {

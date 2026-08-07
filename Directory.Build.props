@@ -1,9 +1,13 @@
-﻿<Project>
+<Project>
   <PropertyGroup>
     <!-- Fonte unica de versao do launcher (SemVer). -->
-    <SkyrimRpLauncherVersion>0.1.16</SkyrimRpLauncherVersion>
+    <SkyrimRpLauncherVersion>0.1.20</SkyrimRpLauncherVersion>
   </PropertyGroup>
 </Project>
+
+
+
+
 
 
 

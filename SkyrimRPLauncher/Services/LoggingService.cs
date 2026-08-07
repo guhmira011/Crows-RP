@@ -29,7 +29,7 @@ public sealed class LoggingService : ILoggingService
     {
         var detail = exception is null
             ? message
-            : $"{message} | {exception.GetType().Name}: {exception.Message}";
+            : $"{message} | {exception}";
         Write("ERROR", detail);
     }
 

@@ -37,7 +37,10 @@ export interface ZoneConfig {
   activationRadius: number;
   retentionRadius: number;
   despawnSeconds: number;
+  /** Cooldown no spawn point após sair da zona / despawn normal. */
   respawnSeconds: number;
+  /** Segundos após limpar o pack (todos mortos) até respawnar, com jogador ainda na zona. */
+  clearRespawnSeconds: number;
   maxAlive: number;
   maxEncounters: number;
   minimumEncounterDistance: number;
@@ -82,6 +85,8 @@ export interface Encounter {
   players: Map<number, EncounterPlayer>;
   monsters: SpawnedMonster[];
   despawnTimerEndsAt: number | null;
+  /** Timer após wipe do pack (todos mortos) com jogadores ainda presentes. */
+  clearTimerEndsAt: number | null;
   center: Vec3;
 }
 
@@ -130,4 +135,6 @@ export interface WorldAdapter {
   spawnMonster(request: SpawnRequest): number;
   despawnMonster(formId: number): void;
   setMonsterPosition?(formId: number, position: Vec3, worldSpace: string): void;
+  /** true se o ator está morto; false se vivo; undefined se desconhecido. */
+  isMonsterDead?(formId: number): boolean | undefined;
 }

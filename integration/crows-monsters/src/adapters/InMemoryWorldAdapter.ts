@@ -6,6 +6,7 @@ export interface InMemoryMonster {
   position: Vec3;
   worldSpace: string;
   level: number;
+  isDead: boolean;
 }
 
 /**
@@ -47,6 +48,7 @@ export class InMemoryWorldAdapter implements WorldAdapter {
       position: [...request.position] as Vec3,
       worldSpace: request.worldSpace,
       level: request.level,
+      isDead: false,
     });
     return formId;
   }
@@ -60,5 +62,16 @@ export class InMemoryWorldAdapter implements WorldAdapter {
     if (!m) return;
     m.position = [...position] as Vec3;
     m.worldSpace = worldSpace;
+  }
+
+  killMonster(formId: number): void {
+    const m = this.monsters.get(formId);
+    if (m) m.isDead = true;
+  }
+
+  isMonsterDead(formId: number): boolean | undefined {
+    const m = this.monsters.get(formId);
+    if (!m) return undefined;
+    return m.isDead;
   }
 }

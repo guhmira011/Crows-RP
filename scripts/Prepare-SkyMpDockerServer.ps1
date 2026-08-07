@@ -94,18 +94,7 @@ if (Test-Path $clockSrc) {
   Write-Warning "crows-world-clock ausente: $clockSrc"
 }
 
-# Admin give-item - /work/crows-give-item
-$giveSrc = Join-Path $RepoRoot "integration\crows-give-item\attach-give-item.js"
-if (Test-Path $giveSrc) {
-  $giveOut = Join-Path $Out "crows-give-item"
-  New-Item -ItemType Directory -Force -Path $giveOut | Out-Null
-  Copy-Item $giveSrc (Join-Path $giveOut "attach-give-item.js") -Force
-  Write-Host "OK: crows-give-item copiado"
-} else {
-  Write-Warning "crows-give-item ausente: $giveSrc"
-}
-
-# Inventory read bridge - /work/crows-inventory
+# Inventory read/mutate bridge - /work/crows-inventory
 $invSrc = Join-Path $RepoRoot "integration\crows-inventory\attach-inventory.js"
 if (Test-Path $invSrc) {
   $invOut = Join-Path $Out "crows-inventory"
@@ -187,19 +176,6 @@ $gm = @'
       console.log("[CROWS_CLOCK] WorldClock anexado (13h)");
     } catch (e) {
       console.warn("[CROWS_CLOCK] nao carregado:", e && e.message);
-    }
-
-    try {
-      const attachGiveItem = require("/work/crows-give-item/attach-give-item.js");
-      global.__crowsGiveItem = attachGiveItem(mp, {
-        apiBase: process.env.SKYRPR_API_BASE || "http://backend:8080",
-        serviceKey: process.env.SKYRPR_SERVICE_KEY || "",
-        pollMs: 2000,
-        log: (m) => console.log(m),
-      });
-      console.log("[CROWS_GIVE] give-item anexado");
-    } catch (e) {
-      console.warn("[CROWS_GIVE] nao carregado:", e && e.message);
     }
 
     try {

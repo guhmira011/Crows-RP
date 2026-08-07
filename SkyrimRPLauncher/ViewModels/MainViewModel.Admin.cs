@@ -29,6 +29,7 @@ public sealed partial class MainViewModel
     private string _adminItemSearchQuery = string.Empty;
     private string _adminItemCustomFormId = string.Empty;
     private string _adminItemQuantityText = "1";
+    private string _adminItemReason = "Entrega administrativa";
 
     private void InitAdminCollections()
     {
@@ -100,7 +101,9 @@ public sealed partial class MainViewModel
     public bool CanAssignRoles => _auth.Account?.HasPermission(PermissionCodes.RolesAssign) == true;
     public bool CanToggleMaintenance => _auth.Account?.HasPermission(PermissionCodes.ServersMaintenance) == true
                                         || _auth.Account?.HasPermission(PermissionCodes.ServersManage) == true;
-    public bool CanGiveItems => _auth.Account?.HasPermission(PermissionCodes.InventoryAdjust) == true;
+    public bool CanGiveItems =>
+        _auth.Account?.HasPermission(PermissionCodes.InventoryGrant) == true
+        || _auth.Account?.HasPermission(PermissionCodes.InventoryAdjust) == true;
 
     public bool IsAdminUsersSection => AdminSection == "users";
     public bool IsAdminCharactersSection => AdminSection == "characters";
@@ -247,6 +250,12 @@ public sealed partial class MainViewModel
     {
         get => _adminItemQuantityText;
         set => SetProperty(ref _adminItemQuantityText, value);
+    }
+
+    public string AdminItemReason
+    {
+        get => _adminItemReason;
+        set => SetProperty(ref _adminItemReason, value);
     }
 
     public AdminItemCatalogRow? SelectedAdminItem
@@ -764,7 +773,7 @@ public sealed partial class MainViewModel
     {
         if (!CanGiveItems)
         {
-            AdminStatusText = "Sem permissão inventory.adjust.";
+            AdminStatusText = "Sem permissão inventory.grant / inventory.adjust.";
             return;
         }
 
@@ -795,15 +804,38 @@ public sealed partial class MainViewModel
             return;
         }
 
-        var (ok, note, error) = await _adminApi.GiveItemAsync(
+        var reason = AdminItemReason.Trim();
+        if (reason.Length < 3)
+        {
+            AdminStatusText = InventoryUiHelpers.MapError("REASON_REQUIRED");
+            return;
+        }
+
+        // Mesmo caminho da aba Inventário: Inventory Service + crows-inventory.
+        var idempotencyKey = InventoryUiHelpers.NewIdempotencyKey(
+            _auth.Account?.Id ?? Guid.Empty, SelectedAdminCharacter.Id, "grant");
+        var (result, error) = await _adminApi.GrantInventoryItemAsync(
             SelectedAdminCharacter.Id,
             baseId,
             count,
-            reason: null).ConfigureAwait(true);
+            reason,
+            idempotencyKey).ConfigureAwait(true);
 
-        AdminStatusText = ok
-            ? $"Enfileirado: {count}x 0x{baseId:X8} → {SelectedAdminCharacter.Name}. {note}"
-            : (error ?? "Falha ao dar item.");
+        if (error is not null || result is null)
+        {
+            AdminStatusText = error ?? "Falha ao dar item.";
+            return;
+        }
+
+        if (result.Status is "FAILED" or "REQUIRES_RECONCILIATION")
+        {
+            AdminStatusText =
+                $"{InventoryUiHelpers.StatusLabel(result.Status)} · {InventoryUiHelpers.MapError(result.ErrorCode)} · tx {result.TransactionId}";
+            return;
+        }
+
+        AdminStatusText =
+            $"{InventoryUiHelpers.StatusLabel(result.Status)} · {count}x 0x{baseId:X8} → {SelectedAdminCharacter.Name} · tx {result.TransactionId}";
     }
 
     private static bool TryParseFormId(string? raw, out int baseId)

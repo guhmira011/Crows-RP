@@ -75,6 +75,7 @@ export class MonsterEncounterService {
       this.spawner,
       this.despawn,
       this.spawnPoints,
+      options.world,
       this.clock,
       random,
       this.log,

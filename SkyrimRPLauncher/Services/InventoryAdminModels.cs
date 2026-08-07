@@ -13,7 +13,7 @@ public sealed class InventorySearchCharacterRow
     public string AccountName { get; init; } = string.Empty;
     public int? ProfileId { get; init; }
     public bool Online { get; init; }
-    public int? ActorId { get; init; }
+    public long? ActorId { get; init; }
     public DateTimeOffset? LastSeenAt { get; init; }
 
     public string OnlineLabel => Online ? "Online" : "Offline";
@@ -41,6 +41,9 @@ public sealed class InventoryItemRow
     public string EnchantedLabel => EnchantmentId is > 0 ? "Sim" : "Não";
     public string CatalogLabel => Unknown ? "Desconhecido" : "Conhecido";
     public string DurabilityLabel => Health is null ? "—" : $"{Health:0.##}";
+    public string TitleLine => $"{DisplayName} ×{Quantity}";
+    public string DetailLine =>
+        $"{FormIdHex} · {PluginName ?? "—"} · Eq:{EquippedLabel} · Enc:{EnchantedLabel} · {CatalogLabel}";
 }
 
 public sealed class CharacterInventoryView
@@ -110,6 +113,8 @@ public sealed class InventoryHistoryRow
     public string? ErrorMessage { get; init; }
 
     public string StatusLabel => InventoryUiHelpers.StatusLabel(Status);
+    public string SummaryLine =>
+        $"{Operation} · {ItemDisplay} ×{(RequestedQuantity?.ToString() ?? "—")}";
 }
 
 public sealed class InventoryAuditEventRow
@@ -140,6 +145,8 @@ public sealed class InventoryCommandRow
     public bool CanCancel { get; init; }
 
     public string StatusLabel => InventoryUiHelpers.StatusLabel(Status);
+    public string SummaryLine =>
+        $"{Operation} · {ItemDisplay} ×{Quantity} · tentativas {Attempts}/{MaxAttempts}";
 }
 
 public sealed class InventoryReconciliationItemRow
@@ -150,6 +157,10 @@ public sealed class InventoryReconciliationItemRow
     public int? LiveQuantity { get; init; }
     public int? ExpectedQuantity { get; init; }
     public string Severity { get; init; } = string.Empty;
+
+    public string TitleLine => $"{DivergenceType} · {Severity}";
+    public string DetailLine =>
+        $"baseId {BaseId} · snap {SnapshotQuantity?.ToString() ?? "—"} · live {LiveQuantity?.ToString() ?? "—"}";
 }
 
 public sealed class InventoryReconciliationView
