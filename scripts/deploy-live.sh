@@ -144,17 +144,18 @@ export REPO_ROOT="$LIVE_ROOT"
 load_versions_env "${LIVE_ROOT}/deploy/versions.env"
 
 # --- Validar Skyrim Data ---
-"${LIVE_ROOT}/scripts/validate-skyrim-data.sh" "$SKYRIM_DATA_PATH"
+# bash explicito: checkouts vindos do Windows podem perder o bit +x
+bash "${LIVE_ROOT}/scripts/validate-skyrim-data.sh" "$SKYRIM_DATA_PATH"
 
 # --- SkyMP artifact + runtime ---
 BUILD_ARGS=()
 [[ "$FORCE_SKYMP" -eq 1 ]] && BUILD_ARGS+=(--force)
 if [[ "$SKIP_SKYMP_BUILD" -eq 0 ]]; then
-  "${LIVE_ROOT}/scripts/build-skymp-linux.sh" "${BUILD_ARGS[@]}"
+  bash "${LIVE_ROOT}/scripts/build-skymp-linux.sh" "${BUILD_ARGS[@]}"
 else
   log "Skip build SkyMP — usando cache em $ARTIFACTS_SKYMP"
 fi
-"${LIVE_ROOT}/scripts/prepare-skymp-runtime.sh" "$LIVE_ROOT"
+bash "${LIVE_ROOT}/scripts/prepare-skymp-runtime.sh" "$LIVE_ROOT"
 
 # --- Compose validate / build / up ---
 PROFILES=(--profile full)
@@ -179,7 +180,7 @@ docker compose --env-file "$ENV_PRODUCTION" \
   --profile full restart skymp-server || true
 
 sleep 8
-if ! CROWS_HEALTH_ROOT="$LIVE_ROOT" "${LIVE_ROOT}/scripts/health-check-production.sh"; then
+if ! CROWS_HEALTH_ROOT="$LIVE_ROOT" bash "${LIVE_ROOT}/scripts/health-check-production.sh"; then
   die "Health checks falharam — revise logs (docker compose logs)"
 fi
 
