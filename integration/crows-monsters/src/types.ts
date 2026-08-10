@@ -39,7 +39,7 @@ export interface ZoneConfig {
   despawnSeconds: number;
   /** Cooldown no spawn point após sair da zona / despawn normal. */
   respawnSeconds: number;
-  /** Segundos após limpar o pack (todos mortos) até respawnar, com jogador ainda na zona. */
+  /** Segundos após limpar o pack (todos mortos) até remover corpos e respawnar, com jogador ainda na zona. */
   clearRespawnSeconds: number;
   maxAlive: number;
   maxEncounters: number;

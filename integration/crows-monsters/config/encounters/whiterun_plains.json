@@ -7,7 +7,7 @@
   "retentionRadius": 7000,
   "despawnSeconds": 20,
   "respawnSeconds": 25,
-  "clearRespawnSeconds": 15,
+  "clearRespawnSeconds": 30,
   "maxAlive": 3,
   "maxEncounters": 1,
   "minimumEncounterDistance": 1200,

@@ -63,7 +63,7 @@ test("config loads Whiterun Plains with 8 spawn points and weak wildlife templat
   assert.equal(zone.maxAlive, 3);
   assert.equal(zone.despawnSeconds, 20);
   assert.equal(zone.respawnSeconds, 25);
-  assert.equal(zone.clearRespawnSeconds, 15);
+  assert.equal(zone.clearRespawnSeconds, 30);
   assert.equal(zone.levelRange.max, 5);
   assert.equal(templates.length, 4);
   const byId = Object.fromEntries(templates.map((t) => [t.templateId, t]));

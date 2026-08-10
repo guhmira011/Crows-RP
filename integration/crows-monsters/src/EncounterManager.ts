@@ -292,10 +292,10 @@ export class EncounterManager {
       if (!allDead) continue;
 
       const zone = this.zones.get(enc.zoneId);
-      const waitSec = zone?.clearRespawnSeconds ?? 15;
+      const waitSec = zone?.clearRespawnSeconds ?? 30;
       enc.clearTimerEndsAt = this.clock.now() + waitSec * 1000;
       this.log.spawn(
-        `encounter=${enc.encounterId} pack wiped — clearRespawn in ${waitSec}s`,
+        `encounter=${enc.encounterId} pack wiped — corpses linger ${waitSec}s then clearRespawn`,
       );
     }
   }
