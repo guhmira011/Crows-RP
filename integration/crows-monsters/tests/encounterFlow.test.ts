@@ -72,7 +72,7 @@ test("config loads Whiterun Plains with 8 spawn points and weak wildlife templat
   assert.equal(byId.wolf.baseFormId, 0x00023abe); // EncWolf
   assert.deepEqual(
     zone.spawnTable.map((s) => s.templateId).sort(),
-    ["mudcrab", "skeever", "wolf"],
+    ["skeever", "wolf"],
   );
 });
 

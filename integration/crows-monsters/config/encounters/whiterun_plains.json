@@ -71,8 +71,7 @@
     }
   ],
   "spawnTable": [
-    { "templateId": "skeever", "weight": 50 },
-    { "templateId": "mudcrab", "weight": 30 },
-    { "templateId": "wolf", "weight": 20 }
+    { "templateId": "skeever", "weight": 70 },
+    { "templateId": "wolf", "weight": 30 }
   ]
 }
