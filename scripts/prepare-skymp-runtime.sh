@@ -26,6 +26,7 @@ rsync -a --delete \
   --exclude node_modules \
   --exclude logs \
   --exclude world \
+  --exclude data \
   --exclude 'server-settings.json*' \
   --exclude gamemode.js \
   --exclude skymp-auth \
@@ -34,6 +35,24 @@ rsync -a --delete \
   --exclude crows-inventory \
   --exclude skymp-ui-server \
   "${ART}/" "${WORK}/"
+
+# SkyMP precisa escrever data/manifest.json no boot e ler data/scripts
+mkdir -p "${WORK}/data" "${WORK}/logs"
+if [[ -d "${ART}/data" ]]; then
+  rsync -a "${ART}/data/" "${WORK}/data/"
+else
+  # fallback: dist baixado do SkyMP (build/cache incompleto)
+  FALLBACK_DATA="$(ls -d "${CROWS_ROOT}/downloads"/skymp-*/dist/server/data 2>/dev/null | head -1 || true)"
+  if [[ -n "$FALLBACK_DATA" && -d "$FALLBACK_DATA" ]]; then
+    warn "Artefato sem data/ — restaurando de $FALLBACK_DATA"
+    rsync -a "${FALLBACK_DATA}/" "${WORK}/data/"
+    mkdir -p "${ART}/data"
+    rsync -a "${FALLBACK_DATA}/" "${ART}/data/"
+  else
+    warn "data/scripts ausente no artefato e sem fallback em downloads/"
+  fi
+fi
+[[ -d "${WORK}/data/scripts" ]] || warn "data/scripts ainda ausente em $WORK — SkyMP pode falhar no boot"
 
 TPL="${REPO_ROOT}/docker/skymp-server"
 cp -a "${TPL}/run.sh" "${WORK}/run.sh"

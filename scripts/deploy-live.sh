@@ -189,6 +189,13 @@ ln -sfn "$LIVE_ROOT" "${CROWS_ROOT}/current" 2>/dev/null || true
 
 # Espelha env example amigavel em /home/crowsrp
 if [[ -d /home/crowsrp ]]; then
+  cat >/home/crowsrp/deploy.sh <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+LIVE="${CROWS_LIVE_ROOT:-/home/crowsrp/Desktop/Crows-RP}"
+exec bash "$LIVE/scripts/deploy-live.sh" "$@"
+EOF
+  chmod +x /home/crowsrp/deploy.sh
   cp -a "${LIVE_ROOT}/deploy/env.production.example" /home/crowsrp/env.production.example
   cat >/home/crowsrp/ENVS.txt <<EOF
 Crows RP — onde estao os envs de producao
@@ -212,7 +219,7 @@ Live compose:
 Deploy:
   sudo /home/crowsrp/deploy.sh
 EOF
-  chown crowsrp:crowsrp /home/crowsrp/env.production.example /home/crowsrp/ENVS.txt 2>/dev/null || true
+  chown crowsrp:crowsrp /home/crowsrp/deploy.sh /home/crowsrp/env.production.example /home/crowsrp/ENVS.txt 2>/dev/null || true
 fi
 
 cat <<EOF
