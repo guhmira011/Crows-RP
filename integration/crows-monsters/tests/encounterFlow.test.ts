@@ -75,6 +75,28 @@ test("config loads Whiterun Plains with 8 spawn points and weak wildlife templat
     zone.spawnTable.map((s) => s.templateId).sort(),
     ["skeever", "spider", "wolf"],
   );
+  assert.ok(zone.loot);
+  assert.equal(zone.loot!.countMin, 0);
+  assert.equal(zone.loot!.countMax, 5);
+  assert.ok(zone.loot!.entries.length >= 5);
+});
+
+test("spawned monsters receive random loot stacks between 0 and 5", () => {
+  const { service, world, zone } = setup(99);
+  placeInZone(world, 1, zone, 8);
+  service.tick();
+
+  const enc = service.manager.listEncounters()[0];
+  assert.ok(enc);
+  assert.ok(enc.monsters.length >= 1);
+  for (const monster of enc.monsters) {
+    const inv = world.getMonsterInventory(monster.formId) ?? [];
+    assert.ok(inv.length >= 0 && inv.length <= 5);
+    for (const entry of inv) {
+      assert.ok(entry.baseId > 0);
+      assert.ok(entry.count >= 1);
+    }
+  }
 });
 
 test("first player entering zone creates encounter with 1–maxAlive monsters", () => {

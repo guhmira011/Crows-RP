@@ -1,4 +1,4 @@
-import type { PlayerSnapshot, SpawnRequest, Vec3, WorldAdapter } from "../types";
+import type { InventoryEntry, PlayerSnapshot, SpawnRequest, Vec3, WorldAdapter } from "../types";
 
 export interface InMemoryMonster {
   formId: number;
@@ -7,6 +7,7 @@ export interface InMemoryMonster {
   worldSpace: string;
   level: number;
   isDead: boolean;
+  inventory: InventoryEntry[];
 }
 
 /**
@@ -49,8 +50,21 @@ export class InMemoryWorldAdapter implements WorldAdapter {
       worldSpace: request.worldSpace,
       level: request.level,
       isDead: false,
+      inventory: [],
     });
     return formId;
+  }
+
+  setMonsterInventory(formId: number, entries: InventoryEntry[]): void {
+    const m = this.monsters.get(formId);
+    if (!m) return;
+    m.inventory = entries.map((e) => ({ baseId: e.baseId, count: e.count }));
+  }
+
+  getMonsterInventory(formId: number): InventoryEntry[] | undefined {
+    const m = this.monsters.get(formId);
+    if (!m) return undefined;
+    return m.inventory.map((e) => ({ ...e }));
   }
 
   despawnMonster(formId: number): void {

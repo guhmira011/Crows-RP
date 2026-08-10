@@ -1,4 +1,4 @@
-import type { PlayerSnapshot, SpawnRequest, Vec3, WorldAdapter } from "../types";
+import type { InventoryEntry, PlayerSnapshot, SpawnRequest, Vec3, WorldAdapter } from "../types";
 
 export interface SkyMpApi {
   get?(formId: number, propertyName: string): unknown;
@@ -22,6 +22,7 @@ export interface SkyMpWorldAdapterOptions {
  * SkyMP gamemode adapter:
  * - Positions via mp.get(actorId, "pos") / worldOrCellDesc
  * - Spawn via mp.place(baseFormId) + mp.set pos/worldOrCellDesc
+ * - Loot via mp.set(formId, "inventory", { entries })
  * - Despawn via mp.destroyActor
  */
 export class SkyMpWorldAdapter implements WorldAdapter {
@@ -82,6 +83,30 @@ export class SkyMpWorldAdapter implements WorldAdapter {
       `placed template=${request.templateId} formId=0x${formId.toString(16)} base=0x${request.baseFormId.toString(16)} level=${request.level}`,
     );
     return formId;
+  }
+
+  setMonsterInventory(formId: number, entries: InventoryEntry[]): void {
+    const mp = this.options.mp;
+    if (!mp.set) return;
+    const normalized = entries
+      .filter((e) => e.baseId > 0 && e.count > 0)
+      .map((e) => ({ baseId: Number(e.baseId), count: Number(e.count) }));
+    mp.set(formId, "inventory", { entries: normalized });
+  }
+
+  getMonsterInventory(formId: number): InventoryEntry[] | undefined {
+    const mp = this.options.mp;
+    if (!mp.get) return undefined;
+    try {
+      const inv = mp.get(formId, "inventory") as { entries?: InventoryEntry[] } | undefined;
+      if (!inv || !Array.isArray(inv.entries)) return [];
+      return inv.entries.map((e) => ({
+        baseId: Number(e.baseId),
+        count: Number(e.count),
+      }));
+    } catch {
+      return undefined;
+    }
   }
 
   despawnMonster(formId: number): void {

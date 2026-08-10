@@ -9,7 +9,7 @@ Infraestrutura base de encontros dinâmicos para o Crows RP.
 - 1 zona: `whiterun_plains_01`
 - Spawn table: Wolf / Skeever / Mudcrab
 - Agrupamento de jogadores, despawn, cooldown
-- Sem loot, quests, IA, persistência ou economia
+- Sem quests, IA, persistência ou economia (loot wildlife básico via inventário no cadáver)
 
 ## Estrutura
 

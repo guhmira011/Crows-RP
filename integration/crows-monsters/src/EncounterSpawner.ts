@@ -1,5 +1,6 @@
 import type { EncounterLogger } from "./logging";
 import type { MonsterTemplateRegistry } from "./MonsterTemplateRegistry";
+import { rollMonsterLoot } from "./LootTable";
 import type {
   Clock,
   Encounter,
@@ -53,6 +54,16 @@ export class EncounterSpawner {
         worldSpace: zone.worldSpace,
         level,
       });
+
+      if (zone.loot && this.world.setMonsterInventory) {
+        const lootEntries = rollMonsterLoot(zone.loot, this.random);
+        this.world.setMonsterInventory(formId, lootEntries);
+        this.log.spawn(
+          `encounter=${encounter.encounterId} monster loot formId=0x${formId.toString(16)} stacks=${lootEntries.length} items=[${lootEntries
+            .map((e) => `0x${e.baseId.toString(16)}x${e.count}`)
+            .join(",")}]`,
+        );
+      }
 
       const monster: SpawnedMonster = {
         monsterId: createMonsterId(this.clock, this.random),

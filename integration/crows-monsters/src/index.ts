@@ -16,6 +16,7 @@ export { SkyMpWorldAdapter } from "./adapters/SkyMpWorldAdapter";
 export type { SkyMpApi, SkyMpWorldAdapterOptions } from "./adapters/SkyMpWorldAdapter";
 export { InMemoryWorldAdapter } from "./adapters/InMemoryWorldAdapter";
 export { loadZoneConfig, loadMonsterTemplates, defaultConfigPaths } from "./configLoader";
+export { rollMonsterLoot, validateLootConfig } from "./LootTable";
 export { createEncounterLogger } from "./logging";
 export { ManualClock, SeededRandom, SystemClock, MathRandom } from "./util/helpers";
 export * from "./types";

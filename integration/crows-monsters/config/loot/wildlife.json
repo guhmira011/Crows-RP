@@ -1,0 +1,18 @@
+{
+  "countMin": 0,
+  "countMax": 5,
+  "entries": [
+    { "baseFormId": "0x0000000F", "weight": 40, "countMin": 1, "countMax": 20, "label": "Gold" },
+    { "baseFormId": "0x0000000A", "weight": 18, "countMin": 1, "countMax": 3, "label": "Lockpick" },
+    { "baseFormId": "0x0003EADD", "weight": 12, "countMin": 1, "countMax": 1, "label": "Potion of Minor Healing" },
+    { "baseFormId": "0x0004B3AF", "weight": 12, "countMin": 1, "countMax": 3, "label": "Leather Strips" },
+    { "baseFormId": "0x000800E4", "weight": 8, "countMin": 1, "countMax": 1, "label": "Leather" },
+    { "baseFormId": "0x0005ACE4", "weight": 6, "countMin": 1, "countMax": 1, "label": "Iron Ingot" },
+    { "baseFormId": "0x00065C9D", "weight": 8, "countMin": 1, "countMax": 1, "label": "Bread" },
+    { "baseFormId": "0x00064B2F", "weight": 6, "countMin": 1, "countMax": 2, "label": "Apple" },
+    { "baseFormId": "0x00051723", "weight": 5, "countMin": 1, "countMax": 1, "label": "Frostbite Venom" },
+    { "baseFormId": "0x0003AD6F", "weight": 5, "countMin": 1, "countMax": 1, "label": "Skeever Tail" },
+    { "baseFormId": "0x0003AD74", "weight": 5, "countMin": 1, "countMax": 1, "label": "Wolf Pelt" },
+    { "baseFormId": "0x0009151B", "weight": 4, "countMin": 1, "countMax": 2, "label": "Spider Egg" }
+  ]
+}

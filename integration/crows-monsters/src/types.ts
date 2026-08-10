@@ -51,6 +51,28 @@ export interface ZoneConfig {
   countDistribution: CountDistributionEntry[];
   spawnPoints: SpawnPointConfig[];
   spawnTable: SpawnTableEntry[];
+  /** Loot no cadáver (E). Se omitido, monstro nasce sem inventário. */
+  loot?: ZoneLootConfig;
+}
+
+export interface LootTableEntry {
+  baseFormId: number;
+  weight: number;
+  countMin: number;
+  countMax: number;
+  label?: string;
+}
+
+export interface ZoneLootConfig {
+  /** Quantidade de stacks/itens distintos no cadáver (inclusive). */
+  countMin: number;
+  countMax: number;
+  entries: LootTableEntry[];
+}
+
+export interface InventoryEntry {
+  baseId: number;
+  count: number;
 }
 
 export interface MonsterTemplate {
@@ -137,4 +159,8 @@ export interface WorldAdapter {
   setMonsterPosition?(formId: number, position: Vec3, worldSpace: string): void;
   /** true se o ator está morto; false se vivo; undefined se desconhecido. */
   isMonsterDead?(formId: number): boolean | undefined;
+  /** Define inventário do monstro (habilita loot com E no cadáver). */
+  setMonsterInventory?(formId: number, entries: InventoryEntry[]): void;
+  /** Lê inventário atual (testes / debug). */
+  getMonsterInventory?(formId: number): InventoryEntry[] | undefined;
 }

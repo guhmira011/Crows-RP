@@ -1,12 +1,79 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import type { MonsterTemplate, ZoneConfig } from "./types";
+import type { LootTableEntry, MonsterTemplate, ZoneConfig, ZoneLootConfig } from "./types";
 import { parseFormId } from "./util/helpers";
+import { validateLootConfig } from "./LootTable";
 
 export function loadZoneConfig(filePath: string): ZoneConfig {
-  const raw = JSON.parse(fs.readFileSync(filePath, "utf8")) as ZoneConfig;
+  const raw = JSON.parse(fs.readFileSync(filePath, "utf8")) as ZoneConfig & {
+    loot?: {
+      countMin: number;
+      countMax: number;
+      tableFile?: string;
+      entries?: Array<{
+        baseFormId: string | number;
+        weight: number;
+        countMin: number;
+        countMax: number;
+        label?: string;
+      }>;
+    };
+  };
+
+  if (raw.loot) {
+    raw.loot = resolveLootConfig(raw.loot, filePath);
+  }
+
   validateZoneConfig(raw, filePath);
   return raw;
+}
+
+function resolveLootConfig(
+  loot: {
+    countMin: number;
+    countMax: number;
+    tableFile?: string;
+    entries?: Array<{
+      baseFormId: string | number;
+      weight: number;
+      countMin: number;
+      countMax: number;
+      label?: string;
+    }>;
+  },
+  zonePath: string,
+): ZoneLootConfig {
+  let entriesRaw = loot.entries;
+  if ((!entriesRaw || entriesRaw.length === 0) && loot.tableFile) {
+    const tablePath = path.isAbsolute(loot.tableFile)
+      ? loot.tableFile
+      : path.resolve(path.dirname(zonePath), loot.tableFile);
+    const table = JSON.parse(fs.readFileSync(tablePath, "utf8")) as {
+      countMin?: number;
+      countMax?: number;
+      entries: typeof entriesRaw;
+    };
+    entriesRaw = table.entries;
+    if (loot.countMin == null && table.countMin != null) loot.countMin = table.countMin;
+    if (loot.countMax == null && table.countMax != null) loot.countMax = table.countMax;
+  }
+  if (!entriesRaw || entriesRaw.length === 0) {
+    throw new Error(`Zone loot sem entries: ${zonePath}`);
+  }
+  const entries: LootTableEntry[] = entriesRaw.map((e) => ({
+    baseFormId: parseFormId(e.baseFormId),
+    weight: e.weight,
+    countMin: e.countMin,
+    countMax: e.countMax,
+    label: e.label,
+  }));
+  const resolved: ZoneLootConfig = {
+    countMin: loot.countMin,
+    countMax: loot.countMax,
+    entries,
+  };
+  validateLootConfig(resolved, zonePath);
+  return resolved;
 }
 
 export function loadMonsterTemplates(filePath: string): MonsterTemplate[] {
@@ -77,5 +144,8 @@ function validateZoneConfig(cfg: ZoneConfig, filePath: string): void {
   }
   if (!Array.isArray(cfg.countDistribution) || cfg.countDistribution.length === 0) {
     throw new Error(`Zone config ${filePath} requires countDistribution`);
+  }
+  if (cfg.loot) {
+    validateLootConfig(cfg.loot, filePath);
   }
 }
