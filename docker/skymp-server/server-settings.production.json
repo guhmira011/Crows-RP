@@ -15,5 +15,16 @@
   "npcSettings": {},
   "offlineMode": false,
   "port": 4000,
-  "gamemodePath": "./gamemode.js"
+  "gamemodePath": "./gamemode.js",
+  "startPoints": [
+    {
+      "pos": [
+        15232,
+        -8337,
+        -4128
+      ],
+      "worldOrCell": "0x3c",
+      "angleZ": 178
+    }
+  ]
 }
