@@ -65,14 +65,15 @@ test("config loads Whiterun Plains with 8 spawn points and weak wildlife templat
   assert.equal(zone.respawnSeconds, 25);
   assert.equal(zone.clearRespawnSeconds, 15);
   assert.equal(zone.levelRange.max, 5);
-  assert.equal(templates.length, 3);
+  assert.equal(templates.length, 4);
   const byId = Object.fromEntries(templates.map((t) => [t.templateId, t]));
   assert.equal(byId.skeever.baseFormId, 0x00023ab7); // EncSkeever (not EncSabreCat)
   assert.equal(byId.mudcrab.baseFormId, 0x000e4010); // EncMudcrabMedium
   assert.equal(byId.wolf.baseFormId, 0x00023abe); // EncWolf
+  assert.equal(byId.spider.baseFormId, 0x00023aaa); // EncFrostbiteSpider
   assert.deepEqual(
     zone.spawnTable.map((s) => s.templateId).sort(),
-    ["skeever", "wolf"],
+    ["skeever", "spider", "wolf"],
   );
 });
 

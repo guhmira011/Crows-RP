@@ -17,6 +17,12 @@
       "displayName": "Mudcrab",
       "baseFormId": "0x000E4010",
       "baseFormDesc": "e4010:Skyrim.esm"
+    },
+    {
+      "templateId": "spider",
+      "displayName": "Frostbite Spider",
+      "baseFormId": "0x00023AAA",
+      "baseFormDesc": "23aaa:Skyrim.esm"
     }
   ]
 }
