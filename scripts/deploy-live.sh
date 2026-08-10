@@ -157,6 +157,11 @@ else
 fi
 bash "${LIVE_ROOT}/scripts/prepare-skymp-runtime.sh" "$LIVE_ROOT"
 
+# Alinha spawnPoint persistido (morte) com startPoints antes de subir o SkyMP
+if [[ -x "${LIVE_ROOT}/scripts/fix-player-spawnpoints.sh" ]] || [[ -f "${LIVE_ROOT}/scripts/fix-player-spawnpoints.sh" ]]; then
+  bash "${LIVE_ROOT}/scripts/fix-player-spawnpoints.sh" "${SKYMP_WORK_DIR}" || warn "fix-player-spawnpoints falhou"
+fi
+
 # --- Compose validate / build / up ---
 PROFILES=(--profile full)
 [[ "${ENABLE_UPDATE_FEED:-0}" == "1" ]] && PROFILES+=(--profile update-feed)

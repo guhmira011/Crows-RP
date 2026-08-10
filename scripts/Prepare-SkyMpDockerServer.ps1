@@ -105,6 +105,17 @@ if (Test-Path $invSrc) {
   Write-Warning "crows-inventory ausente: $invSrc"
 }
 
+# Player death/new spawn alignment
+$spawnSrc = Join-Path $RepoRoot "integration\crows-spawn\attach-player-spawn.js"
+if (Test-Path $spawnSrc) {
+  $spawnOut = Join-Path $Out "crows-spawn"
+  New-Item -ItemType Directory -Force -Path $spawnOut | Out-Null
+  Copy-Item $spawnSrc (Join-Path $spawnOut "attach-player-spawn.js") -Force
+  Write-Host "OK: crows-spawn copiado"
+} else {
+  Write-Warning "crows-spawn ausente: $spawnSrc"
+}
+
 # skymp-auth dist se existir
 $authDist = Join-Path $RepoRoot "integration\skymp-auth\dist"
 $hasAuth = Test-Path (Join-Path $authDist "src\index.js")
@@ -189,6 +200,17 @@ $gm = @'
       console.log("[CROWS_INV] inventory bridge anexado");
     } catch (e) {
       console.warn("[CROWS_INV] nao carregado:", e && e.message);
+    }
+
+    try {
+      const { attachPlayerSpawn } = require("/work/crows-spawn/attach-player-spawn.js");
+      global.__crowsPlayerSpawn = attachPlayerSpawn(mp, {
+        settingsPath: "/work/server-settings.json",
+        log: (m) => console.log(m),
+      });
+      console.log("[CROWS_SPAWN] player death/new spawn alinhados");
+    } catch (e) {
+      console.warn("[CROWS_SPAWN] nao carregado:", e && e.message);
     }
   } catch (e) {
     console.error("[skyrp] falha no gamemode:", e && e.stack ? e.stack : e);

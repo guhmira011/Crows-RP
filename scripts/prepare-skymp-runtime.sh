@@ -143,6 +143,13 @@ if [[ -f "$INV_SRC" ]]; then
   cp -a "$INV_SRC" "${WORK}/crows-inventory/attach-inventory.js"
 fi
 
+# player death/new spawn alignment
+SPAWN_SRC="${REPO_ROOT}/integration/crows-spawn/attach-player-spawn.js"
+if [[ -f "$SPAWN_SRC" ]]; then
+  mkdir -p "${WORK}/crows-spawn"
+  cp -a "$SPAWN_SRC" "${WORK}/crows-spawn/attach-player-spawn.js"
+fi
+
 # HUD server (opcional)
 HUD_SRC="${REPO_ROOT}/integration/skymp-ui"
 if [[ -d "${HUD_SRC}/server" ]]; then
@@ -227,6 +234,17 @@ cat >"${WORK}/gamemode.js" <<JS
       console.log("[CROWS_INV] inventory bridge anexado");
     } catch (e) {
       console.warn("[CROWS_INV] nao carregado:", e && e.message);
+    }
+
+    try {
+      const { attachPlayerSpawn } = require("/work/crows-spawn/attach-player-spawn.js");
+      global.__crowsPlayerSpawn = attachPlayerSpawn(mp, {
+        settingsPath: "/work/server-settings.json",
+        log: (m) => console.log(m),
+      });
+      console.log("[CROWS_SPAWN] player death/new spawn alinhados");
+    } catch (e) {
+      console.warn("[CROWS_SPAWN] nao carregado:", e && e.message);
     }
   } catch (e) {
     console.error("[crows-rp] falha no gamemode:", e && e.stack ? e.stack : e);
