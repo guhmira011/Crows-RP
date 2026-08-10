@@ -21,57 +21,199 @@ WORK="${SKYMP_WORK_DIR:-$SKYMP_WORK}"
 mkdir -p "$WORK"
 log "Preparando runtime SkyMP em $WORK"
 
+# Preserva world/ e logs/ (save do servidor) — nunca apagar no rsync
 rsync -a --delete \
   --exclude node_modules \
   --exclude logs \
+  --exclude world \
+  --exclude 'server-settings.json*' \
+  --exclude gamemode.js \
+  --exclude skymp-auth \
+  --exclude crows-monsters \
+  --exclude crows-world-clock \
+  --exclude crows-inventory \
+  --exclude skymp-ui-server \
   "${ART}/" "${WORK}/"
 
 TPL="${REPO_ROOT}/docker/skymp-server"
 cp -a "${TPL}/run.sh" "${WORK}/run.sh"
-cp -a "${TPL}/server-settings.production.json" "${WORK}/server-settings.json"
 sed -i 's/\r$//' "${WORK}/run.sh" || true
 chmod +x "${WORK}/run.sh"
 
-# masterKey / port a partir do env de produção
+# Merge settings: template produção + valores runtime/env
 python3 - <<PY
 import json, os
 from pathlib import Path
-p = Path("${WORK}/server-settings.json")
-data = json.loads(p.read_text(encoding="utf-8"))
+
+work = Path("${WORK}")
+tpl = Path("${TPL}") / "server-settings.production.json"
+out = work / "server-settings.json"
+prev = {}
+if out.exists():
+    try:
+        prev = json.loads(out.read_text(encoding="utf-8"))
+    except Exception:
+        prev = {}
+
+data = json.loads(tpl.read_text(encoding="utf-8"))
 data["masterKey"] = os.environ.get("GAME_SERVER_ID", data.get("masterKey", "crows-rp-1"))
 data["port"] = int(os.environ.get("GAME_SERVER_PORT", data.get("port", 4000)))
 data["name"] = os.environ.get("GAME_SERVER_NAME", data.get("name", "Crows RP"))
-p.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+# preserva override local de dano se template nao trouxer
+if prev.get("damageMultFormulaSettings") and not data.get("damageMultFormulaSettings"):
+    data["damageMultFormulaSettings"] = prev["damageMultFormulaSettings"]
+# startPoints do template e obrigatorio
+if not data.get("startPoints"):
+    raise SystemExit("startPoints ausente em server-settings.production.json")
+out.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+print("startPoints", data.get("startPoints"))
 PY
 
-# Gamemode + skymp-auth (código nosso do repo; dist JS)
+build_npm_pkg() {
+  local dir="$1"
+  [[ -d "$dir" ]] || return 1
+  if [[ ! -d "${dir}/node_modules" ]]; then
+    (cd "$dir" && npm install)
+  fi
+  if [[ -f "${dir}/package.json" ]] && grep -q '"build"' "${dir}/package.json"; then
+    (cd "$dir" && npm run build)
+  fi
+  return 0
+}
+
+# skymp-auth
 AUTH_SRC="${REPO_ROOT}/integration/skymp-auth"
 if [[ -d "$AUTH_SRC" ]]; then
-  if [[ ! -f "${AUTH_SRC}/dist/index.js" ]]; then
-    log "Build integration/skymp-auth..."
-    if [[ ! -d "${AUTH_SRC}/node_modules" ]]; then
-      (cd "$AUTH_SRC" && npm install)
-    fi
-    (cd "$AUTH_SRC" && npm run build)
+  build_npm_pkg "$AUTH_SRC" || true
+  if [[ -f "${AUTH_SRC}/dist/index.js" ]]; then
+    mkdir -p "${WORK}/skymp-auth"
+    rsync -a "${AUTH_SRC}/dist/" "${WORK}/skymp-auth/"
+  elif [[ -f "${AUTH_SRC}/dist/src/index.js" ]]; then
+    mkdir -p "${WORK}/skymp-auth"
+    rsync -a "${AUTH_SRC}/dist/" "${WORK}/skymp-auth/"
+  else
+    warn "skymp-auth dist ausente"
   fi
-  [[ -f "${AUTH_SRC}/dist/index.js" ]] || die "skymp-auth dist/index.js ausente após build"
-  mkdir -p "${WORK}/skymp-auth"
-  rsync -a "${AUTH_SRC}/dist/" "${WORK}/skymp-auth/"
-  cat >"${WORK}/gamemode.js" <<'JS'
-console.log("[crows-rp] gamemode carregado");
-try {
-  const { attachSkyrimRpAuth } = require("/work/skymp-auth/index.js");
-  if (typeof mp !== "undefined") {
-    attachSkyrimRpAuth(mp);
-    console.log("[crows-rp] skymp-auth anexado");
-  }
-} catch (e) {
-  console.warn("[crows-rp] skymp-auth nao carregado:", e && e.message);
-}
-JS
-else
-  cp -a "${TPL}/gamemode.js" "${WORK}/gamemode.js"
 fi
+
+# crows-monsters
+MON_SRC="${REPO_ROOT}/integration/crows-monsters"
+if [[ -d "$MON_SRC" ]]; then
+  build_npm_pkg "$MON_SRC" || true
+  if [[ -f "${MON_SRC}/dist/src/index.js" ]]; then
+    mkdir -p "${WORK}/crows-monsters/dist" "${WORK}/crows-monsters/config"
+    rsync -a "${MON_SRC}/dist/" "${WORK}/crows-monsters/dist/"
+    rsync -a "${MON_SRC}/config/" "${WORK}/crows-monsters/config/"
+    log "crows-monsters copiado"
+  else
+    warn "crows-monsters dist ausente — rode npm run build em integration/crows-monsters"
+  fi
+fi
+
+# world clock
+CLOCK_SRC="${REPO_ROOT}/integration/crows-world-clock/attach-world-clock.js"
+if [[ -f "$CLOCK_SRC" ]]; then
+  mkdir -p "${WORK}/crows-world-clock"
+  cp -a "$CLOCK_SRC" "${WORK}/crows-world-clock/attach-world-clock.js"
+fi
+
+# inventory bridge
+INV_SRC="${REPO_ROOT}/integration/crows-inventory/attach-inventory.js"
+if [[ -f "$INV_SRC" ]]; then
+  mkdir -p "${WORK}/crows-inventory"
+  cp -a "$INV_SRC" "${WORK}/crows-inventory/attach-inventory.js"
+fi
+
+# HUD server (opcional)
+HUD_SRC="${REPO_ROOT}/integration/skymp-ui"
+if [[ -d "${HUD_SRC}/server" ]]; then
+  mkdir -p "${WORK}/skymp-ui-server"
+  rsync -a "${HUD_SRC}/server/" "${WORK}/skymp-ui-server/server/"
+fi
+
+# Resolve entry do auth (dist flat vs dist/src)
+AUTH_ENTRY="/work/skymp-auth/index.js"
+if [[ -f "${WORK}/skymp-auth/src/index.js" ]]; then
+  AUTH_ENTRY="/work/skymp-auth/src/index.js"
+elif [[ ! -f "${WORK}/skymp-auth/index.js" ]]; then
+  AUTH_ENTRY="/work/skymp-auth/index.js"
+fi
+
+cat >"${WORK}/gamemode.js" <<JS
+/**
+ * Gamemode producao Crows RP — auth + HUD + monsters + clock + inventory.
+ * SkyMP copia este arquivo para /tmp; requires devem ser absolutos em /work.
+ */
+(function crowsRpProductionGamemode() {
+  console.log("[crows-rp] gamemode carregado");
+  try {
+    if (typeof mp === "undefined") {
+      console.warn("[crows-rp] mp global ausente - gamemode abort");
+      return;
+    }
+
+    try {
+      const { attachSkyrimRpAuth } = require("${AUTH_ENTRY}");
+      attachSkyrimRpAuth(mp);
+      console.log("[crows-rp] skymp-auth anexado");
+    } catch (e) {
+      console.warn("[crows-rp] skymp-auth nao carregado:", e && e.message);
+    }
+
+    try {
+      const hud = require("/work/skymp-ui-server/server/src/index.js");
+      if (typeof hud.attachCrowsHudOffline === "function") {
+        hud.attachCrowsHudOffline(mp);
+        console.log("[CROWS_HUD] HudService anexado");
+      }
+    } catch (e) {
+      console.warn("[CROWS_HUD] nao carregado:", e && e.message);
+    }
+
+    try {
+      const monsters = require("/work/crows-monsters/dist/src/index.js");
+      if (typeof monsters.attachCrowsMonsters === "function") {
+        global.__crowsMonsters = monsters.attachCrowsMonsters({
+          mp,
+          configRoot: "/work/crows-monsters",
+          log: (m) => console.log(m),
+        });
+        console.log("[CROWS_ENCOUNTER] MonsterEncounterService anexado");
+      }
+    } catch (e) {
+      console.warn("[CROWS_ENCOUNTER] nao carregado:", e && e.message);
+    }
+
+    try {
+      const attachWorldClock = require("/work/crows-world-clock/attach-world-clock.js");
+      global.__crowsWorldClock = attachWorldClock(mp, {
+        startHour: 13,
+        timeScale: 8,
+        broadcastMs: 5000,
+        log: (m) => console.log(m),
+      });
+      console.log("[CROWS_CLOCK] WorldClock anexado");
+    } catch (e) {
+      console.warn("[CROWS_CLOCK] nao carregado:", e && e.message);
+    }
+
+    try {
+      const attachInventory = require("/work/crows-inventory/attach-inventory.js");
+      global.__crowsInventory = attachInventory(mp, {
+        apiBase: process.env.SKYRPR_API_BASE || "http://backend:8080",
+        serviceKey: process.env.SKYRPR_SERVICE_KEY || "",
+        pollMs: 1500,
+        log: (m) => console.log(m),
+      });
+      console.log("[CROWS_INV] inventory bridge anexado");
+    } catch (e) {
+      console.warn("[CROWS_INV] nao carregado:", e && e.message);
+    }
+  } catch (e) {
+    console.error("[crows-rp] falha no gamemode:", e && e.stack ? e.stack : e);
+  }
+})();
+JS
 
 [[ -f "${WORK}/scam_native.node" ]] || die "scam_native.node faltando em $WORK"
 log "Runtime SkyMP pronto (Data do Skyrim NÃO copiada — volume :ro)."

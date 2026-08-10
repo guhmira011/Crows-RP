@@ -8,10 +8,13 @@ source "${SCRIPT_DIR}/lib/production-common.sh"
 load_env_production
 REPO_ROOT="${CROWS_HEALTH_ROOT:-}"
 if [[ -z "$REPO_ROOT" || ! -d "$REPO_ROOT" ]]; then
+  REPO_ROOT="${CROWS_LIVE_ROOT:-}"
+fi
+if [[ -z "$REPO_ROOT" || ! -d "$REPO_ROOT" ]]; then
   REPO_ROOT="${CURRENT_LINK}"
 fi
 [[ -d "$REPO_ROOT" ]] || REPO_ROOT="${REPO_LINK}"
-[[ -d "$REPO_ROOT" ]] || die "Checkout não encontrado (current/repository)"
+[[ -d "$REPO_ROOT" ]] || die "Checkout não encontrado (live/current/repository)"
 
 API_PORT="${PUBLIC_API_PORT:-8080}"
 UDP_PORT="${GAME_SERVER_PORT:-4000}"

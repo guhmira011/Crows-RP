@@ -120,6 +120,20 @@ curl -fsS http://127.0.0.1:8080/ready
 
 ### Deploys seguintes (manual)
 
+No servidor atual (stack live em `/home/crowsrp/Desktop/Crows-RP`):
+
+```bash
+sudo /home/crowsrp/deploy.sh
+# equivalente:
+sudo /home/crowsrp/Desktop/Crows-RP/scripts/deploy-live.sh --ref origin/main
+```
+
+Isso faz: `git pull` → prepare SkyMP (startPoints + gamemode) → build backend → `compose up` → health check.
+
+Envs de produção ficam em `/opt/crows-rp/secrets/env.production` (ver `/home/crowsrp/ENVS.txt`).
+
+Fluxo alternativo com releases em `/opt/crows-rp/releases`:
+
 ```bash
 cd /opt/crows-rp/current   # ou o clone
 sudo ./scripts/deploy-production.sh --ref main

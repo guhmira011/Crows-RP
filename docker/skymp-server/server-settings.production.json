@@ -16,6 +16,9 @@
   "offlineMode": false,
   "port": 4000,
   "gamemodePath": "./gamemode.js",
+  "damageMultFormulaSettings": {
+    "multiplier": 1
+  },
   "startPoints": [
     {
       "pos": [
