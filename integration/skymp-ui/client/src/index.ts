@@ -3,8 +3,11 @@ import { LOG_PREFIX } from "./constants";
 import { HudController } from "./HudController";
 import { NetworkUiBridge } from "./NetworkUiBridge";
 import { NotificationController } from "./NotificationController";
+import { ProgressionApplicator } from "./ProgressionApplicator";
 import { PingService } from "./PingService";
+import { DamageFloaters } from "./DamageFloaters";
 import type { SkyrimPlatformApi } from "./types";
+import { DX_SCAN_CODE_L } from "./types";
 import { UiEventBus } from "./UiEventBus";
 
 export { UiEventBus } from "./UiEventBus";
@@ -12,6 +15,8 @@ export { NetworkUiBridge } from "./NetworkUiBridge";
 export { PingService } from "./PingService";
 export { HudController } from "./HudController";
 export { NotificationController } from "./NotificationController";
+export { ProgressionApplicator } from "./ProgressionApplicator";
+export { DamageFloaters } from "./DamageFloaters";
 
 const INJECT_UI_JS = `
 (function(){
@@ -129,6 +134,94 @@ export function startCrowsUiClient(sp: SkyrimPlatformApi, options?: CrowsUiClien
   hud.setFeatures({ hud: features.hud, hunger: features.hunger });
 
   const notifications = new NotificationController(bridge, log);
+  const progression = new ProgressionApplicator(sp, (m) => log(`[PROG] ${m}`));
+  const damageFloaters = new DamageFloaters(sp, (m) => log(`[DMG] ${m}`));
+  try {
+    damageFloaters.start();
+  } catch (err) {
+    log(`DamageFloaters start falhou: ${err instanceof Error ? err.message : String(err)}`);
+  }
+
+  // UI → servidor: alocação
+  bridge.onUiEvent(UiEventNames.ProgressionAllocateSkills, (payload) => {
+    maybeSend(UiEventNames.ProgressionAllocateSkills, (payload as Record<string, unknown>) || {});
+  });
+  bridge.onUiEvent(UiEventNames.ProgressionAllocateVital, (payload) => {
+    maybeSend(UiEventNames.ProgressionAllocateVital, (payload as Record<string, unknown>) || {});
+  });
+  bridge.onUiEvent(UiEventNames.ProgressionRequest, () => {
+    maybeSend(UiEventNames.ProgressionRequest, {});
+  });
+
+  // Tecla L — abre/fecha painel (Input.isKeyPressed + buttonEvent fallback)
+  let panelOpen = false;
+  let lWasDown = false;
+  let inputLogged = false;
+  const keyL = Number(sp.DxScanCode?.L ?? DX_SCAN_CODE_L);
+
+  const resolveInput = () => {
+    const root = sp as SkyrimPlatformApi & { Input?: { isKeyPressed: (k: number) => boolean } };
+    return root.Input ?? (globalThis as { Input?: { isKeyPressed: (k: number) => boolean } }).Input ?? null;
+  };
+
+  const setBrowserFocus = (focused: boolean) => {
+    try {
+      if (typeof sp.browser.setFocused === "function") sp.browser.setFocused(focused);
+      if (typeof sp.browser.setVisible === "function") sp.browser.setVisible(true);
+    } catch {
+      /* ignore */
+    }
+  };
+
+  const togglePanel = (source: string) => {
+    panelOpen = !panelOpen;
+    if (panelOpen) {
+      bridge.emitToUi(UiEventNames.ProgressionAllocationOpen, { source });
+      maybeSend(UiEventNames.ProgressionRequest, {});
+      setBrowserFocus(true);
+      log(`hotkey open panel source=${source}`);
+    } else {
+      bridge.emitToUi(UiEventNames.ProgressionAllocationClose, { source });
+      setBrowserFocus(false);
+      log(`hotkey close panel source=${source}`);
+    }
+  };
+
+  const onUpdateHotkey = () => {
+    try {
+      const tickResult = progression.tick();
+      if (tickResult && tickResult.perkPointsAdded > 0) {
+        maybeSend("progression:perk:ack", { amount: tickResult.perkPointsAdded });
+      }
+      const input = resolveInput();
+      if (!inputLogged) {
+        inputLogged = true;
+        log(`Input API ${input ? "ok" : "AUSENTE"} keyL=${keyL}`);
+      }
+      const pressed = Boolean(input && typeof input.isKeyPressed === "function" && input.isKeyPressed(keyL));
+      if (pressed && !lWasDown) togglePanel("update-L");
+      lWasDown = pressed;
+    } catch (err) {
+      if (!inputLogged) {
+        inputLogged = true;
+        log(`hotkey erro: ${err instanceof Error ? err.message : String(err)}`);
+      }
+    }
+  };
+  try {
+    sp.on("update", onUpdateHotkey);
+  } catch (err) {
+    log(`update hotkey indisponível: ${err instanceof Error ? err.message : String(err)}`);
+  }
+  try {
+    sp.on("buttonEvent", (e: unknown) => {
+      const ev = e as { code?: number; isDown?: boolean; isPressed?: boolean };
+      if (Number(ev.code) !== keyL) return;
+      if (ev.isDown || (ev.isPressed && !lWasDown)) togglePanel("buttonEvent-L");
+    });
+  } catch {
+    /* buttonEvent pode não existir */
+  }
 
   const ping = new PingService(
     (payload) => maybeSend(UiEventNames.HudPing, payload),
@@ -234,6 +327,26 @@ export function startCrowsUiClient(sp: SkyrimPlatformApi, options?: CrowsUiClien
               : undefined,
           );
           break;
+        case UiEventNames.ProgressionApply: {
+          // Papyrus só no tick(`update`); aqui só enfileira snapshot autoritativo
+          progression.apply(rest as never);
+          bridge.emitToUi(UiEventNames.ProgressionUpdate, rest);
+          break;
+        }
+        case UiEventNames.ProgressionUpdate: {
+          // HUD/UI only — NÃO aplicar ActorValues (payload parcial do HudService zerava H/M/S)
+          bridge.emitToUi(UiEventNames.ProgressionUpdate, rest);
+          break;
+        }
+        case UiEventNames.ProgressionAllocationOpen:
+          bridge.emitToUi(UiEventNames.ProgressionAllocationOpen, rest);
+          break;
+        case UiEventNames.ProgressionAllocationClose:
+          bridge.emitToUi(UiEventNames.ProgressionAllocationClose, rest);
+          break;
+        case UiEventNames.ProgressionAllocationToggle:
+          bridge.emitToUi(UiEventNames.ProgressionAllocationToggle, rest);
+          break;
         default:
           break;
       }
@@ -310,9 +423,49 @@ export function startCrowsUiClient(sp: SkyrimPlatformApi, options?: CrowsUiClien
     },
   };
 
+  // Encadeia o relay (TimeService/outros plugins também usam __crowsOnCustomPacket).
+  // Rebind periódico evita perder o handler se outro plugin sobrescrever sem encadear.
+  const bindCustomPacketRelay = () => {
+    try {
+      const g = globalThis as unknown as {
+        __crowsOnCustomPacket?: (raw: string) => void;
+        __crowsUiCustomPacketBound?: (raw: string) => void;
+      };
+      if (g.__crowsUiCustomPacketBound === onCustomFromServer) return;
+      const prev = g.__crowsOnCustomPacket;
+      const chained = (raw: string) => {
+        try {
+          onCustomFromServer(raw);
+        } catch {
+          /* ignore */
+        }
+        if (typeof prev === "function" && prev !== chained && prev !== onCustomFromServer) {
+          try {
+            prev(raw);
+          } catch {
+            /* ignore */
+          }
+        }
+      };
+      g.__crowsOnCustomPacket = chained;
+      g.__crowsUiCustomPacketBound = onCustomFromServer;
+    } catch {
+      /* ignore */
+    }
+  };
+  bindCustomPacketRelay();
   try {
-    (globalThis as unknown as { __crowsOnCustomPacket?: (raw: string) => void }).__crowsOnCustomPacket =
-      onCustomFromServer;
+    if (typeof sp.on === "function") {
+      sp.on("update", () => {
+        // barato: só rebind se alguém removeu nosso marker
+        try {
+          const g = globalThis as unknown as { __crowsUiCustomPacketBound?: unknown };
+          if (g.__crowsUiCustomPacketBound !== onCustomFromServer) bindCustomPacketRelay();
+        } catch {
+          /* ignore */
+        }
+      });
+    }
   } catch {
     /* ignore */
   }
@@ -339,6 +492,9 @@ function pushLocalHud(bridge: NetworkUiBridge, sp: SkyrimPlatformApi): void {
     hunger: 100,
     latencyMs: null,
     connectionStatus: connected ? "online" : "connecting",
+    xp: 0,
+    xpIntoLevel: 0,
+    xpRequiredForNext: null,
   });
   bridge.emitToUi(UiEventNames.UiShow, null);
 }

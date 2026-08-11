@@ -12,6 +12,10 @@ export interface PlayerHudState {
   hunger: number;
   latencyMs: number | null;
   connectionStatus: ConnectionStatus;
+  /** Crows XP (autoritativo). */
+  xp: number;
+  xpIntoLevel: number;
+  xpRequiredForNext: number | null;
 }
 
 export interface HudIdentityChanged {
@@ -19,6 +23,24 @@ export interface HudIdentityChanged {
   level?: number;
   profession?: string | null;
   faction?: string | null;
+}
+
+export interface HudProgressionChanged {
+  xp?: number;
+  xpIntoLevel?: number;
+  xpRequiredForNext?: number | null;
+  allocation?: ProgressionAllocationState;
+}
+
+export interface ProgressionAllocationState {
+  unspentSkillPoints: number;
+  unspentPerkPoints: number;
+  unspentVitalChoices: number;
+  healthBonus: number;
+  magickaBonus: number;
+  staminaBonus: number;
+  skills: Record<string, number>;
+  perkPointsApplied: number;
 }
 
 export interface HudVitalsChanged {
@@ -75,6 +97,9 @@ export const DEFAULT_HUD_UI_STATE: HudUiState = {
   hunger: 100,
   latencyMs: null,
   connectionStatus: "connecting",
+  xp: 0,
+  xpIntoLevel: 0,
+  xpRequiredForNext: null,
   isVisible: true,
 };
 

@@ -150,6 +150,15 @@ if [[ -f "$SPAWN_SRC" ]]; then
   cp -a "$SPAWN_SRC" "${WORK}/crows-spawn/attach-player-spawn.js"
 fi
 
+# world loot guard
+LOOT_ROOT="${REPO_ROOT}/integration/crows-loot"
+if [[ -f "${LOOT_ROOT}/gamemode/attach-crows-loot.js" && -f "${LOOT_ROOT}/dist/src/index.js" ]]; then
+  mkdir -p "${WORK}/crows-loot/gamemode" "${WORK}/crows-loot/config" "${WORK}/crows-loot/dist"
+  cp -a "${LOOT_ROOT}/gamemode/attach-crows-loot.js" "${WORK}/crows-loot/gamemode/attach-crows-loot.js"
+  cp -a "${LOOT_ROOT}/config/loot-policy.json" "${WORK}/crows-loot/config/loot-policy.json"
+  cp -a "${LOOT_ROOT}/dist/." "${WORK}/crows-loot/dist/"
+fi
+
 # HUD server (opcional)
 HUD_SRC="${REPO_ROOT}/integration/skymp-ui"
 if [[ -d "${HUD_SRC}/server" ]]; then
@@ -197,11 +206,44 @@ cat >"${WORK}/gamemode.js" <<JS
     }
 
     try {
+      const attachLoot = require("/work/crows-loot/gamemode/attach-crows-loot.js");
+      global.__crowsLoot = attachLoot(mp, {
+        configPath: "/work/crows-loot/config/loot-policy.json",
+        getHud: () => global.__crowsHud || null,
+        log: (m) => console.log(m),
+      });
+      console.log("[CROWS_LOOT] WorldLootGuard anexado");
+    } catch (e) {
+      console.warn("[CROWS_LOOT] nao carregado:", e && e.message);
+    }
+
+    try {
       const monsters = require("/work/crows-monsters/dist/src/index.js");
       if (typeof monsters.attachCrowsMonsters === "function") {
+        let serviceKey = process.env.SKYRPR_SERVICE_KEY || "";
+        if (!serviceKey) {
+          try {
+            const fs = require("fs");
+            const keyFile = process.env.SKYRPR_SERVICE_KEY_FILE || "/run/secrets/game_server_service_key";
+            if (fs.existsSync(keyFile)) serviceKey = String(fs.readFileSync(keyFile, "utf8")).trim();
+          } catch (_) {}
+        }
         global.__crowsMonsters = monsters.attachCrowsMonsters({
           mp,
           configRoot: "/work/crows-monsters",
+          apiBase: process.env.SKYRPR_API_BASE || "http://backend:8080",
+          serviceKey,
+          resolveCharacterId: (userId) => {
+            try {
+              const auth = global.__crowsAuth;
+              const binding = auth && auth.registry && auth.registry.get
+                ? auth.registry.get(userId)
+                : null;
+              return binding && binding.characterId ? String(binding.characterId) : undefined;
+            } catch (_) {
+              return undefined;
+            }
+          },
           log: (m) => console.log(m),
         });
         console.log("[CROWS_ENCOUNTER] MonsterEncounterService anexado");

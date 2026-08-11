@@ -6,6 +6,9 @@ export type SkyMpApi = {
   onLoginAttempt?: (profileId: number) => boolean;
   kick: (userId: number) => void;
   on?: (event: string, handler: (...args: unknown[]) => void) => void;
+  get?: (formId: number, propertyName: string) => unknown;
+  getUserActor?: (userId: number) => number;
+  getUserByActor?: (actorFormId: number) => number;
 };
 
 export type AuthServiceOptions = {
@@ -58,7 +61,10 @@ export class AuthService {
       });
 
       mp.on("connect", (userId: unknown) => {
-        this.log(`connect userId=${Number(userId)}`);
+        const id = Number(userId);
+        this.log(`connect userId=${id}`);
+        // Binding assíncrono: userId → profileId → characterId (necessário para combat XP).
+        void this.tryBindUser(mp, id);
       });
     }
 
@@ -66,7 +72,62 @@ export class AuthService {
     if (this.kickTimer) clearInterval(this.kickTimer);
     this.kickTimer = setInterval(() => {
       void this.processPendingKicks(mp);
+      // Re-tenta bind de players online ainda sem characterId.
+      void this.rebindOnlinePlayers(mp);
     }, 2000);
+  }
+
+  private resolveProfileIdForUser(mp: SkyMpApi, userId: number): number | null {
+    try {
+      if (typeof mp.getUserActor === "function" && typeof mp.get === "function") {
+        const actorId = mp.getUserActor(userId);
+        if (actorId) {
+          const pid = mp.get(Number(actorId), "profileId");
+          if (pid != null) return Number(pid);
+        }
+      }
+      if (typeof mp.get !== "function") return null;
+      const online = (mp.get(0, "onlinePlayers") as number[]) || [];
+      for (const actorId of online) {
+        const uid =
+          typeof mp.getUserByActor === "function" ? mp.getUserByActor(Number(actorId)) : undefined;
+        if (uid !== undefined && Number(uid) !== userId) continue;
+        const pid = mp.get(Number(actorId), "profileId");
+        if (pid != null && (uid !== undefined || online.length === 1)) return Number(pid);
+      }
+    } catch {
+      /* ignore */
+    }
+    return null;
+  }
+
+  async tryBindUser(mp: SkyMpApi, userId: number): Promise<void> {
+    if (this.registry.get(userId)) return;
+    const profileId = this.resolveProfileIdForUser(mp, userId);
+    if (profileId == null) {
+      this.log(`tryBindUser userId=${userId} sem profileId ainda`);
+      return;
+    }
+    const ok = await this.bindAfterAuth(userId, profileId);
+    this.log(`tryBindUser userId=${userId} profileId=${profileId} ok=${ok}`);
+  }
+
+  async rebindOnlinePlayers(mp: SkyMpApi): Promise<void> {
+    try {
+      if (typeof mp.get !== "function") return;
+      const online = (mp.get(0, "onlinePlayers") as number[]) || [];
+      for (const actorId of online) {
+        let userId: number | undefined;
+        if (typeof mp.getUserByActor === "function") {
+          const u = mp.getUserByActor(Number(actorId));
+          if (typeof u === "number" && u >= 0) userId = u;
+        }
+        if (userId === undefined) continue;
+        await this.tryBindUser(mp, userId);
+      }
+    } catch (err) {
+      this.log(`rebindOnlinePlayers: ${String(err)}`);
+    }
   }
 
   async processPendingKicks(mp: SkyMpApi): Promise<void> {

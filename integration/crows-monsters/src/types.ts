@@ -80,6 +80,19 @@ export interface MonsterTemplate {
   displayName: string;
   baseFormId: number;
   baseFormDesc: string;
+  /** Espelho documental — XP autoritativo fica no backend (combat_xp_rewards). */
+  baseXp?: number;
+  xpPerLevel?: number;
+}
+
+export interface CrowsMobMeta {
+  spawnedByCrows: true;
+  monsterId: string;
+  templateId: string;
+  level: number;
+  zoneId: string;
+  tier?: string;
+  lootTable?: string;
 }
 
 export interface SpawnedMonster {
@@ -88,6 +101,10 @@ export interface SpawnedMonster {
   templateId: string;
   level: number;
   position: Vec3;
+  /** true após edge alive→dead reportado (evita reenvio local). */
+  deathReported?: boolean;
+  /** Snapshot de inventário nativo no spawn (DEBUG / baseline). */
+  inventoryAtSpawn?: InventoryEntry[];
 }
 
 export interface EncounterPlayer {
@@ -163,4 +180,7 @@ export interface WorldAdapter {
   setMonsterInventory?(formId: number, entries: InventoryEntry[]): void;
   /** Lê inventário atual (testes / debug). */
   getMonsterInventory?(formId: number): InventoryEntry[] | undefined;
+  /** Metadata Crows para corpse loot seletivo (`private.crowsMob`). */
+  setCrowsMobMeta?(formId: number, meta: CrowsMobMeta): void;
+  getCrowsMobMeta?(formId: number): CrowsMobMeta | undefined;
 }

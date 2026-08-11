@@ -35,6 +35,29 @@ test("unknown event rejected", () => {
   assert.equal(bus.emit("hack:root", {}), false);
 });
 
+test("progression allocate events accepted", () => {
+  const bus = new UiEventBus({ log: () => undefined });
+  let skills = 0;
+  let vital = 0;
+  let request = 0;
+  bus.subscribe("progression:allocate:skills", () => {
+    skills += 1;
+  });
+  bus.subscribe("progression:allocate:vital", () => {
+    vital += 1;
+  });
+  bus.subscribe("progression:request", () => {
+    request += 1;
+  });
+  assert.equal(bus.emit("progression:allocate:skills", { allocations: { OneHanded: 3 } }), true);
+  assert.equal(bus.emit("progression:allocate:vital", { vital: "Health" }), true);
+  assert.equal(bus.emit("progression:request", null), true);
+  assert.equal(skills, 1);
+  assert.equal(vital, 1);
+  assert.equal(request, 1);
+  assert.equal(bus.emit("progression:allocate:vital", { vital: "Nope" }), false);
+});
+
 test("invalid payload rejected — state untouched by handler", () => {
   const bus = new UiEventBus({ log: () => undefined });
   let called = false;

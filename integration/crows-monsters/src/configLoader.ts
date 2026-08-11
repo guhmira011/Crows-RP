@@ -83,6 +83,8 @@ export function loadMonsterTemplates(filePath: string): MonsterTemplate[] {
       displayName: string;
       baseFormId: string | number;
       baseFormDesc: string;
+      baseXp?: number;
+      xpPerLevel?: number;
     }>;
   };
   if (!Array.isArray(raw.templates) || raw.templates.length === 0) {
@@ -93,6 +95,8 @@ export function loadMonsterTemplates(filePath: string): MonsterTemplate[] {
     displayName: t.displayName,
     baseFormId: parseFormId(t.baseFormId),
     baseFormDesc: t.baseFormDesc,
+    baseXp: typeof t.baseXp === "number" ? t.baseXp : undefined,
+    xpPerLevel: typeof t.xpPerLevel === "number" ? t.xpPerLevel : undefined,
   }));
 }
 

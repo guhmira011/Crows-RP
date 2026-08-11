@@ -31,9 +31,12 @@ await esbuild.build({
 (function crowsUiBootstrap() {
   function say(msg) {
     try {
-      if (typeof log === "function") log(msg);
-      else if (typeof printConsole === "function") printConsole(msg);
+      if (typeof skyrimPlatform !== "undefined" && skyrimPlatform && typeof skyrimPlatform.printConsole === "function") {
+        skyrimPlatform.printConsole(msg);
+      }
     } catch (_) {}
+    try { if (typeof printConsole === "function") printConsole(msg); } catch (_) {}
+    try { if (typeof log === "function") log(msg); } catch (_) {}
   }
   try {
     var sp = (typeof skyrimPlatform !== "undefined") ? skyrimPlatform : null;
@@ -46,9 +49,9 @@ await esbuild.build({
       return;
     }
     CrowsUiClient.attachToSkyrimPlatform(sp);
-    say("[CROWS_UI] bootstrap OK");
+    say("[CROWS_UI] bootstrap OK — tecla L abre alocacao");
   } catch (e) {
-    say("[CROWS_UI] bootstrap skip: " + (e && e.message ? e.message : String(e)));
+    say("[CROWS_UI] bootstrap FAIL: " + (e && e.message ? e.message : String(e)));
   }
 })();
 `,

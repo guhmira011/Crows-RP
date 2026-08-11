@@ -1,8 +1,8 @@
-import { UiEventNames } from "../../shared/UiEventNames";
 import type {
   HudConnectionChanged,
   HudEconomyChanged,
   HudIdentityChanged,
+  HudProgressionChanged,
   HudVitalsChanged,
   PlayerHudState,
   UiNotification,
@@ -23,6 +23,7 @@ import {
   NullProfessionProvider,
   ProvisionalEconomyHudProvider,
 } from "./providers";
+import { UiEventNames } from "../../shared/UiEventNames";
 
 export type SkyMpServerApi = {
   sendCustomPacket(userId: number, jsonContent: string): void;
@@ -191,7 +192,7 @@ export class HudService {
     const state: PlayerHudState = {
       characterId: binding.characterId,
       characterName: characterName || "Desconhecido",
-      level: 1, // Character Level Service ainda não existe — default documentado
+      level: 1,
       profession,
       faction,
       gold, // ProvisionalEconomyHudProvider → 0
@@ -200,6 +201,9 @@ export class HudService {
       hunger,
       latencyMs: null,
       connectionStatus: "online",
+      xp: 0,
+      xpIntoLevel: 0,
+      xpRequiredForNext: null,
     };
 
     this.repo.set(userId, {
@@ -222,6 +226,16 @@ export class HudService {
     const patched = this.repo.patch(userId, v.value as HudIdentityChanged);
     if (!patched) return;
     this.send(userId, UiEventNames.HudIdentityUpdate, v.value);
+  }
+
+  updateProgression(userId: number, payload: HudProgressionChanged): void {
+    const patched = this.repo.patch(userId, {
+      xp: payload.xp,
+      xpIntoLevel: payload.xpIntoLevel,
+      xpRequiredForNext: payload.xpRequiredForNext,
+    });
+    if (!patched) return;
+    this.send(userId, UiEventNames.ProgressionUpdate, payload);
   }
 
   updateVitals(userId: number, payload: HudVitalsChanged): void {

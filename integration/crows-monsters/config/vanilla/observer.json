@@ -1,0 +1,6 @@
+{
+  "enabled": true,
+  "discoveryIntervalMs": 1000,
+  "comment": "Lista vazia = observar qualquer interior carregado pelo SkyMP (npcSettings já bloqueia exterior).",
+  "allowedCells": []
+}

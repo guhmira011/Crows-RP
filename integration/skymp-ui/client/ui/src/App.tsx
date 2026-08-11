@@ -18,6 +18,10 @@ export function App() {
   const applyVitals = useHudStore((s) => s.applyVitals);
   const applyEconomy = useHudStore((s) => s.applyEconomy);
   const applyConnection = useHudStore((s) => s.applyConnection);
+  const applyProgression = useHudStore((s) => s.applyProgression);
+  const openAllocation = useHudStore((s) => s.openAllocation);
+  const closeAllocation = useHudStore((s) => s.closeAllocation);
+  const toggleAllocation = useHudStore((s) => s.toggleAllocation);
   const showNotification = useHudStore((s) => s.showNotification);
   const clearNotification = useHudStore((s) => s.clearNotification);
   const setVisible = useHudStore((s) => s.setVisible);
@@ -61,6 +65,22 @@ export function App() {
               /* status offline — HUD pode permanecer visível mostrando OFFLINE */
             }
             break;
+          case UiEventNames.ProgressionUpdate:
+            applyProgression(payload);
+            break;
+          case UiEventNames.ProgressionAllocationOpen:
+            openAllocation(payload);
+            sendToClient(UiEventNames.ProgressionRequest, { at: Date.now() });
+            break;
+          case UiEventNames.ProgressionAllocationClose:
+            closeAllocation();
+            break;
+          case UiEventNames.ProgressionAllocationToggle:
+            toggleAllocation();
+            if (useHudStore.getState().allocationOpen) {
+              sendToClient(UiEventNames.ProgressionRequest, { at: Date.now() });
+            }
+            break;
           case UiEventNames.NotificationShow:
             showNotification(payload);
             break;
@@ -100,6 +120,10 @@ export function App() {
     applyVitals,
     applyEconomy,
     applyConnection,
+    applyProgression,
+    openAllocation,
+    closeAllocation,
+    toggleAllocation,
     showNotification,
     clearNotification,
     setVisible,

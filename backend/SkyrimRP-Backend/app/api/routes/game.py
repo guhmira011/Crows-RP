@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import time
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
@@ -39,8 +40,18 @@ from app.adapters.inventory.skymp import (
     INVENTORY_QUERY_QUEUE_KEY,
     INVENTORY_QUERY_RESULT_PREFIX,
 )
-from app.api.dependencies import get_inventory_transaction_service
+from app.api.dependencies import get_inventory_transaction_service, get_progression_service, get_combat_service, get_allocation_service
 from app.services.inventory.transactions import InventoryTransactionService
+from app.services.progression.progression_service import ProgressionService
+from app.services.progression.allocation_service import AllocationService
+from app.services.combat.combat_service import CombatService
+from app.schemas.combat import CombatKillRequest, CombatKillResponse, CombatSpawnRegisterRequest
+from app.schemas.progression import (
+    AcknowledgePerkPointsRequest,
+    AllocateSkillsRequest,
+    AllocateVitalRequest,
+)
+from app.api.routes.progression import allocation_to_response
 from app.models import EngineProfile
 from sqlalchemy import select
 from app.schemas import (
@@ -336,11 +347,12 @@ async def inventory_mutate_result(body: InventoryMutateResultBody, redis=Depends
 async def inventory_character_ready(
     body: CharacterInventoryReadyRequest,
     service: InventoryTransactionService = Depends(get_inventory_transaction_service),
+    progression: ProgressionService = Depends(get_progression_service),
     tickets: GameTicketService = Depends(get_game_ticket_service),
     db: AsyncSession = Depends(get_db),
     redis=Depends(get_redis),
 ):
-    """Chamado pelo gamemode após spawn/actor pronto — processa comandos pendentes."""
+    """Chamado pelo gamemode após spawn/actor pronto — processa comandos pendentes + sync progressão."""
     character_id = body.characterId
     if character_id is None:
         try:
@@ -360,6 +372,7 @@ async def inventory_character_ready(
         ex=300,
     )
     result = await service.process_pending_commands(character_id)
+    progression_payload = await progression.on_character_ready(character_id)
     await db.commit()
     return {
         "characterId": str(character_id),
@@ -367,7 +380,174 @@ async def inventory_character_ready(
         "applied": result.applied,
         "failed": result.failed,
         "remaining": result.remaining,
+        "progression": progression_payload,
     }
+
+
+@router.get(
+    "/internal/v1/game/characters/{character_id}/progression",
+    dependencies=[Depends(require_service_key)],
+)
+async def internal_get_progression(
+    character_id: UUID,
+    progression: ProgressionService = Depends(get_progression_service),
+):
+    """SkyMP/gamemode: estado autoritativo de XP/Level (Crows Level)."""
+    return await progression.sync_payload(character_id)
+
+
+@router.get(
+    "/internal/v1/game/admin/pending-progression-syncs",
+    dependencies=[Depends(require_service_key)],
+)
+async def pending_progression_syncs(
+    progression: ProgressionService = Depends(get_progression_service),
+    limit: int = 50,
+):
+    """Consome fila Redis progression:sync:queue para o gamemode aplicar no cliente."""
+    items = await progression.drain_pending_syncs(limit=limit)
+    return {"updates": items}
+
+
+@router.post(
+    "/internal/v1/game/characters/{character_id}/progression/perk-points/ack",
+    dependencies=[Depends(require_service_key)],
+)
+async def ack_perk_points_applied(
+    character_id: UUID,
+    body: AcknowledgePerkPointsRequest,
+    allocation: AllocationService = Depends(get_allocation_service),
+    db: AsyncSession = Depends(get_db),
+):
+    """Gamemode confirma que addPerkPoints foi aplicado no ator do jogador."""
+    result = await allocation.acknowledge_perk_points_applied(character_id, body.amount)
+    await db.commit()
+    return {
+        "ok": True,
+        "characterId": str(character_id),
+        "spent": result.spent,
+        "allocation": allocation_to_response(result.allocation).model_dump(),
+    }
+
+
+@router.post(
+    "/internal/v1/game/characters/{character_id}/progression/allocate/skills",
+    dependencies=[Depends(require_service_key)],
+)
+async def internal_allocate_skills(
+    character_id: UUID,
+    body: AllocateSkillsRequest,
+    allocation: AllocationService = Depends(get_allocation_service),
+    progression: ProgressionService = Depends(get_progression_service),
+    db: AsyncSession = Depends(get_db),
+):
+    """Gamemode aloca skill points em nome do personagem (CEF sem JWT)."""
+    result = await allocation.allocate_skills(character_id, body.allocations)
+    snap = await progression.get_for_character(character_id, use_cache=False)
+    await db.commit()
+    return {
+        "ok": True,
+        "characterId": str(character_id),
+        "spent": result.spent,
+        "event": result.event,
+        "allocation": allocation_to_response(result.allocation).model_dump(),
+        "level": snap.level,
+        "xp": snap.xp,
+    }
+
+
+@router.post(
+    "/internal/v1/game/characters/{character_id}/progression/allocate/vital",
+    dependencies=[Depends(require_service_key)],
+)
+async def internal_allocate_vital(
+    character_id: UUID,
+    body: AllocateVitalRequest,
+    allocation: AllocationService = Depends(get_allocation_service),
+    progression: ProgressionService = Depends(get_progression_service),
+    db: AsyncSession = Depends(get_db),
+):
+    """Gamemode aloca escolha Health/Magicka/Stamina em nome do personagem."""
+    result = await allocation.allocate_vital(character_id, body.vital)
+    snap = await progression.get_for_character(character_id, use_cache=False)
+    await db.commit()
+    return {
+        "ok": True,
+        "characterId": str(character_id),
+        "spent": result.spent,
+        "vital": result.vital,
+        "event": result.event,
+        "allocation": allocation_to_response(result.allocation).model_dump(),
+        "level": snap.level,
+        "xp": snap.xp,
+    }
+
+
+@router.post(
+    "/internal/v1/game/combat/spawn",
+    dependencies=[Depends(require_service_key)],
+)
+async def combat_register_spawn(
+    body: CombatSpawnRegisterRequest,
+    combat: CombatService = Depends(get_combat_service),
+    db: AsyncSession = Depends(get_db),
+):
+    """Gamemode registra spawn server-side (Crows place ou vanilla discovery)."""
+    payload = await combat.register_spawn(
+        spawn_id=body.spawnId,
+        template_id=body.templateId,
+        level=body.level,
+        encounter_id=body.encounterId,
+        zone_id=body.zoneId,
+        base_form_desc=body.baseFormDesc,
+        reference_form_desc=body.referenceFormDesc,
+        cell_desc=body.cellDesc,
+    )
+    await db.commit()
+    return {"ok": True, **payload}
+
+
+@router.post(
+    "/internal/v1/game/combat/kill",
+    response_model=CombatKillResponse,
+    dependencies=[Depends(require_service_key)],
+)
+async def combat_report_kill(
+    body: CombatKillRequest,
+    combat: CombatService = Depends(get_combat_service),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Gamemode reporta morte de spawn. XP é calculado no servidor.
+    Body NÃO deve conter amount — se enviado, é ignorado pelo schema.
+    """
+    result = await combat.report_kill(
+        killer_character_id=body.killerCharacterId,
+        spawn_id=body.spawnId,
+        template_id=body.templateId,
+        monster_level=body.monsterLevel,
+        encounter_id=body.encounterId,
+        base_form_desc=body.baseFormDesc,
+        reference_form_desc=body.referenceFormDesc,
+        cell_desc=body.cellDesc,
+        killer_actor_form_id=body.killerActorFormId,
+    )
+    await db.commit()
+    xp = result.xp_result
+    return CombatKillResponse(
+        awarded=result.awarded,
+        idempotentReplay=result.idempotent_replay,
+        spawnId=result.spawn_id,
+        templateId=result.template_id,
+        amount=result.amount,
+        sourceRule=result.source_rule,
+        previousXp=xp.previous_xp if xp else None,
+        newXp=xp.new_xp if xp else None,
+        previousLevel=xp.previous_level if xp else None,
+        newLevel=xp.new_level if xp else None,
+        levelUp=bool(xp.level_up) if xp else False,
+        reason=result.reason,
+    )
 
 
 @router.post(

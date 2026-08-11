@@ -3,17 +3,21 @@ import type { EncounterDespawnService } from "./EncounterDespawnService";
 import type { EncounterSpawner } from "./EncounterSpawner";
 import type { SpawnPointSelector } from "./SpawnPointSelector";
 import type { ZoneRegistry } from "./ZoneRegistry";
+import type { CombatApiClient } from "./CombatApi";
 import type {
   Clock,
   Encounter,
   EncounterPlayer,
   RandomSource,
+  SpawnedMonster,
   Vec3,
   WorldAdapter,
   ZoneConfig,
   ZoneTrackerEvent,
 } from "./types";
 import { createEncounterId, distance3 } from "./util/helpers";
+
+export type ResolveCharacterId = (userId: number) => string | undefined;
 
 /**
  * Owns encounter lifecycle: create, group players, spawn, despawn, cooldown.
@@ -30,6 +34,8 @@ export class EncounterManager {
     private readonly clock: Clock,
     private readonly random: RandomSource,
     private readonly log: EncounterLogger,
+    private readonly combatApi?: CombatApiClient,
+    private readonly resolveCharacterId?: ResolveCharacterId,
   ) {}
 
   handleTrackerEvent(event: ZoneTrackerEvent): void {
@@ -48,6 +54,7 @@ export class EncounterManager {
 
   /** Process despawn timers + pack-wipe clear — call from service tick. */
   tick(): void {
+    this.pollMonsterDeaths();
     this.pollPackWipes();
     this.processClearTimers();
     const expired = this.despawn.collectExpired(this.encounters.values());
@@ -298,6 +305,102 @@ export class EncounterManager {
         `encounter=${enc.encounterId} pack wiped — corpses linger ${waitSec}s then clearRespawn`,
       );
     }
+  }
+
+  /**
+   * Detecta alive→dead por monstro e reporta kill ao backend (XP autoritativo).
+   * Gamemode não envia amount — só spawnId + killerCharacterId.
+   * Fase 1: NÃO gera/muta loot — apenas log DEBUG do inventário nativo.
+   */
+  private pollMonsterDeaths(): void {
+    if (!this.world.isMonsterDead) return;
+    for (const enc of this.encounters.values()) {
+      if (enc.state !== "ACTIVE" && enc.state !== "DESPAWN_PENDING") continue;
+      for (const monster of enc.monsters) {
+        if (monster.deathReported) continue;
+        if (this.world.isMonsterDead(monster.formId) !== true) continue;
+        monster.deathReported = true;
+        this.logNativeInventoryOnDeath(monster);
+        if (this.combatApi) {
+          void this.reportMonsterKill(enc, monster);
+        }
+      }
+    }
+  }
+
+  /** DEBUG only — não muta inventário. */
+  private logNativeInventoryOnDeath(monster: SpawnedMonster): void {
+    const debug = String(process.env.CROWS_LOOT_DEBUG || "")
+      .trim()
+      .toLowerCase();
+    if (!(debug === "1" || debug === "true" || debug === "yes" || debug === "on")) {
+      return;
+    }
+    const inventoryAfterDeath = this.world.getMonsterInventory?.(monster.formId) ?? [];
+    this.log.spawn(
+      JSON.stringify({
+        event: "crows_mob_death_inventory",
+        level: "DEBUG",
+        templateId: monster.templateId,
+        formId: `0x${monster.formId.toString(16)}`,
+        monsterId: monster.monsterId,
+        inventoryBeforeDeath: monster.inventoryAtSpawn ?? [],
+        inventoryAfterDeath,
+      }),
+    );
+  }
+
+  private async reportMonsterKill(enc: Encounter, monster: SpawnedMonster): Promise<void> {
+    if (!this.combatApi) return;
+    const killer = this.resolveKiller(enc, monster);
+    if (!killer) {
+      this.log.spawn(
+        `encounter=${enc.encounterId} monster=${monster.monsterId} dead sem killer resolvido — XP ignorado`,
+      );
+      return;
+    }
+    try {
+      const result = await this.combatApi.reportKill({
+        spawnId: monster.monsterId,
+        killerCharacterId: killer.characterId,
+        templateId: monster.templateId,
+        monsterLevel: monster.level,
+        encounterId: enc.encounterId,
+      });
+      this.log.spawn(
+        `encounter=${enc.encounterId} kill monster=${monster.monsterId} template=${monster.templateId} killer=${killer.characterId} awarded=${result?.awarded ?? false} amount=${result?.amount ?? 0}`,
+      );
+    } catch (e) {
+      this.log.spawn(`encounter=${enc.encounterId} kill report failed monster=${monster.monsterId}: ${e}`);
+    }
+  }
+
+  private resolveKiller(
+    enc: Encounter,
+    monster: SpawnedMonster,
+  ): { userId: number; characterId: string } | null {
+    if (!this.resolveCharacterId || enc.players.size === 0) return null;
+
+    let candidate: EncounterPlayer | undefined;
+    if (enc.players.size === 1) {
+      candidate = [...enc.players.values()][0];
+    } else {
+      let bestDist = Number.POSITIVE_INFINITY;
+      for (const p of enc.players.values()) {
+        const snap = this.world.getPlayer(p.userId);
+        if (!snap) continue;
+        const d = distance3(snap.position, monster.position);
+        if (d < bestDist) {
+          bestDist = d;
+          candidate = p;
+        }
+      }
+      if (!candidate) candidate = [...enc.players.values()][0];
+    }
+    if (!candidate) return null;
+    const characterId = this.resolveCharacterId(candidate.userId);
+    if (!characterId) return null;
+    return { userId: candidate.userId, characterId };
   }
 
   private processClearTimers(): void {

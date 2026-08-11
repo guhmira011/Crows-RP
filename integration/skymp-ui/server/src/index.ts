@@ -17,6 +17,11 @@ export * from "./providers";
 export function attachCrowsHud(options: HudServiceOptions): HudService {
   const service = new HudService(options);
   service.attach();
+  try {
+    (globalThis as { __crowsHud?: HudService }).__crowsHud = service;
+  } catch {
+    /* ignore */
+  }
   return service;
 }
 

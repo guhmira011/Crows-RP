@@ -2,9 +2,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import * as path from "node:path";
 import { createTestEncounterService } from "../src/index";
+import { APPLY_ZONE_LOOT_ON_SPAWN } from "../src/EncounterSpawner";
 import { ManualClock, SeededRandom } from "../src/util/helpers";
 import { loadZoneConfig, loadMonsterTemplates } from "../src/configLoader";
 import type { ZoneConfig } from "../src/types";
+import { rollMonsterLoot, validateLootConfig } from "../src/LootTable";
 
 const CONFIG_ROOT = path.resolve(__dirname, "..", "..");
 
@@ -75,28 +77,68 @@ test("config loads Whiterun Plains with 8 spawn points and weak wildlife templat
     zone.spawnTable.map((s) => s.templateId).sort(),
     ["skeever", "spider", "wolf"],
   );
+  // Config de loot antigo permanece carregável (reuso futuro), mas não é aplicada no spawn.
   assert.ok(zone.loot);
   assert.equal(zone.loot!.countMin, 0);
   assert.equal(zone.loot!.countMax, 5);
   assert.ok(zone.loot!.entries.length >= 5);
 });
 
-test("spawned monsters receive random loot stacks between 0 and 5", () => {
+test("fase 1: spawn NÃO chama setMonsterInventory; registra crowsMob; loot antigo não aplicado", () => {
+  assert.equal(APPLY_ZONE_LOOT_ON_SPAWN, false);
+
   const { service, world, zone } = setup(99);
+  const beforeCalls = world.setMonsterInventoryCalls;
   placeInZone(world, 1, zone, 8);
   service.tick();
 
   const enc = service.manager.listEncounters()[0];
   assert.ok(enc);
   assert.ok(enc.monsters.length >= 1);
+  assert.equal(world.setMonsterInventoryCalls, beforeCalls);
+
   for (const monster of enc.monsters) {
     const inv = world.getMonsterInventory(monster.formId) ?? [];
-    assert.ok(inv.length >= 0 && inv.length <= 5);
-    for (const entry of inv) {
-      assert.ok(entry.baseId > 0);
-      assert.ok(entry.count >= 1);
-    }
+    assert.equal(inv.length, 0, "inventário nativo in-memory começa vazio sem override");
+    const meta = world.getCrowsMobMeta(monster.formId);
+    assert.ok(meta);
+    assert.equal(meta!.spawnedByCrows, true);
+    assert.equal(meta!.templateId, monster.templateId);
+    assert.equal(meta!.monsterId, monster.monsterId);
+    assert.equal(meta!.zoneId, zone.zoneId);
   }
+});
+
+test("loot antigo (rollMonsterLoot) continua compilando e funcional, mas não é aplicado no spawn", () => {
+  const { zone } = loadPoC();
+  assert.ok(zone.loot);
+  validateLootConfig(zone.loot!, "test");
+  const rolled = rollMonsterLoot(zone.loot!, new SeededRandom(1));
+  assert.ok(Array.isArray(rolled));
+  for (const e of rolled) {
+    assert.ok(e.baseId > 0);
+    assert.ok(e.count >= 1);
+  }
+});
+
+test("fase 1: morte NÃO muta inventário", () => {
+  const { service, world, zone } = setup(11);
+  placeInZone(world, 1, zone, 5);
+  service.tick();
+  const enc = service.manager.listEncounters()[0];
+  assert.ok(enc);
+  const monster = enc.monsters[0];
+  // Simula inventário nativo presente sem ter vindo do loot procedural
+  world.setMonsterInventory(monster.formId, [{ baseId: 0x3ad74, count: 1 }]);
+  const callsAfterSeed = world.setMonsterInventoryCalls;
+  const before = world.getMonsterInventory(monster.formId);
+
+  world.killMonster(monster.formId);
+  service.manager.tick();
+
+  assert.equal(monster.deathReported, true);
+  assert.equal(world.setMonsterInventoryCalls, callsAfterSeed);
+  assert.deepEqual(world.getMonsterInventory(monster.formId), before);
 });
 
 test("first player entering zone creates encounter with 1–maxAlive monsters", () => {
@@ -331,4 +373,67 @@ test("killing entire pack while staying in zone respawns after clearRespawnSecon
   assert.ok(encs[0].players.has(1));
   assert.ok(encs[0].monsters.length >= 1);
   assert.ok(encs[0].monsters.every((m) => !firstForms.includes(m.formId)));
+});
+
+test("monster death reports kill to combat API with characterId (no XP amount)", async () => {
+  const { zone, templates } = loadPoC();
+  assert.ok(templates.every((t) => typeof t.baseXp === "number" && t.baseXp! > 0));
+
+  const clock = new ManualClock(2_000_000);
+  const random = new SeededRandom(7);
+  const calls: Array<Record<string, unknown>> = [];
+  const combatApi = {
+    async registerSpawn(payload: {
+      spawnId: string;
+      templateId: string;
+      level: number;
+      encounterId?: string;
+      zoneId?: string;
+    }) {
+      calls.push({ type: "spawn", ...payload });
+    },
+    async reportKill(payload: {
+      spawnId: string;
+      killerCharacterId: string;
+      templateId?: string;
+      monsterLevel?: number;
+      encounterId?: string;
+    }) {
+      calls.push({ type: "kill", ...payload });
+      return { awarded: true, amount: 40, idempotentReplay: false };
+    },
+  };
+
+  const { service, world } = createTestEncounterService({
+    zoneConfig: zone,
+    templates,
+    clock,
+    random,
+    autoStartTracker: false,
+    log: () => undefined,
+    combatApi,
+    resolveCharacterId: (userId) => (userId === 1 ? "char-uuid-1" : undefined),
+  });
+
+  placeInZone(world, 1, zone, 3);
+  service.tick();
+  const enc = service.manager.listEncounters()[0];
+  assert.ok(enc);
+  assert.ok(calls.some((c) => c.type === "spawn"));
+
+  const monster = enc.monsters[0];
+  assert.ok(monster);
+  world.killMonster(monster.formId);
+  service.tick();
+  // async report — give microtask a turn
+  await Promise.resolve();
+  await Promise.resolve();
+
+  const kill = calls.find((c) => c.type === "kill");
+  assert.ok(kill);
+  assert.equal(kill.spawnId, monster.monsterId);
+  assert.equal(kill.killerCharacterId, "char-uuid-1");
+  assert.equal(kill.templateId, monster.templateId);
+  assert.equal("amount" in kill, false);
+  assert.equal(monster.deathReported, true);
 });

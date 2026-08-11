@@ -94,6 +94,32 @@
   font-weight: 600;
 }
 
+.crows-identity__xp {
+  width: 100%;
+  margin-top: 0.35rem;
+  min-width: 10rem;
+}
+
+.crows-identity__xp-track {
+  height: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--crows-border);
+  overflow: hidden;
+}
+
+.crows-identity__xp-fill {
+  height: 100%;
+  background: var(--crows-gold);
+  transition: width 0.25s ease;
+}
+
+.crows-identity__xp-label {
+  margin-top: 0.2rem;
+  font-size: calc(0.65rem * var(--ui-scale));
+  color: var(--crows-muted);
+  letter-spacing: 0.04em;
+}
+
 .crows-bars {
   display: flex;
   flex-direction: column;
@@ -186,4 +212,144 @@
     --safe-bottom: 32px;
     --safe-left: 32px;
   }
+}
+
+/* Level-up allocation overlay */
+.crows-levelup {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  background: rgba(4, 5, 8, 0.55);
+}
+
+.crows-levelup__panel {
+  width: min(28rem, 92vw);
+  max-height: min(80vh, 36rem);
+  overflow: auto;
+  padding: 1.25rem 1.4rem;
+  background: rgba(10, 11, 14, 0.94);
+  border: 1px solid var(--crows-border);
+  color: var(--crows-silver, #e8eaed);
+  font-family: var(--hud-font-body, "Segoe UI", serif);
+}
+
+.crows-levelup__eyebrow {
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  font-size: 0.7rem;
+  color: var(--crows-gold);
+}
+
+.crows-levelup__title {
+  margin: 0.25rem 0 0.35rem;
+  font-family: var(--hud-font-display);
+  font-size: 1.45rem;
+  font-weight: 500;
+}
+
+.crows-levelup__sub {
+  margin: 0 0 1rem;
+  font-size: 0.85rem;
+  color: var(--crows-muted);
+}
+
+.crows-levelup__section {
+  margin-bottom: 1rem;
+}
+
+.crows-levelup__section h3 {
+  margin: 0 0 0.5rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.crows-levelup__vitals {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.4rem;
+}
+
+.crows-levelup__vitals button,
+.crows-levelup__skill-actions button,
+.crows-levelup__confirm,
+.crows-levelup__dismiss {
+  pointer-events: auto;
+  cursor: pointer;
+  border: 1px solid var(--crows-border);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--crows-silver, #e8eaed);
+  padding: 0.45rem 0.6rem;
+  font-size: 0.85rem;
+}
+
+.crows-levelup__vitals button:hover:not(:disabled),
+.crows-levelup__confirm:hover:not(:disabled) {
+  border-color: var(--crows-gold);
+  color: var(--crows-gold);
+}
+
+.crows-levelup__vitals button:disabled,
+.crows-levelup__skill-actions button:disabled,
+.crows-levelup__confirm:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.crows-levelup__hint {
+  margin: 0.4rem 0 0;
+  font-size: 0.75rem;
+  color: var(--crows-muted);
+}
+
+.crows-levelup__skills {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.crows-levelup__skills li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.crows-levelup__skill-name small {
+  display: block;
+  color: var(--crows-muted);
+  font-size: 0.7rem;
+}
+
+.crows-levelup__skill-actions {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.crows-levelup__skill-actions button {
+  min-width: 2rem;
+}
+
+.crows-levelup__footer {
+  margin-top: 0.75rem;
+}
+
+.crows-levelup__confirm {
+  width: 100%;
+  background: rgba(184, 151, 74, 0.12);
+  border-color: rgba(184, 151, 74, 0.45);
+  color: var(--crows-gold);
+}
+
+.crows-levelup__dismiss {
+  margin-top: 0.75rem;
+  width: 100%;
+  font-size: 0.8rem;
+  color: var(--crows-muted);
 }

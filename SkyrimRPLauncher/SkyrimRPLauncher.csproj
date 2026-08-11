@@ -32,6 +32,8 @@
 
   <ItemGroup>
     <None Include="..\integration\skymp-auth\client-plugin\skyrp-auth-bootstrap.js" Link="Assets\skyrp-auth-bootstrap.js" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Update="public-host.settings.example.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Update="public-host.settings.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Condition="Exists('public-host.settings.json')" />
   </ItemGroup>
 
 </Project>

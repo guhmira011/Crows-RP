@@ -4,25 +4,33 @@
       "templateId": "wolf",
       "displayName": "Wolf",
       "baseFormId": "0x00023ABE",
-      "baseFormDesc": "23abe:Skyrim.esm"
+      "baseFormDesc": "23abe:Skyrim.esm",
+      "baseXp": 40,
+      "xpPerLevel": 8
     },
     {
       "templateId": "skeever",
       "displayName": "Skeever",
       "baseFormId": "0x00023AB7",
-      "baseFormDesc": "23ab7:Skyrim.esm"
+      "baseFormDesc": "23ab7:Skyrim.esm",
+      "baseXp": 25,
+      "xpPerLevel": 5
     },
     {
       "templateId": "mudcrab",
       "displayName": "Mudcrab",
       "baseFormId": "0x000E4010",
-      "baseFormDesc": "e4010:Skyrim.esm"
+      "baseFormDesc": "e4010:Skyrim.esm",
+      "baseXp": 20,
+      "xpPerLevel": 4
     },
     {
       "templateId": "spider",
       "displayName": "Frostbite Spider",
       "baseFormId": "0x00023AAA",
-      "baseFormDesc": "23aaa:Skyrim.esm"
+      "baseFormDesc": "23aaa:Skyrim.esm",
+      "baseXp": 500,
+      "xpPerLevel": 0
     }
   ]
 }

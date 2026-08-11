@@ -35,6 +35,12 @@ from app.services.role_service import RoleService
 from app.adapters.inventory.skymp import SkyMpInventoryAdapter
 from app.adapters.inventory.protocol import GameInventoryAdapter
 from app.services.inventory.lock import InventoryDistributedLock
+from app.services.progression.cache import ProgressionCache
+from app.services.progression.experience_service import ExperienceService
+from app.services.progression.lock import ProgressionDistributedLock
+from app.services.progression.progression_service import ProgressionService
+from app.services.progression.allocation_service import AllocationService
+from app.services.combat.combat_service import CombatService
 
 
 @dataclass
@@ -237,6 +243,62 @@ async def get_inventory_transaction_service(
         audit=InventoryAuditService(db),
         lock=InventoryDistributedLock(redis),
     )
+
+
+async def get_experience_service(
+    db: AsyncSession = Depends(get_db),
+    redis=Depends(get_redis),
+    audit: AuditService = Depends(get_audit_service),
+) -> ExperienceService:
+    cache = ProgressionCache(redis)
+    return ExperienceService(
+        db,
+        redis,
+        audit=audit,
+        lock=ProgressionDistributedLock(redis),
+        cache=cache,
+    )
+
+
+async def get_allocation_service(
+    db: AsyncSession = Depends(get_db),
+    redis=Depends(get_redis),
+    experience: ExperienceService = Depends(get_experience_service),
+    audit: AuditService = Depends(get_audit_service),
+) -> AllocationService:
+    cache = ProgressionCache(redis)
+    return AllocationService(
+        db,
+        redis,
+        experience=experience,
+        audit=audit,
+        lock=ProgressionDistributedLock(redis),
+        cache=cache,
+    )
+
+
+async def get_progression_service(
+    db: AsyncSession = Depends(get_db),
+    redis=Depends(get_redis),
+    experience: ExperienceService = Depends(get_experience_service),
+    allocation: AllocationService = Depends(get_allocation_service),
+) -> ProgressionService:
+    return ProgressionService(
+        db,
+        redis,
+        experience=experience,
+        allocation=allocation,
+        cache=ProgressionCache(redis),
+    )
+
+
+async def get_combat_service(
+    db: AsyncSession = Depends(get_db),
+    redis=Depends(get_redis),
+    experience: ExperienceService = Depends(get_experience_service),
+    audit: AuditService = Depends(get_audit_service),
+) -> CombatService:
+    return CombatService(db, redis, experience=experience, audit=audit)
 
 
 def require_permission(*permission_codes: str) -> Callable[..., Coroutine[Any, Any, AuthContext]]:

@@ -12,13 +12,13 @@ namespace SkyrimRPLauncher.Tests;
 
 public sealed class DynamicClientConfigurationServiceTests
 {
-    private static GameConnectionTicket Ticket(string address = "152.243.189.244", int port = 4000) =>
+    private static GameConnectionTicket Ticket(string address = "", int port = 0) =>
         new()
         {
             Ticket = "test-ticket-value-not-logged",
             ExpiresAt = DateTimeOffset.UtcNow.AddMinutes(1),
-            ServerAddress = address,
-            ServerPort = port
+            ServerAddress = string.IsNullOrEmpty(address) ? ProductionEndpoints.ServerAddress : address,
+            ServerPort = port > 0 ? port : ProductionEndpoints.ServerPort
         };
 
     private static (string root, string skyrim, DynamicClientConfigurationService svc) CreateFixture()
@@ -108,7 +108,7 @@ public sealed class DynamicClientConfigurationServiceTests
             Assert.DoesNotContain("203.0.113.50", neu, StringComparison.Ordinal);
             Assert.DoesNotContain("old-session", neu, StringComparison.Ordinal);
             Assert.DoesNotContain("profileId", neu, StringComparison.OrdinalIgnoreCase);
-            Assert.Contains(ticket.ServerAddress, neu, StringComparison.Ordinal);
+            Assert.Contains(ProductionEndpoints.ServerAddress, neu, StringComparison.Ordinal);
             // Sem erro de "180 != 156"
             Assert.DoesNotContain("156", result.Message, StringComparison.Ordinal);
         }
@@ -292,12 +292,12 @@ public sealed class DynamicClientConfigurationServiceTests
         try
         {
             await File.WriteAllTextAsync(SettingsPath(skyrim), OtherRpSettings180(), new UTF8Encoding(false));
-            var ticket = Ticket("152.243.189.244", 4000);
+            var ticket = Ticket(ProductionEndpoints.ServerAddress, ProductionEndpoints.ServerPort);
             Assert.True((await svc.WriteSkyMpClientSettingsAsync(skyrim, ticket)).Success);
 
             using var doc = JsonDocument.Parse(await File.ReadAllTextAsync(SettingsPath(skyrim)));
-            Assert.Equal("152.243.189.244", doc.RootElement.GetProperty("server-ip").GetString());
-            Assert.Equal(4000, doc.RootElement.GetProperty("server-port").GetInt32());
+            Assert.Equal(ProductionEndpoints.ServerAddress, doc.RootElement.GetProperty("server-ip").GetString());
+            Assert.Equal(ProductionEndpoints.ServerPort, doc.RootElement.GetProperty("server-port").GetInt32());
             Assert.Equal(ProductionEndpoints.ApiBaseUrl, doc.RootElement.GetProperty("master").GetString());
             Assert.Equal(ProductionEndpoints.GameServerId, doc.RootElement.GetProperty("server-master-key").GetString());
             Assert.True(doc.RootElement.GetProperty("server-info-ignore").GetBoolean());

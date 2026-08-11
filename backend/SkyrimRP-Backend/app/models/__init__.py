@@ -196,6 +196,16 @@ from app.models.inventory import (  # noqa: E402
     InventoryTransactionRow,
 )
 
+# Progression Service (imported for Alembic / create_all)
+from app.models.progression import (  # noqa: E402
+    CharacterProgressionRow,
+    LevelProgressionRow,
+    XpTransactionRow,
+)
+
+# Combat XP rewards
+from app.models.combat import CombatXpRewardRow, CombatXpReferenceOverrideRow  # noqa: E402
+
 __all__ = [
     "Account",
     "AccountRole",
@@ -203,8 +213,12 @@ __all__ = [
     "AdminAction",
     "AuditLog",
     "Character",
+    "CharacterProgressionRow",
     "CharacterStatus",
+    "CombatXpRewardRow",
+    "CombatXpReferenceOverrideRow",
     "EngineProfile",
+    "LevelProgressionRow",
     "GameTicket",
     "GameTicketStatus",
     "InventoryAuditLogRow",
@@ -228,4 +242,5 @@ __all__ = [
     "Role",
     "RolePermission",
     "ServerPolicy",
+    "XpTransactionRow",
 ]

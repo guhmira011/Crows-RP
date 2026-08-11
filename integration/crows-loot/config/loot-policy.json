@@ -1,0 +1,19 @@
+{
+  "allowWorldPickup": false,
+  "allowContainerLoot": true,
+  "allowCorpseLoot": false,
+  "allowCrowsMonsterLoot": false,
+  "allowVanillaCorpseLoot": false,
+  "allowHarvest": false,
+  "allowMining": false,
+  "allowPlayerDrops": true,
+  "allowServerSpawned": true,
+  "blockedMessage": "Este item não pode ser coletado.",
+  "miningEditorIdPatterns": [
+    "mineore",
+    "orevein",
+    "mining"
+  ],
+  "notificationCooldownMs": 2500,
+  "repeatLogCooldownMs": 10000
+}

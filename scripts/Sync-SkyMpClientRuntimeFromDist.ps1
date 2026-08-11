@@ -17,6 +17,7 @@
   Depois rode:
     .\scripts\Patch-SkyMpClientAuthBypass.ps1
     .\scripts\Patch-SkyMpClientHudRelay.ps1
+    .\scripts\Patch-SkyMpClientWorldNpc.ps1
 #>
 param(
   [string]$DistClient = "",

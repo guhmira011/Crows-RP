@@ -56,6 +56,12 @@ class PermissionCodes:
     ECONOMY_READ = "economy.read"
     ECONOMY_ADJUST = "economy.adjust"
 
+    PROGRESSION_VIEW = "progression.view"
+    PROGRESSION_HISTORY_VIEW = "progression.history.view"
+    PROGRESSION_XP_GRANT = "progression.xp.grant"
+    PROGRESSION_XP_REMOVE = "progression.xp.remove"
+    PROGRESSION_LEVEL_SET = "progression.level.set"
+
     ROLES_READ = "roles.read"
     ROLES_ASSIGN = "roles.assign"
     ROLES_MANAGE = "roles.manage"
@@ -120,6 +126,11 @@ ALL_PERMISSIONS: Final[tuple[tuple[str, str, str], ...]] = (
     (PermissionCodes.INVENTORY_CANCEL_PENDING, "Cancelar comando pendente", "Cancelar comandos de inventário ainda não aplicados"),
     (PermissionCodes.ECONOMY_READ, "Ler economia", ""),
     (PermissionCodes.ECONOMY_ADJUST, "Ajustar economia", ""),
+    (PermissionCodes.PROGRESSION_VIEW, "Ver progressão", "Consultar XP/Level de personagens"),
+    (PermissionCodes.PROGRESSION_HISTORY_VIEW, "Ver histórico de XP", "Consultar ledger de transações de XP"),
+    (PermissionCodes.PROGRESSION_XP_GRANT, "Conceder XP", "Conceder experiência administrativamente"),
+    (PermissionCodes.PROGRESSION_XP_REMOVE, "Remover XP", "Remover experiência administrativamente"),
+    (PermissionCodes.PROGRESSION_LEVEL_SET, "Definir level", "Definir nível convertendo para XP mínimo"),
     (PermissionCodes.ROLES_READ, "Ler roles", ""),
     (PermissionCodes.ROLES_ASSIGN, "Atribuir roles", ""),
     (PermissionCodes.ROLES_MANAGE, "Gerenciar roles", ""),
@@ -193,6 +204,11 @@ _ADMIN_EXTRA = (
     PermissionCodes.INVENTORY_VIEW_AUDIT,
     PermissionCodes.INVENTORY_CANCEL_PENDING,
     PermissionCodes.ECONOMY_READ,
+    PermissionCodes.PROGRESSION_VIEW,
+    PermissionCodes.PROGRESSION_HISTORY_VIEW,
+    PermissionCodes.PROGRESSION_XP_GRANT,
+    PermissionCodes.PROGRESSION_XP_REMOVE,
+    PermissionCodes.PROGRESSION_LEVEL_SET,
     PermissionCodes.AUDIT_READ,
     PermissionCodes.WHITELIST_READ,
     PermissionCodes.WHITELIST_MANAGE,

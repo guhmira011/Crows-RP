@@ -3,6 +3,7 @@ import {
   validateHudConnection,
   validateHudEconomy,
   validateHudIdentity,
+  validateHudProgression,
   validateHudVitals,
   validateNotification,
   validatePing,
@@ -51,7 +52,30 @@ function defaultValidate(eventName: UiEventName, payload: unknown): ValidationRe
     case UiEventNames.UiShow:
     case UiEventNames.UiHide:
     case UiEventNames.HudRequestState:
+    case UiEventNames.ProgressionAllocationOpen:
+    case UiEventNames.ProgressionAllocationClose:
+    case UiEventNames.ProgressionAllocationToggle:
+    case UiEventNames.ProgressionRequest:
+    case UiEventNames.ProgressionApply:
       return { ok: true, value: payload ?? null };
+    case UiEventNames.ProgressionUpdate:
+      return validateHudProgression(payload ?? {});
+    case UiEventNames.ProgressionAllocateSkills: {
+      if (!payload || typeof payload !== "object") return { ok: false, error: "allocations_invalid" };
+      const allocations = (payload as { allocations?: unknown }).allocations;
+      if (!allocations || typeof allocations !== "object") {
+        return { ok: false, error: "allocations_invalid" };
+      }
+      return { ok: true, value: payload };
+    }
+    case UiEventNames.ProgressionAllocateVital: {
+      if (!payload || typeof payload !== "object") return { ok: false, error: "vital_invalid" };
+      const vital = (payload as { vital?: unknown }).vital;
+      if (vital !== "Health" && vital !== "Magicka" && vital !== "Stamina") {
+        return { ok: false, error: "vital_invalid" };
+      }
+      return { ok: true, value: payload };
+    }
     default:
       return { ok: false, error: "unknown_event" };
   }

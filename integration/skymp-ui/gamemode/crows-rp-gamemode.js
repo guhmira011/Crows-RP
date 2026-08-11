@@ -86,6 +86,14 @@
   }
 
   try {
+    // PoC loot de cadáveres desativada (conflito Activate/SkyMP).
+    // Mobs + XP permanecem via crows-monsters abaixo.
+    console.log("[CROWS_LOOT] PoC desativada — WorldLootGuard nao anexado");
+  } catch (e) {
+    console.error("[CROWS_LOOT] falha ao anexar:", e && e.stack ? e.stack : e);
+  }
+
+  try {
     if (typeof mp === "undefined") return;
     const monstersAttach = resolveMonstersAttach();
     if (!monstersAttach) {
@@ -117,15 +125,15 @@
     }
     if (!clock) {
       console.warn("[CROWS_CLOCK] attach-world-clock.js nao encontrado");
-      return;
+    } else {
+      global.__crowsWorldClock = require(clock)(mp, {
+        startHour: 22,
+        timeScale: 8,
+        broadcastMs: 5000,
+        log: (m) => console.log(m),
+      });
+      console.log("[CROWS_CLOCK] WorldClock anexado");
     }
-    global.__crowsWorldClock = require(clock)(mp, {
-      startHour: 22,
-      timeScale: 8,
-      broadcastMs: 5000,
-      log: (m) => console.log(m),
-    });
-    console.log("[CROWS_CLOCK] WorldClock anexado");
   } catch (e) {
     console.error("[CROWS_CLOCK] falha ao anexar:", e && e.stack ? e.stack : e);
   }

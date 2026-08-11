@@ -1,4 +1,11 @@
-import type { InventoryEntry, PlayerSnapshot, SpawnRequest, Vec3, WorldAdapter } from "../types";
+import type {
+  CrowsMobMeta,
+  InventoryEntry,
+  PlayerSnapshot,
+  SpawnRequest,
+  Vec3,
+  WorldAdapter,
+} from "../types";
 
 export interface InMemoryMonster {
   formId: number;
@@ -8,6 +15,7 @@ export interface InMemoryMonster {
   level: number;
   isDead: boolean;
   inventory: InventoryEntry[];
+  crowsMob?: CrowsMobMeta;
 }
 
 /**
@@ -17,6 +25,8 @@ export class InMemoryWorldAdapter implements WorldAdapter {
   private nextFormId = 0xff100000;
   readonly monsters = new Map<number, InMemoryMonster>();
   readonly players = new Map<number, PlayerSnapshot>();
+  /** Contador para testes — spawn não deve chamar setMonsterInventory na fase 1. */
+  setMonsterInventoryCalls = 0;
 
   setPlayer(player: PlayerSnapshot): void {
     this.players.set(player.userId, { ...player, position: [...player.position] as Vec3 });
@@ -56,6 +66,7 @@ export class InMemoryWorldAdapter implements WorldAdapter {
   }
 
   setMonsterInventory(formId: number, entries: InventoryEntry[]): void {
+    this.setMonsterInventoryCalls += 1;
     const m = this.monsters.get(formId);
     if (!m) return;
     m.inventory = entries.map((e) => ({ baseId: e.baseId, count: e.count }));
@@ -65,6 +76,17 @@ export class InMemoryWorldAdapter implements WorldAdapter {
     const m = this.monsters.get(formId);
     if (!m) return undefined;
     return m.inventory.map((e) => ({ ...e }));
+  }
+
+  setCrowsMobMeta(formId: number, meta: CrowsMobMeta): void {
+    const m = this.monsters.get(formId);
+    if (!m) return;
+    m.crowsMob = { ...meta, spawnedByCrows: true };
+  }
+
+  getCrowsMobMeta(formId: number): CrowsMobMeta | undefined {
+    const m = this.monsters.get(formId);
+    return m?.crowsMob ? { ...m.crowsMob } : undefined;
   }
 
   despawnMonster(formId: number): void {
