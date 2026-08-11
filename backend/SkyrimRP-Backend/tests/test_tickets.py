@@ -76,8 +76,10 @@ async def test_master_compat_session(client: AsyncClient):
     assert isinstance(user["id"], int)
     assert user["id"] >= 1
 
+    # Reconnect após restart do game server: mesma session deve resolver
     replay = await client.get(f"/api/servers/skyrp-local-1/sessions/{ticket}")
-    assert replay.status_code == 404
+    assert replay.status_code == 200
+    assert replay.json()["user"]["id"] == user["id"]
 
 
 @pytest.mark.asyncio

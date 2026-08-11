@@ -91,6 +91,10 @@ services:
       SKYRPR_API_BASE: http://backend:8080
       SKYRPR_SERVICE_KEY_FILE: /run/secrets/game_server_service_key
       SKYRPR_SERVER_ID: ${GAME_SERVER_ID:-crows-rp-1}
+      CROWS_LOOT_DEBUG: ${CROWS_LOOT_DEBUG:-0}
+      ALLOW_CROWS_MONSTER_LOOT: ${ALLOW_CROWS_MONSTER_LOOT:-false}
+      ALLOW_VANILLA_CORPSE_LOOT: ${ALLOW_VANILLA_CORPSE_LOOT:-false}
+      ALLOW_CORPSE_LOOT: ${ALLOW_CORPSE_LOOT:-false}
     secrets:
       - game_server_service_key
     volumes:

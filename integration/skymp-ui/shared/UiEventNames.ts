@@ -13,6 +13,14 @@ export const UiEventNames = {
   NotificationClear: "notification:clear",
   UiShow: "ui:show",
   UiHide: "ui:hide",
+  ProgressionUpdate: "progression:update",
+  ProgressionAllocationOpen: "progression:allocation:open",
+  ProgressionAllocationClose: "progression:allocation:close",
+  ProgressionAllocationToggle: "progression:allocation:toggle",
+  ProgressionAllocateSkills: "progression:allocate:skills",
+  ProgressionAllocateVital: "progression:allocate:vital",
+  ProgressionApply: "progression:apply",
+  ProgressionRequest: "progression:request",
 } as const;
 
 export type UiEventName = (typeof UiEventNames)[keyof typeof UiEventNames];
@@ -36,6 +44,8 @@ export const DEFAULT_UI_FEATURES = {
   currency: true,
   /** Ping RTT via HudService (hud:ping/hud:pong). */
   latency: true,
+  /** Painel de alocação pós-level-up. */
+  progression: true,
 } as const;
 
 export type UiFeatureFlags = {

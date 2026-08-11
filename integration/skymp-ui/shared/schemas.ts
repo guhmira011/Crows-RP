@@ -6,8 +6,10 @@ import {
   type HudIdentityChanged,
   type HudPingPayload,
   type HudPongPayload,
+  type HudProgressionChanged,
   type HudVitalsChanged,
   type PlayerHudState,
+  type ProgressionAllocationState,
   type UiNotification,
 } from "./HudPayloads";
 import { isUiEventName, type UiEventName } from "./UiEventNames";
@@ -102,6 +104,24 @@ export function validatePlayerHudState(raw: unknown): ValidationResult<PlayerHud
     return { ok: false, error: "connectionStatus_invalid" };
   }
 
+  let xp = 0;
+  if (o.xp !== undefined) {
+    if (!isInt(o.xp) || o.xp < 0) return { ok: false, error: "xp_invalid" };
+    xp = o.xp;
+  }
+  let xpIntoLevel = 0;
+  if (o.xpIntoLevel !== undefined) {
+    if (!isInt(o.xpIntoLevel) || o.xpIntoLevel < 0) return { ok: false, error: "xpIntoLevel_invalid" };
+    xpIntoLevel = o.xpIntoLevel;
+  }
+  let xpRequiredForNext: number | null = null;
+  if (o.xpRequiredForNext !== undefined && o.xpRequiredForNext !== null) {
+    if (!isInt(o.xpRequiredForNext) || o.xpRequiredForNext < 0) {
+      return { ok: false, error: "xpRequiredForNext_invalid" };
+    }
+    xpRequiredForNext = o.xpRequiredForNext;
+  }
+
   return {
     ok: true,
     value: {
@@ -116,6 +136,9 @@ export function validatePlayerHudState(raw: unknown): ValidationResult<PlayerHud
       hunger: o.hunger,
       latencyMs: (o.latencyMs ?? null) as number | null,
       connectionStatus: o.connectionStatus as ConnectionStatus,
+      xp,
+      xpIntoLevel,
+      xpRequiredForNext,
     },
   };
 }
@@ -216,6 +239,57 @@ export function validateHudConnection(raw: unknown): ValidationResult<HudConnect
       return { ok: false, error: "connectionStatus_invalid" };
     }
     out.connectionStatus = o.connectionStatus as ConnectionStatus;
+  }
+  return { ok: true, value: out };
+}
+
+export function validateHudProgression(raw: unknown): ValidationResult<HudProgressionChanged> {
+  if (!raw || typeof raw !== "object") return { ok: false, error: "progression_not_object" };
+  const o = raw as Record<string, unknown>;
+  const out: HudProgressionChanged = {};
+  if (o.xp !== undefined) {
+    if (!isInt(o.xp) || o.xp < 0) return { ok: false, error: "xp_invalid" };
+    out.xp = o.xp;
+  }
+  if (o.xpIntoLevel !== undefined) {
+    if (!isInt(o.xpIntoLevel) || o.xpIntoLevel < 0) return { ok: false, error: "xpIntoLevel_invalid" };
+    out.xpIntoLevel = o.xpIntoLevel;
+  }
+  if (o.xpRequiredForNext !== undefined) {
+    if (o.xpRequiredForNext === null) {
+      out.xpRequiredForNext = null;
+    } else if (!isInt(o.xpRequiredForNext) || o.xpRequiredForNext < 0) {
+      return { ok: false, error: "xpRequiredForNext_invalid" };
+    } else {
+      out.xpRequiredForNext = o.xpRequiredForNext;
+    }
+  }
+  if (o.allocation !== undefined) {
+    if (!o.allocation || typeof o.allocation !== "object") {
+      return { ok: false, error: "allocation_invalid" };
+    }
+    const a = o.allocation as Record<string, unknown>;
+    const skills =
+      a.skills && typeof a.skills === "object" ? (a.skills as Record<string, number>) : {};
+    const n = (...vals: unknown[]) => {
+      for (const v of vals) {
+        if (v === undefined || v === null || v === "") continue;
+        const x = Number(v);
+        if (Number.isFinite(x)) return x;
+      }
+      return 0;
+    };
+    const allocation: ProgressionAllocationState = {
+      unspentSkillPoints: n(a.unspentSkillPoints, a.unspent_skill_points),
+      unspentPerkPoints: n(a.unspentPerkPoints, a.unspent_perk_points),
+      unspentVitalChoices: n(a.unspentVitalChoices, a.unspent_vital_choices),
+      healthBonus: n(a.healthBonus, a.health_bonus),
+      magickaBonus: n(a.magickaBonus, a.magicka_bonus),
+      staminaBonus: n(a.staminaBonus, a.stamina_bonus),
+      skills,
+      perkPointsApplied: n(a.perkPointsApplied, a.perk_points_applied),
+    };
+    out.allocation = allocation;
   }
   return { ok: true, value: out };
 }

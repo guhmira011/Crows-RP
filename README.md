@@ -78,6 +78,8 @@ O bootstrap (idempotente):
 4. Clona/compila SkyMP do **upstream oficial** no commit de `deploy/versions.env` (cache local)
 5. Builda imagens, sobe o stack e roda health checks
 
+Guia curto de IP público (Windows/Docker/amigo): [docs/PUBLIC_HOST_SETUP.md](docs/PUBLIC_HOST_SETUP.md)
+
 ### Passo 4 — Ajustar rede pública
 
 Edite (não imprime secrets no terminal):

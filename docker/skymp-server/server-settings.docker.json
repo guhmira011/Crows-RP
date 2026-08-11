@@ -1,5 +1,7 @@
 {
-  "npcEnabled": false,
+  "npcEnabled": true,
+  "npcAllowPlayableRaces": true,
+  "npcAllowCrimeFactionActors": true,
   "loadOrder": [
     "/skyrim/Data/Skyrim.esm",
     "/skyrim/Data/Update.esm",
@@ -26,5 +28,26 @@
   ],
   "master": "http://backend:8080",
   "dataDir": "data",
-  "npcSettings": {}
+  "npcSettings": {
+    "Skyrim.esm": {
+      "spawnInInterior": true,
+      "spawnInExterior": false
+    },
+    "Update.esm": {
+      "spawnInInterior": true,
+      "spawnInExterior": false
+    },
+    "Dawnguard.esm": {
+      "spawnInInterior": true,
+      "spawnInExterior": false
+    },
+    "HearthFires.esm": {
+      "spawnInInterior": true,
+      "spawnInExterior": false
+    },
+    "Dragonborn.esm": {
+      "spawnInInterior": true,
+      "spawnInExterior": false
+    }
+  }
 }

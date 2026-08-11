@@ -1,4 +1,13 @@
-import type { InventoryEntry, PlayerSnapshot, SpawnRequest, Vec3, WorldAdapter } from "../types";
+import type {
+  CrowsMobMeta,
+  InventoryEntry,
+  PlayerSnapshot,
+  SpawnRequest,
+  Vec3,
+  WorldAdapter,
+} from "../types";
+
+const CROWS_MOB_PROP = "private.crowsMob";
 
 export interface SkyMpApi {
   get?(formId: number, propertyName: string): unknown;
@@ -8,7 +17,11 @@ export interface SkyMpApi {
   getUserActor?(userId: number): number;
   getUserByActor?(actorFormId: number): number;
   getActorPos?(actorId: number): number[];
+  getDescFromId?(formId: number): string;
+  getIdFromDesc?(formDesc: string): number;
   on?(event: string, handler: (...args: unknown[]) => void): void;
+  onDeath?: ((actorId: number, killerId: number) => void) | null;
+  onRespawn?: ((actorId: number) => void) | null;
 }
 
 export interface SkyMpWorldAdapterOptions {
@@ -29,6 +42,7 @@ export class SkyMpWorldAdapter implements WorldAdapter {
   private readonly online = new Set<number>();
   private readonly getPlayerLevel: (userId: number) => number;
   private readonly log: (message: string) => void;
+  private lastOnlineReseedAt = 0;
 
   constructor(private readonly options: SkyMpWorldAdapterOptions) {
     this.getPlayerLevel = options.getPlayerLevel ?? (() => 1);
@@ -38,6 +52,12 @@ export class SkyMpWorldAdapter implements WorldAdapter {
   }
 
   listOnlinePlayers(): PlayerSnapshot[] {
+    // Re-seed throttled (não a cada tick de 500ms) — evita pressão/desync sob carga.
+    const now = Date.now();
+    if (now - this.lastOnlineReseedAt > 5000) {
+      this.lastOnlineReseedAt = now;
+      this.seedOnlinePlayers();
+    }
     const out: PlayerSnapshot[] = [];
     for (const userId of this.online) {
       const snap = this.getPlayer(userId);
@@ -109,12 +129,61 @@ export class SkyMpWorldAdapter implements WorldAdapter {
     }
   }
 
+  setCrowsMobMeta(formId: number, meta: CrowsMobMeta): void {
+    const mp = this.options.mp;
+    if (!mp.set) return;
+    try {
+      mp.set(formId, CROWS_MOB_PROP, {
+        spawnedByCrows: true,
+        monsterId: String(meta.monsterId),
+        templateId: String(meta.templateId),
+        level: Number(meta.level) || 1,
+        zoneId: String(meta.zoneId || ""),
+        tier: meta.tier,
+        lootTable: meta.lootTable,
+      });
+    } catch (e) {
+      this.log(
+        `setCrowsMobMeta failed formId=0x${formId.toString(16)}: ${e instanceof Error ? e.message : e}`,
+      );
+    }
+  }
+
+  getCrowsMobMeta(formId: number): CrowsMobMeta | undefined {
+    const mp = this.options.mp;
+    if (!mp.get) return undefined;
+    try {
+      const raw = mp.get(formId, CROWS_MOB_PROP) as CrowsMobMeta | undefined;
+      if (raw && raw.spawnedByCrows === true) return raw;
+    } catch {
+      return undefined;
+    }
+    return undefined;
+  }
+
   despawnMonster(formId: number): void {
     const mp = this.options.mp;
+    // Preferir disable: DestroyActor sem limpar hosters causava segfault (exit 139)
+    // ~30s após wipe do pack (clearRespawn).
+    if (mp.set) {
+      try {
+        mp.set(formId, "isDisabled", true);
+        this.log(`despawn disabled formId=0x${formId.toString(16)}`);
+        return;
+      } catch (e) {
+        this.log(
+          `despawn disable failed formId=0x${formId.toString(16)}: ${e instanceof Error ? e.message : e}`,
+        );
+      }
+    }
     if (mp.destroyActor) {
-      mp.destroyActor(formId);
-    } else if (mp.set) {
-      mp.set(formId, "isDisabled", true);
+      try {
+        mp.destroyActor(formId);
+      } catch (e) {
+        this.log(
+          `despawn destroyActor failed formId=0x${formId.toString(16)}: ${e instanceof Error ? e.message : e}`,
+        );
+      }
     }
   }
 

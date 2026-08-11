@@ -1,0 +1,31 @@
+"""Enums canônicos do Progression Service."""
+
+from __future__ import annotations
+
+from enum import Enum
+
+
+class XpSource(str, Enum):
+    COMBAT = "COMBAT"
+    QUEST = "QUEST"
+    JOB = "JOB"
+    CRAFT = "CRAFT"
+    DISCOVERY = "DISCOVERY"
+    ROLEPLAY = "ROLEPLAY"
+    EVENT = "EVENT"
+    ACHIEVEMENT = "ACHIEVEMENT"
+    ADMIN = "ADMIN"
+    SYSTEM = "SYSTEM"
+
+
+class ProgressionEventType(str, Enum):
+    CHARACTER_LEVEL_UP = "CHARACTER_LEVEL_UP"
+    CHARACTER_LEVEL_DOWN = "CHARACTER_LEVEL_DOWN"
+    XP_GRANTED = "XP_GRANTED"
+    XP_REMOVED = "XP_REMOVED"
+    LEVEL_SET = "LEVEL_SET"
+    SKILL_POINTS_GRANTED = "SKILL_POINTS_GRANTED"
+    SKILLS_ALLOCATED = "SKILLS_ALLOCATED"
+    VITAL_ALLOCATED = "VITAL_ALLOCATED"
+    PERK_POINTS_GRANTED = "PERK_POINTS_GRANTED"
+    PERK_POINTS_APPLIED = "PERK_POINTS_APPLIED"

@@ -11,8 +11,29 @@
   "masterKey": "crows-rp-1",
   "maxPlayers": 100,
   "name": "Crows RP",
-  "npcEnabled": false,
-  "npcSettings": {},
+  "npcEnabled": true,
+  "npcSettings": {
+    "Skyrim.esm": {
+      "spawnInInterior": true,
+      "spawnInExterior": false
+    },
+    "Update.esm": {
+      "spawnInInterior": true,
+      "spawnInExterior": false
+    },
+    "Dawnguard.esm": {
+      "spawnInInterior": true,
+      "spawnInExterior": false
+    },
+    "HearthFires.esm": {
+      "spawnInInterior": true,
+      "spawnInExterior": false
+    },
+    "Dragonborn.esm": {
+      "spawnInInterior": true,
+      "spawnInExterior": false
+    }
+  },
   "offlineMode": false,
   "port": 4000,
   "gamemodePath": "./gamemode.js",
@@ -29,5 +50,7 @@
       "worldOrCell": "0x3c",
       "angleZ": 178
     }
-  ]
+  ],
+  "npcAllowPlayableRaces": true,
+  "npcAllowCrimeFactionActors": true
 }

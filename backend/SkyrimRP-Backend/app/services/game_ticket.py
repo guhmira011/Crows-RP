@@ -146,6 +146,71 @@ class GameTicketService:
         await self._db.commit()
         return ticket_plain, record
 
+    async def resolve_master_session(
+        self, ticket_plain: str, server_id: str
+    ) -> tuple[Account, Character, int]:
+        """
+        Contrato SkyMP Login: GET /sessions/{ticket}.
+
+        - Ticket pending: consome normalmente.
+        - Ticket já consumido (reconnect após crash/restart do game server):
+          revalida e devolve o mesmo profileId dentro da janela de graça.
+        - Internal /tickets/consume permanece single-use estrito.
+        """
+        if not ticket_plain or not server_id:
+            raise AppError(TICKET_INVALID, "Ticket inválido.", status_code=404)
+
+        ticket_hash = sha256_hex(ticket_plain)
+        existing = await self._db.scalar(select(GameTicket).where(GameTicket.ticket_hash == ticket_hash))
+        pending_in_redis = await self._redis.get(self._redis_key(ticket_hash))
+
+        if pending_in_redis is not None or (
+            existing is not None and existing.status == GameTicketStatus.pending
+        ):
+            return await self.consume(ticket_plain, server_id)
+
+        if existing is None:
+            await self._audit.log(event_type="ticket_invalid", result="failure", metadata={"reason": "unknown"})
+            await self._db.commit()
+            raise AppError(TICKET_INVALID, "Ticket inválido.", status_code=404)
+
+        if existing.status == GameTicketStatus.consumed:
+            grace = timedelta(seconds=max(300, self._settings.game_ticket_ttl_seconds * 120))
+            consumed_at = ensure_utc(existing.consumed_at) if existing.consumed_at else None
+            if consumed_at is None or consumed_at + grace < utcnow():
+                raise AppError(TICKET_EXPIRED, "Sessão expirada. Entre novamente pelo launcher.", status_code=404)
+            if existing.server_id and existing.server_id != server_id:
+                raise AppError(SERVER_NOT_AUTHORIZED, "Servidor não autorizado para este ticket.", status_code=403)
+
+            account = await self._db.get(Account, existing.account_id)
+            character = await self._db.get(Character, existing.character_id)
+            if account is None or character is None:
+                raise AppError(TICKET_INVALID, "Ticket inválido.", status_code=404)
+
+            await self._assert_not_game_blocked(account.id)
+            profile_id = await self.allocate_profile(character.id, server_id)
+            character.last_played_at = utcnow()
+
+            await self._redis.set(
+                f"presence:character:{character.id}",
+                json.dumps({"accountId": str(account.id), "serverId": server_id}),
+                ex=300,
+            )
+            await self._redis.set(
+                f"presence:user:{account.id}",
+                json.dumps({"characterId": str(character.id), "serverId": server_id}),
+                ex=300,
+            )
+            await self._db.commit()
+            return account, character, profile_id
+
+        if ensure_utc(existing.expires_at) < utcnow() or existing.status == GameTicketStatus.expired:
+            existing.status = GameTicketStatus.expired
+            await self._db.commit()
+            raise AppError(TICKET_EXPIRED, "Ticket expirado.", status_code=404)
+
+        raise AppError(TICKET_INVALID, "Ticket inválido.", status_code=404)
+
     async def consume(self, ticket_plain: str, server_id: str) -> tuple[Account, Character, int]:
         if not ticket_plain or not server_id:
             raise AppError(TICKET_INVALID, "Ticket inválido.", status_code=400)

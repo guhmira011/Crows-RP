@@ -123,6 +123,10 @@ function Read-StagingManifest([string]$StagingPath) {
   $raw = Get-Content $manifestPath -Raw -Encoding UTF8
   $entries = $raw | ConvertFrom-Json
   if ($null -eq $entries) { throw "manifest.json vazio/invalido" }
+  # Aceita array flat (legado) ou pacote oficial { files: [...] }
+  if ($entries.PSObject.Properties.Name -contains "files") {
+    return @($entries.files)
+  }
   return @($entries)
 }
 

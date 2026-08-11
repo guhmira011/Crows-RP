@@ -7,6 +7,7 @@ import {
   type HudUiState,
   type HudVitalsChanged,
   type PlayerHudState,
+  type ProgressionAllocationState,
   type UiNotification,
 } from "../../../../shared/HudPayloads";
 import {
@@ -14,6 +15,7 @@ import {
   validateHudConnection,
   validateHudEconomy,
   validateHudIdentity,
+  validateHudProgression,
   validateHudVitals,
   validateNotification,
   validatePlayerHudState,
@@ -27,16 +29,33 @@ type HudStore = HudUiState & {
   notifications: UiNotification[];
   renderCount: number;
   eventsReceived: number;
+  allocationOpen: boolean;
+  allocation: ProgressionAllocationState | null;
   applyInit: (state: unknown) => boolean;
   applyIdentity: (payload: unknown) => boolean;
   applyVitals: (payload: unknown) => boolean;
   applyEconomy: (payload: unknown) => boolean;
   applyConnection: (payload: unknown) => boolean;
+  applyProgression: (payload: unknown) => boolean;
+  openAllocation: (payload: unknown) => boolean;
+  closeAllocation: () => void;
+  toggleAllocation: () => void;
   showNotification: (payload: unknown) => boolean;
   clearNotification: (id?: string | null) => void;
   setVisible: (visible: boolean) => void;
   resetOnDisconnect: () => void;
   setFeatures: (features: Partial<UiFeatureFlags>) => void;
+};
+
+const EMPTY_ALLOC: ProgressionAllocationState = {
+  unspentSkillPoints: 0,
+  unspentPerkPoints: 0,
+  unspentVitalChoices: 0,
+  healthBonus: 0,
+  magickaBonus: 0,
+  staminaBonus: 0,
+  skills: {},
+  perkPointsApplied: 0,
 };
 
 function normalizeState(s: PlayerHudState): PlayerHudState {
@@ -46,6 +65,9 @@ function normalizeState(s: PlayerHudState): PlayerHudState {
     hunger: clamp(s.hunger, HUD_LIMITS.hungerMin, HUD_LIMITS.hungerMax),
     gold: clamp(s.gold, HUD_LIMITS.goldMin, HUD_LIMITS.goldMax),
     level: clamp(s.level, HUD_LIMITS.levelMin, HUD_LIMITS.levelMax),
+    xp: s.xp ?? 0,
+    xpIntoLevel: s.xpIntoLevel ?? 0,
+    xpRequiredForNext: s.xpRequiredForNext ?? null,
   };
 }
 
@@ -56,6 +78,8 @@ export const useHudStore = create<HudStore>((set, get) => ({
   notifications: [],
   renderCount: 0,
   eventsReceived: 0,
+  allocationOpen: false,
+  allocation: null,
 
   applyInit: (raw) => {
     const v = validatePlayerHudState(raw);
@@ -70,6 +94,8 @@ export const useHudStore = create<HudStore>((set, get) => ({
       features: s.features,
       uiScale: s.uiScale,
       notifications: s.notifications,
+      allocationOpen: s.allocationOpen,
+      allocation: s.allocation,
       eventsReceived: s.eventsReceived + 1,
     }));
     return true;
@@ -139,6 +165,78 @@ export const useHudStore = create<HudStore>((set, get) => ({
     return true;
   },
 
+  applyProgression: (raw) => {
+    const v = validateHudProgression(raw);
+    if (!v.ok) {
+      // Aceita payload flat do attach-progression (level/xp/allocation)
+      if (!raw || typeof raw !== "object") {
+        console.warn("[CROWS_HUD] progression rejected", v.error);
+        return false;
+      }
+      const o = raw as Record<string, unknown>;
+      const alloc = (o.allocation as ProgressionAllocationState) || null;
+      set((s) => ({
+        level: typeof o.level === "number" ? o.level : s.level,
+        xp: typeof o.xp === "number" ? o.xp : s.xp,
+        xpIntoLevel: typeof o.xpIntoLevel === "number" ? o.xpIntoLevel : s.xpIntoLevel,
+        xpRequiredForNext:
+          o.xpRequiredForNext === null
+            ? null
+            : typeof o.xpRequiredForNext === "number"
+              ? o.xpRequiredForNext
+              : s.xpRequiredForNext,
+        allocation: alloc || s.allocation,
+        allocationOpen:
+          alloc && (alloc.unspentSkillPoints > 0 || alloc.unspentVitalChoices > 0)
+            ? true
+            : alloc && alloc.unspentSkillPoints === 0 && alloc.unspentVitalChoices === 0
+              ? false
+              : s.allocationOpen,
+        eventsReceived: s.eventsReceived + 1,
+      }));
+      return true;
+    }
+    const p = v.value;
+    set((s) => {
+      const alloc = p.allocation ?? s.allocation;
+      const needs =
+        alloc != null && (alloc.unspentSkillPoints > 0 || alloc.unspentVitalChoices > 0);
+      return {
+        xp: p.xp ?? s.xp,
+        xpIntoLevel: p.xpIntoLevel ?? s.xpIntoLevel,
+        xpRequiredForNext:
+          p.xpRequiredForNext !== undefined ? p.xpRequiredForNext : s.xpRequiredForNext,
+        allocation: alloc,
+        allocationOpen: needs ? true : alloc && !needs ? false : s.allocationOpen,
+        eventsReceived: s.eventsReceived + 1,
+      };
+    });
+    return true;
+  },
+
+  openAllocation: (raw) => {
+    if (raw != null) get().applyProgression(raw);
+    set((s) => ({
+      allocationOpen: true,
+      allocation: s.allocation ?? EMPTY_ALLOC,
+    }));
+    return true;
+  },
+
+  closeAllocation: () => set({ allocationOpen: false }),
+
+  toggleAllocation: () => {
+    const s = get();
+    if (s.allocationOpen) {
+      set({ allocationOpen: false });
+      return;
+    }
+    set({
+      allocationOpen: true,
+      allocation: s.allocation ?? EMPTY_ALLOC,
+    });
+  },
+
   showNotification: (raw) => {
     const v = validateNotification(raw);
     if (!v.ok) {
@@ -175,9 +273,13 @@ export const useHudStore = create<HudStore>((set, get) => ({
       features: get().features,
       uiScale: get().uiScale,
       notifications: [],
+      allocationOpen: false,
+      allocation: null,
     });
   },
 
   setFeatures: (features) =>
     set((s) => ({ features: { ...s.features, ...features } })),
 }));
+
+export { EMPTY_ALLOC };

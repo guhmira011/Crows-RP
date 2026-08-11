@@ -103,6 +103,10 @@ class CharacterService:
             ip_hash=ip_hash,
             metadata={"slot": slot_number, "name": name_n},
         )
+        # Progressão autoritativa: level 1 / 0 XP (lazy ensure também cobre personagens legados)
+        from app.services.progression.experience_service import ExperienceService
+
+        await ExperienceService(self._db).ensure_progression(character.id)
         await self._db.commit()
         await self._db.refresh(character)
         return character

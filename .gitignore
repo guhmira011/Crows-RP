@@ -41,3 +41,7 @@ Saves/
 
 # Keep docs and scripts tracked; ignore local report dumps
 docs/_local/
+
+# Host publico local (gerado por Set-PublicHost.ps1)
+SkyrimRPLauncher/public-host.settings.json
+

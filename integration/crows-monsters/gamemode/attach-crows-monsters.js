@@ -69,9 +69,22 @@ function attachFromGamemode(mpRef) {
     const service = mod.attachCrowsMonsters({
       mp,
       log: (m) => console.log(m),
+      apiBase: process.env.SKYRPR_API_BASE,
+      serviceKey: process.env.SKYRPR_SERVICE_KEY,
+      resolveCharacterId: (userId) => {
+        try {
+          const auth = global.__crowsAuth;
+          const binding = auth && auth.registry && auth.registry.get
+            ? auth.registry.get(userId)
+            : null;
+          return binding && binding.characterId ? String(binding.characterId) : undefined;
+        } catch (_) {
+          return undefined;
+        }
+      },
     });
     global.__crowsMonsters = service;
-    console.log("[CROWS_ENCOUNTER] MonsterEncounterService anexado — zona Whiterun Plains");
+    console.log("[CROWS_ENCOUNTER] MonsterEncounterService anexado — Whiterun encounters + VanillaNpcObserver (npcEnabled interiors)");
     return service;
   } catch (e) {
     console.error("[CROWS_ENCOUNTER] falha:", e && e.stack ? e.stack : e);

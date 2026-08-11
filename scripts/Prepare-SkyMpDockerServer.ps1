@@ -105,6 +105,34 @@ if (Test-Path $invSrc) {
   Write-Warning "crows-inventory ausente: $invSrc"
 }
 
+# Progression sync/apply bridge - /work/crows-progression
+$progSrc = Join-Path $RepoRoot "integration\crows-progression\attach-progression.js"
+if (Test-Path $progSrc) {
+  $progOut = Join-Path $Out "crows-progression"
+  New-Item -ItemType Directory -Force -Path $progOut | Out-Null
+  Copy-Item $progSrc (Join-Path $progOut "attach-progression.js") -Force
+  Write-Host "OK: crows-progression copiado"
+} else {
+  Write-Warning "crows-progression ausente: $progSrc"
+}
+
+# World loot guard - /work/crows-loot
+$lootRoot = Join-Path $RepoRoot "integration\crows-loot"
+$lootAttach = Join-Path $lootRoot "gamemode\attach-crows-loot.js"
+$lootDist = Join-Path $lootRoot "dist\src\index.js"
+if ((Test-Path $lootAttach) -and (Test-Path $lootDist)) {
+  $lootOut = Join-Path $Out "crows-loot"
+  New-Item -ItemType Directory -Force -Path (Join-Path $lootOut "gamemode") | Out-Null
+  New-Item -ItemType Directory -Force -Path (Join-Path $lootOut "config") | Out-Null
+  New-Item -ItemType Directory -Force -Path (Join-Path $lootOut "dist\src") | Out-Null
+  Copy-Item $lootAttach (Join-Path $lootOut "gamemode\attach-crows-loot.js") -Force
+  Copy-Item (Join-Path $lootRoot "config\loot-policy.json") (Join-Path $lootOut "config\loot-policy.json") -Force
+  Copy-Item (Join-Path $lootRoot "dist\*") (Join-Path $lootOut "dist") -Recurse -Force
+  Write-Host "OK: crows-loot copiado"
+} else {
+  Write-Warning "crows-loot ausente ou sem build (npm run build em integration/crows-loot): $lootRoot"
+}
+
 # Player death/new spawn alignment
 $spawnSrc = Join-Path $RepoRoot "integration\crows-spawn\attach-player-spawn.js"
 if (Test-Path $spawnSrc) {
@@ -142,7 +170,7 @@ $gm = @'
 
     try {
       const { attachSkyrimRpAuth } = require("/work/skymp-auth/src/index.js");
-      attachSkyrimRpAuth(mp);
+      global.__crowsAuth = attachSkyrimRpAuth(mp);
       console.log("[skyrp] skymp-auth anexado");
     } catch (e) {
       console.warn("[skyrp] skymp-auth nao carregado:", e && e.message);
@@ -150,11 +178,19 @@ $gm = @'
 
     try {
       const hud = require("/work/skymp-ui-server/server/src/index.js");
-      if (typeof hud.attachCrowsHudOffline === "function") {
-        hud.attachCrowsHudOffline(mp);
-        console.log("[CROWS_HUD] HudService anexado (docker)");
+      const auth = global.__crowsAuth;
+      if (auth && auth.registry && typeof hud.attachCrowsHud === "function") {
+        global.__crowsHud = hud.attachCrowsHud({
+          svr: mp,
+          sessions: auth.registry,
+          log: (m) => console.log(`[CROWS_HUD] ${m}`),
+        });
+        console.log("[CROWS_HUD] HudService anexado com auth.registry");
+      } else if (typeof hud.attachCrowsHudOffline === "function") {
+        global.__crowsHud = hud.attachCrowsHudOffline(mp);
+        console.log("[CROWS_HUD] HudService anexado (offline fallback)");
       } else {
-        console.warn("[CROWS_HUD] attachCrowsHudOffline ausente");
+        console.warn("[CROWS_HUD] attachCrowsHud* ausente");
       }
     } catch (e) {
       console.warn("[CROWS_HUD] nao carregado:", e && e.message);
@@ -166,9 +202,22 @@ $gm = @'
         global.__crowsMonsters = monsters.attachCrowsMonsters({
           mp,
           configRoot: "/work/crows-monsters",
+          apiBase: process.env.SKYRPR_API_BASE || "http://backend:8080",
+          serviceKey: process.env.SKYRPR_SERVICE_KEY || "",
           log: (m) => console.log(m),
+          resolveCharacterId: (userId) => {
+            try {
+              const auth = global.__crowsAuth;
+              const binding = auth && auth.registry && auth.registry.get
+                ? auth.registry.get(userId)
+                : null;
+              return binding && binding.characterId ? String(binding.characterId) : undefined;
+            } catch (_) {
+              return undefined;
+            }
+          },
         });
-        console.log("[CROWS_ENCOUNTER] MonsterEncounterService anexado (docker)");
+        console.log("[CROWS_ENCOUNTER] MonsterEncounterService anexado (docker) + combat XP");
       } else {
         console.warn("[CROWS_ENCOUNTER] attachCrowsMonsters ausente");
       }
@@ -203,6 +252,20 @@ $gm = @'
     }
 
     try {
+      const attachProgression = require("/work/crows-progression/attach-progression.js");
+      global.__crowsProgression = attachProgression(mp, {
+        apiBase: process.env.SKYRPR_API_BASE || "http://backend:8080",
+        serviceKey: process.env.SKYRPR_SERVICE_KEY || "",
+        pollMs: 1500,
+        getHud: () => global.__crowsHud || null,
+        log: (m) => console.log(m),
+      });
+      console.log("[CROWS_PROG] progression bridge anexado");
+    } catch (e) {
+      console.warn("[CROWS_PROG] nao carregado:", e && e.message);
+    }
+
+    try {
       const { attachPlayerSpawn } = require("/work/crows-spawn/attach-player-spawn.js");
       global.__crowsPlayerSpawn = attachPlayerSpawn(mp, {
         settingsPath: "/work/server-settings.json",
@@ -211,6 +274,18 @@ $gm = @'
       console.log("[CROWS_SPAWN] player death/new spawn alinhados");
     } catch (e) {
       console.warn("[CROWS_SPAWN] nao carregado:", e && e.message);
+    }
+
+    try {
+      const attachLoot = require("/work/crows-loot/gamemode/attach-crows-loot.js");
+      global.__crowsLoot = attachLoot(mp, {
+        configPath: "/work/crows-loot/config/loot-policy.json",
+        getHud: () => global.__crowsHud || null,
+        log: (m) => console.log(m),
+      });
+      console.log("[CROWS_LOOT] WorldLootGuard anexado");
+    } catch (e) {
+      console.warn("[CROWS_LOOT] nao carregado:", e && e.message);
     }
   } catch (e) {
     console.error("[skyrp] falha no gamemode:", e && e.stack ? e.stack : e);

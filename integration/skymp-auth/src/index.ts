@@ -16,5 +16,7 @@ export function attachSkyrimRpAuth(mp: import("./AuthService").SkyMpApi): AuthSe
   const serverId = process.env.SKYRPR_SERVER_ID || "skyrp-local-1";
   const service = new AuthService({ apiBase, serviceKey, serverId });
   service.attach(mp);
+  // Exposto para crows-monsters resolver userId → characterId (combat XP).
+  (globalThis as { __crowsAuth?: AuthService }).__crowsAuth = service;
   return service;
 }

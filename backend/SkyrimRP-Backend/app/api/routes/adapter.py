@@ -23,9 +23,9 @@ async def master_get_session(
     if server_id != settings.game_server_id:
         raise AppError("SERVER_NOT_AUTHORIZED", "Servidor não autorizado.", status_code=404)
     try:
-        _account, _character, profile_id = await service.consume(session, server_id)
+        _account, _character, profile_id = await service.resolve_master_session(session, server_id)
     except AppError as exc:
-        # SkyMP espera 404 para session not found
+        # SkyMP espera 404 para session not found / inválida
         raise AppError(exc.code, exc.message, status_code=404) from exc
     return MasterSessionResponse(user={"id": profile_id, "discordId": None})
 
