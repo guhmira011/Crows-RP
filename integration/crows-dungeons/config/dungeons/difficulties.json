@@ -1,0 +1,44 @@
+{
+  "difficulties": [
+    {
+      "id": 1,
+      "name": "VERY_EASY",
+      "mobCount": 4,
+      "weight": 20,
+      "rankDistribution": { "1": 0.75, "2": 0.25 },
+      "eliteCount": 0
+    },
+    {
+      "id": 2,
+      "name": "EASY",
+      "mobCount": 6,
+      "weight": 30,
+      "rankDistribution": { "1": 0.5, "2": 0.5 },
+      "eliteCount": 0
+    },
+    {
+      "id": 3,
+      "name": "MEDIUM",
+      "mobCount": 8,
+      "weight": 30,
+      "rankDistribution": { "1": 0.25, "2": 0.5, "3": 0.25 },
+      "eliteCount": 0
+    },
+    {
+      "id": 4,
+      "name": "HARD",
+      "mobCount": 10,
+      "weight": 15,
+      "rankDistribution": { "2": 0.2, "3": 0.5, "4": 0.3 },
+      "eliteCount": 1
+    },
+    {
+      "id": 5,
+      "name": "VERY_HARD",
+      "mobCount": 12,
+      "weight": 5,
+      "rankDistribution": { "3": 0.25, "4": 0.5, "5": 0.25 },
+      "eliteCount": 2
+    }
+  ]
+}

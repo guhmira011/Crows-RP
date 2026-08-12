@@ -1,0 +1,11 @@
+{
+  "id": "dwemer_easy",
+  "theme": "dwemer",
+  "difficulty": 2,
+  "weight": 80,
+  "requiredAnchors": 6,
+  "groups": [
+    { "templateId": "dwarven_spider", "count": 4 },
+    { "templateId": "dwarven_spider_guardian", "count": 2 }
+  ]
+}

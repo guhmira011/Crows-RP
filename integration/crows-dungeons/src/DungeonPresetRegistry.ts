@@ -20,6 +20,11 @@ export class DungeonPresetRegistry {
     }
     this.presets.set(preset.id, {
       id: preset.id,
+      theme: preset.theme,
+      difficulty: preset.difficulty,
+      weight: preset.weight,
+      requiredAnchors: preset.requiredAnchors,
+      enabled: preset.enabled,
       groups: preset.groups.map((g) => ({
         templateId: g.templateId,
         count: Number(g.count),
@@ -75,11 +80,35 @@ export class DungeonPresetRegistry {
 
   /** Expand groups in declared order — deterministic, no shuffle. */
   expandPreset(preset: DungeonPreset): string[] {
-    const out: string[] = [];
+    return this.expandPresetPlan(preset).map((p) => p.templateId);
+  }
+
+  expandPresetPlan(
+    preset: DungeonPreset,
+  ): Array<{ templateId: string; tier?: "NORMAL" | "ELITE" | "BOSS" }> {
+    const out: Array<{ templateId: string; tier?: "NORMAL" | "ELITE" | "BOSS" }> =
+      [];
     for (const g of preset.groups) {
-      for (let i = 0; i < g.count; i++) out.push(g.templateId);
+      for (let i = 0; i < g.count; i++) {
+        out.push({ templateId: g.templateId, tier: g.tier });
+      }
     }
     return out;
+  }
+
+  /** Random-pool presets (have difficulty + weight + requiredAnchors). */
+  listRandomPresets(): DungeonPreset[] {
+    return [...this.presets.values()].filter(
+      (p) =>
+        p.enabled !== false &&
+        p.difficulty != null &&
+        p.weight != null &&
+        p.requiredAnchors != null,
+    );
+  }
+
+  templateIds(): string[] {
+    return [...this.templates.keys()];
   }
 
   /**

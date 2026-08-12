@@ -48,6 +48,12 @@ export interface DungeonPresetGroup {
 export interface DungeonPreset {
   id: string;
   groups: DungeonPresetGroup[];
+  /** Present on random-pool presets. */
+  theme?: string;
+  difficulty?: 1 | 2 | 3 | 4 | 5;
+  weight?: number;
+  requiredAnchors?: number;
+  enabled?: boolean;
 }
 
 export interface AnchorSelectionConfig {

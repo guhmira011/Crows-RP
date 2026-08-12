@@ -17,6 +17,32 @@ try
             ? config.LoadOrder
             : DefaultLoadOrder());
 
+    if (string.IsNullOrWhiteSpace(dataPath))
+    {
+        throw new InvalidOperationException(
+            "Data path required. Pass --data-path or set SKYRIM_DATA_PATH.");
+    }
+
+    if (string.Equals(opts.Mode, "enemy", StringComparison.OrdinalIgnoreCase))
+    {
+        var enemyOutput = opts.Output
+            ?? DefaultEnemyOutputPath();
+        if (!Path.IsPathRooted(enemyOutput))
+            enemyOutput = Path.GetFullPath(enemyOutput);
+
+        Console.WriteLine($"[enemy-catalog] dataPath={dataPath}");
+        Console.WriteLine($"[enemy-catalog] loadOrder={string.Join(", ", loadOrder)}");
+        Console.WriteLine($"[enemy-catalog] output={enemyOutput}");
+
+        var enemyRoot = EnemyCatalogGenerator.Generate(dataPath, loadOrder);
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(enemyOutput))!);
+        File.WriteAllText(enemyOutput, EnemyCatalogGenerator.Serialize(enemyRoot));
+        Console.WriteLine(
+            $"[enemy-catalog] analyzed={enemyRoot.Stats.Analyzed} SAFE={enemyRoot.Stats.Safe} REVIEW={enemyRoot.Stats.Review} EXCLUDED={enemyRoot.Stats.Excluded} entries={enemyRoot.Entries.Count}");
+        Console.WriteLine($"[enemy-catalog] wrote {enemyOutput}");
+        return 0;
+    }
+
     var output = opts.Output
         ?? config.Output
         ?? DefaultOutputPath();
@@ -24,12 +50,6 @@ try
     var summaryOutput = opts.SummaryOutput
         ?? config.SummaryOutput
         ?? Path.Combine(Path.GetDirectoryName(output)!, "dungeon-catalog-summary.json");
-
-    if (string.IsNullOrWhiteSpace(dataPath))
-    {
-        throw new InvalidOperationException(
-            "Data path required. Pass --data-path or set SKYRIM_DATA_PATH.");
-    }
 
     // Resolve relative paths against config file / cwd
     if (!Path.IsPathRooted(output))
@@ -112,6 +132,25 @@ static string DefaultOutputPath()
     return fromProject;
 }
 
+static string DefaultEnemyOutputPath()
+{
+    var fromTools = Path.GetFullPath(Path.Combine(
+        Directory.GetCurrentDirectory(),
+        "integration", "crows-monsters", "generated", "enemy-catalog.json"));
+    if (Directory.Exists(Path.GetDirectoryName(fromTools)! )
+        || Directory.Exists(Path.Combine(Directory.GetCurrentDirectory(), "integration", "crows-monsters")))
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(fromTools)!);
+        return fromTools;
+    }
+
+    var fromProject = Path.GetFullPath(Path.Combine(
+        AppContext.BaseDirectory, "..", "..", "..", "..", "..", "..",
+        "integration", "crows-monsters", "generated", "enemy-catalog.json"));
+    Directory.CreateDirectory(Path.GetDirectoryName(fromProject)!);
+    return fromProject;
+}
+
 static CliOpts ParseArgs(string[] args)
 {
     var opts = new CliOpts();
@@ -120,6 +159,12 @@ static CliOpts ParseArgs(string[] args)
         var a = args[i];
         switch (a)
         {
+            case "--mode":
+                opts.Mode = Next(args, ref i);
+                break;
+            case "--enemy-catalog":
+                opts.Mode = "enemy";
+                break;
             case "--data-path":
             case "--dataPath":
                 opts.DataPath = Next(args, ref i);
@@ -169,17 +214,20 @@ static void PrintHelp()
           dotnet run --project tools/dungeon-catalog/DungeonCatalog -- [options]
 
         Options:
+          --mode dungeon|enemy     Generator mode (default dungeon)
+          --enemy-catalog          Alias of --mode enemy
           --data-path <path>       Skyrim Data folder
           --load-order a.esm,b.esm Explicit load order (merge order)
           --plugins a.esm,b.esm    Alias of --load-order
-          --output <file>          dungeon-catalog.json path
-          --summary-output <file>  summary json path
+          --output <file>          output json path
+          --summary-output <file>  summary json path (dungeon mode)
           --config <file>          catalog.config.json
         """);
 }
 
 sealed class CliOpts
 {
+    public string Mode { get; set; } = "dungeon";
     public string? DataPath { get; set; }
     public string? Output { get; set; }
     public string? SummaryOutput { get; set; }

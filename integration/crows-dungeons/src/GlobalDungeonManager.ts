@@ -27,6 +27,10 @@ import type {
   SkyMpDungeonApi,
 } from "./types";
 import { dungeonIdFromCell } from "./configLoader";
+import type { DifficultyDef, RandomDungeonPreset } from "./RandomPresetSelector";
+import { RandomPresetSelector } from "./RandomPresetSelector";
+import type { RandomSource } from "./rng";
+import { MathRandom, SeededRandom } from "./rng";
 
 export type DungeonLogFn = (message: string) => void;
 
@@ -66,7 +70,7 @@ function resolveReset(config: DungeonConfig): DungeonResetConfig {
 function resolveMode(config: DungeonConfig): DungeonMode {
   if (config.mode === "preset" || config.mode === "legacy") return config.mode;
   if ((config.actors || []).length > 0) return "legacy";
-  if (config.preset) return "preset";
+  if (config.preset || config.presetSelection?.mode === "random") return "preset";
   return "legacy";
 }
 
@@ -117,6 +121,10 @@ export interface GlobalDungeonManagerOptions {
   combatApi?: DungeonCombatApi | null;
   /** userId → characterId (optional; XP skipped if absent). */
   resolveCharacterId?: (userId: number) => string | undefined;
+  /** Difficulty catalog for random selection. */
+  difficulties?: DifficultyDef[];
+  /** Injectable RNG (defaults to MathRandom). */
+  random?: RandomSource;
 }
 
 export class GlobalDungeonManager {
@@ -136,11 +144,19 @@ export class GlobalDungeonManager {
   private readonly presets: DungeonPresetRegistry | null;
   private readonly combatApi: DungeonCombatApi | null;
   private readonly resolveCharacterId?: (userId: number) => string | undefined;
+  private readonly difficulties: DifficultyDef[];
+  private readonly random: RandomSource;
   private readonly spawner: PresetDungeonSpawner;
   private tickTimer: ReturnType<typeof setInterval> | null = null;
   /** Cached anchors per dungeon for respawn. */
   private readonly presetAnchors = new Map<string, CatalogAnchor[]>();
   private readonly presetTemplateSeq = new Map<string, string[]>();
+  private readonly presetMobPlan = new Map<
+    string,
+    Array<{ templateId: string; tier?: "NORMAL" | "ELITE" | "BOSS" }>
+  >();
+  /** Fixed catalog anchors for the CELL (full list) — re-sliced per generation. */
+  private readonly presetCellAnchors = new Map<string, CatalogAnchor[]>();
 
   constructor(options: GlobalDungeonManagerOptions) {
     this.mp = options.mp;
@@ -151,6 +167,8 @@ export class GlobalDungeonManager {
     this.presets = options.presets ?? null;
     this.combatApi = options.combatApi ?? null;
     this.resolveCharacterId = options.resolveCharacterId;
+    this.difficulties = options.difficulties ?? [];
+    this.random = options.random ?? new MathRandom();
     this.pendingSuppression = new PendingVanillaSuppressionQueue(
       this.mp,
       (p) => this.emit(p),
@@ -353,6 +371,10 @@ export class GlobalDungeonManager {
         objective: { type: "CLEAR_ALL" },
         cell: cell.cellFormDesc,
         preset: auto.preset,
+        presetSelection:
+          auto.presetSelection?.mode === "random"
+            ? { mode: "random" }
+            : { mode: "fixed" },
         anchorSelection: { mode: "catalog-order" },
         blockAllContainersInCell: auto.blockAllContainersInCell !== false,
         holdNativeRespawn: auto.holdNativeRespawn !== false,
@@ -363,7 +385,10 @@ export class GlobalDungeonManager {
         actors: [],
         stashes: [],
         lazySpawn: auto.lazySpawn !== false,
-        fillAllAnchors: auto.fillAllAnchors !== false,
+        fillAllAnchors:
+          auto.presetSelection?.mode === "random"
+            ? auto.fillAllAnchors === true
+            : auto.fillAllAnchors !== false,
       };
       const rt = this.registerDungeon(cfg);
       if (rt.state !== "INVALID") registered += 1;
@@ -372,9 +397,13 @@ export class GlobalDungeonManager {
 
     this.emit({
       event: "dungeon_auto_preset_registered",
-      preset: auto.preset,
+      preset: auto.preset ?? null,
+      presetSelection: auto.presetSelection?.mode ?? "fixed",
       minAnchors,
-      fillAllAnchors: auto.fillAllAnchors !== false,
+      fillAllAnchors:
+        auto.presetSelection?.mode === "random"
+          ? auto.fillAllAnchors === true
+          : auto.fillAllAnchors !== false,
       registered,
       skipped,
       lazySpawn: auto.lazySpawn !== false,
@@ -612,7 +641,7 @@ export class GlobalDungeonManager {
     }
     const cellDesc = catalogCell.cellFormDesc; // preserve plugin casing
     const blockAll = config.blockAllContainersInCell === true && !!cellDesc;
-    if (!this.presets || !config.preset) {
+    if (!this.presets) {
       return this.failClosed(
         config.dungeonId,
         "preset_missing",
@@ -622,31 +651,8 @@ export class GlobalDungeonManager {
       );
     }
 
-    let preset;
-    try {
-      preset = this.presets.requirePreset(config.preset);
-    } catch (err) {
-      return this.failClosed(
-        config.dungeonId,
-        `preset_not_found:${config.preset}`,
-        [],
-        stashes,
-        { cellDesc, blockAll, holdNativeRespawn, reset, mode: "preset" },
-      );
-    }
-
-    const missingTemplates = this.presets.validatePresetTemplates(preset);
-    if (missingTemplates.length) {
-      return this.failClosed(
-        config.dungeonId,
-        `templates_missing:${missingTemplates.join(",")}`,
-        [],
-        stashes,
-        { cellDesc, blockAll, holdNativeRespawn, reset, mode: "preset" },
-      );
-    }
-
-    const fillAll = config.fillAllAnchors === true;
+    const selectionMode =
+      config.presetSelection?.mode === "random" ? "random" : "fixed";
     const allAnchors = catalogCell.anchors || [];
     if (allAnchors.length < 1) {
       return this.failClosed(
@@ -658,25 +664,25 @@ export class GlobalDungeonManager {
       );
     }
 
-    let templateIds: string[];
-    let selectedAnchors: CatalogAnchor[];
-    if (fillAll) {
-      selectedAnchors = allAnchors;
-      templateIds = this.presets.expandFillAllAnchors(preset, selectedAnchors.length);
-    } else {
-      templateIds = this.presets.expandPreset(preset);
-      const selection = selectAnchorsForPreset(allAnchors, templateIds.length);
-      if (!selection.ok) {
-        return this.failClosed(
-          config.dungeonId,
-          selection.reason,
-          [],
-          stashes,
-          { cellDesc, blockAll, holdNativeRespawn, reset, mode: "preset" },
-        );
-      }
-      selectedAnchors = selection.selected;
+    const planned = this.planPresetGeneration({
+      dungeonId: config.dungeonId,
+      selectionMode,
+      fixedPresetId: config.preset,
+      allAnchors,
+      fillAllAnchors: config.fillAllAnchors === true,
+      lastPresetId: undefined,
+    });
+    if (!planned.ok) {
+      return this.failClosed(
+        config.dungeonId,
+        planned.reason,
+        [],
+        stashes,
+        { cellDesc, blockAll, holdNativeRespawn, reset, mode: "preset" },
+      );
     }
+
+    const { preset, selectedAnchors, plan, difficulty, selectionSeed } = planned;
 
     // Capture stash baselines
     for (const s of stashes) {
@@ -699,10 +705,16 @@ export class GlobalDungeonManager {
     }
     this.persistStashBaselines();
 
+    this.presetCellAnchors.set(config.dungeonId, allAnchors);
     this.presetAnchors.set(config.dungeonId, selectedAnchors);
-    this.presetTemplateSeq.set(config.dungeonId, templateIds);
+    this.presetTemplateSeq.set(
+      config.dungeonId,
+      plan.map((p) => p.templateId),
+    );
+    this.presetMobPlan.set(config.dungeonId, plan);
 
     const lazy = config.lazySpawn === true;
+    const fillAll = config.fillAllAnchors === true;
 
     // Best-effort vanilla suppression at register (also re-tried on lazy spawn).
     for (const a of selectedAnchors) {
@@ -720,7 +732,10 @@ export class GlobalDungeonManager {
       holdNativeRespawn,
       reset,
       mode: "preset",
-      presetId: config.preset,
+      presetId: preset.id,
+      difficulty,
+      selectionSeed,
+      presetSelectionMode: selectionMode,
       selectedAnchorRefs: selectedAnchors.map((a) =>
         normalizeFormDesc(a.referenceFormDesc),
       ),
@@ -746,10 +761,12 @@ export class GlobalDungeonManager {
         event: "dungeon_registered_lazy",
         dungeonId: config.dungeonId,
         cell: cellDesc,
-        preset: config.preset,
+        preset: preset.id,
+        difficulty,
         anchors: selectedAnchors.length,
         fillAllAnchors: fillAll,
         blockAllContainersInCell: blockAll,
+        presetSelection: selectionMode,
       });
       return rt;
     }
@@ -773,15 +790,126 @@ export class GlobalDungeonManager {
       generation: rt.generation,
       mode: "preset",
       cell: cellDesc,
-      preset: config.preset,
+      preset: preset.id,
+      difficulty,
       mobs: rt.runMobs.length,
       fillAllAnchors: fillAll,
       blockAllContainersInCell: blockAll,
       requireEmptyCell: reset.requireEmptyCell,
       delaySeconds: reset.delaySeconds,
+      presetSelection: selectionMode,
     });
 
     return rt;
+  }
+
+  /**
+   * Choose preset + anchors + mob plan for a generation (fixed or random).
+   */
+  private planPresetGeneration(args: {
+    dungeonId: string;
+    selectionMode: "fixed" | "random";
+    fixedPresetId?: string;
+    allAnchors: CatalogAnchor[];
+    fillAllAnchors: boolean;
+    lastPresetId?: string;
+  }):
+    | {
+        ok: true;
+        preset: { id: string; groups: Array<{ templateId: string; count: number; tier?: "NORMAL" | "ELITE" | "BOSS" }> };
+        selectedAnchors: CatalogAnchor[];
+        plan: Array<{ templateId: string; tier?: "NORMAL" | "ELITE" | "BOSS" }>;
+        difficulty?: 1 | 2 | 3 | 4 | 5;
+        selectionSeed?: number;
+      }
+    | { ok: false; reason: string } {
+    if (!this.presets) return { ok: false, reason: "presets_unavailable" };
+
+    let presetId = args.fixedPresetId;
+    let difficulty: 1 | 2 | 3 | 4 | 5 | undefined;
+    let selectionSeed: number | undefined;
+
+    if (args.selectionMode === "random") {
+      const pool = this.presets.listRandomPresets() as RandomDungeonPreset[];
+      if (!this.difficulties.length || !pool.length) {
+        return { ok: false, reason: "no_eligible_presets:config" };
+      }
+      selectionSeed = Math.floor(this.random.next() * 0xffffffff) >>> 0;
+      const selector = new RandomPresetSelector({
+        presets: pool,
+        difficulties: this.difficulties,
+        random: new SeededRandom(selectionSeed),
+        selectionSeed,
+      });
+      const picked = selector.select(args.allAnchors.length, args.lastPresetId);
+      if (!picked.ok) {
+        this.emit({
+          event: "dungeon_no_eligible_presets",
+          level: "ERROR",
+          dungeonId: args.dungeonId,
+          anchorCount: args.allAnchors.length,
+          reason: picked.reason,
+        });
+        return { ok: false, reason: picked.reason };
+      }
+      presetId = picked.preset.id;
+      difficulty = picked.difficulty;
+      this.emit({
+        event: "dungeon_preset_selected",
+        dungeonId: args.dungeonId,
+        generation: undefined,
+        anchorCount: args.allAnchors.length,
+        presetId: picked.preset.id,
+        difficulty: picked.difficulty,
+        selectionSeed,
+        lastPresetId: args.lastPresetId ?? null,
+      });
+    }
+
+    if (!presetId) return { ok: false, reason: "preset_missing" };
+
+    let preset;
+    try {
+      preset = this.presets.requirePreset(presetId);
+    } catch {
+      return { ok: false, reason: `preset_not_found:${presetId}` };
+    }
+
+    const missingTemplates = this.presets.validatePresetTemplates(preset);
+    if (missingTemplates.length) {
+      return {
+        ok: false,
+        reason: `templates_missing:${missingTemplates.join(",")}`,
+      };
+    }
+
+    let selectedAnchors: CatalogAnchor[];
+    let plan: Array<{ templateId: string; tier?: "NORMAL" | "ELITE" | "BOSS" }>;
+    if (args.fillAllAnchors) {
+      selectedAnchors = args.allAnchors;
+      const ids = this.presets.expandFillAllAnchors(preset, selectedAnchors.length);
+      plan = ids.map((templateId) => ({ templateId }));
+    } else {
+      plan = this.presets.expandPresetPlan(preset);
+      const selection = selectAnchorsForPreset(args.allAnchors, plan.length);
+      if (!selection.ok) {
+        return { ok: false, reason: selection.reason };
+      }
+      selectedAnchors = selection.selected;
+    }
+
+    if (difficulty == null && preset.difficulty != null) {
+      difficulty = preset.difficulty;
+    }
+
+    return {
+      ok: true,
+      preset,
+      selectedAnchors,
+      plan,
+      difficulty,
+      selectionSeed,
+    };
   }
 
   private spawnPresetGeneration(
@@ -823,13 +951,14 @@ export class GlobalDungeonManager {
       return { ok: false, reason: result.reason };
     }
 
-    const mobs: DungeonRunMobState[] = result.mobs.map((m) => ({
+    const mobs: DungeonRunMobState[] = result.mobs.map((m, i) => ({
       formId: m.formId,
       templateId: m.templateId,
       anchorReference: m.anchorReference,
       generation: rt.generation,
       dead: false,
       baseFormDesc: m.baseFormDesc,
+      tier: this.presetMobPlan.get(rt.dungeonId)?.[i]?.tier,
     }));
 
     for (const m of mobs) {
@@ -931,6 +1060,9 @@ export class GlobalDungeonManager {
         baseFormDesc: mob.baseFormDesc,
         cellDesc: rt.cellDesc,
         killerActorFormId: killerId || undefined,
+        encounterId: rt.presetId
+          ? `dungeon_preset:${rt.presetId}:d${rt.difficulty ?? 0}:t${mob.tier || "NORMAL"}`
+          : undefined,
       });
     } catch (err) {
       this.emit({
@@ -1271,6 +1403,8 @@ export class GlobalDungeonManager {
     }
 
     // Vanilla anchors stay disabled — do NOT re-enable
+    const previousPresetId = rt.presetId;
+    rt.lastPresetId = previousPresetId;
     rt.generation = previousGeneration + 1;
     rt.clearedAt = undefined;
     rt.resetAt = undefined;
@@ -1281,6 +1415,65 @@ export class GlobalDungeonManager {
     rt.requiredFormIds = [];
     rt.aliveFormIds = [];
     rt.deathGeneration = {};
+
+    // Random mode: roll a new preset for this generation (anti-repeat via lastPresetId).
+    if (rt.presetSelectionMode === "random") {
+      const allAnchors = this.presetCellAnchors.get(rt.dungeonId);
+      if (!allAnchors?.length) {
+        rt.state = "INVALID";
+        rt.invalidReason = "preset_cell_anchors_missing";
+        this.emit({
+          event: "dungeon_invalid",
+          level: "ERROR",
+          dungeonId: rt.dungeonId,
+          reason: rt.invalidReason,
+        });
+        return;
+      }
+      const planned = this.planPresetGeneration({
+        dungeonId: rt.dungeonId,
+        selectionMode: "random",
+        allAnchors,
+        fillAllAnchors: false,
+        lastPresetId: rt.lastPresetId,
+      });
+      if (!planned.ok) {
+        rt.state = "INVALID";
+        rt.invalidReason = planned.reason;
+        this.emit({
+          event: "dungeon_invalid",
+          level: "ERROR",
+          dungeonId: rt.dungeonId,
+          reason: planned.reason,
+        });
+        return;
+      }
+      this.emit({
+        event: "dungeon_preset_selected",
+        dungeonId: rt.dungeonId,
+        generation: rt.generation,
+        anchorCount: allAnchors.length,
+        presetId: planned.preset.id,
+        difficulty: planned.difficulty,
+        selectionSeed: planned.selectionSeed,
+        lastPresetId: rt.lastPresetId ?? null,
+      });
+      rt.presetId = planned.preset.id;
+      rt.difficulty = planned.difficulty;
+      rt.selectionSeed = planned.selectionSeed;
+      rt.selectedAnchorRefs = planned.selectedAnchors.map((a) =>
+        normalizeFormDesc(a.referenceFormDesc),
+      );
+      this.presetAnchors.set(rt.dungeonId, planned.selectedAnchors);
+      this.presetTemplateSeq.set(
+        rt.dungeonId,
+        planned.plan.map((p) => p.templateId),
+      );
+      this.presetMobPlan.set(rt.dungeonId, planned.plan);
+      for (const a of planned.selectedAnchors) {
+        this.pendingSuppression.trySuppress(rt.dungeonId, a.referenceFormDesc);
+      }
+    }
 
     const spawned = this.spawnPresetGeneration(rt);
     if (!spawned.ok) {
@@ -1302,12 +1495,16 @@ export class GlobalDungeonManager {
       dungeonId: rt.dungeonId,
       generation: rt.generation,
       mode: "preset",
+      presetId: rt.presetId,
+      difficulty: rt.difficulty,
     });
     this.emit({
       event: "dungeon_active",
       dungeonId: rt.dungeonId,
       generation: rt.generation,
       mode: "preset",
+      preset: rt.presetId,
+      difficulty: rt.difficulty,
     });
   }
 

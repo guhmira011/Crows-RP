@@ -157,6 +157,41 @@ describe("DungeonPresetRegistry", () => {
     assert.equal(p.totalMobs(preset), 6);
   });
 
+  it("tiny presets expand to 2 mobs", () => {
+    const p = makePresets();
+    p.registerTemplate({
+      templateId: "wolf",
+      baseFormId: "0x00023ABE",
+      baseFormDesc: "23abe:Skyrim.esm",
+    });
+    p.registerPreset({
+      id: "tiny_skeever",
+      theme: "cave",
+      difficulty: 1,
+      weight: 100,
+      requiredAnchors: 2,
+      groups: [{ templateId: "skeever", count: 2 }],
+    });
+    p.registerPreset({
+      id: "tiny_wolf",
+      theme: "wildlife",
+      difficulty: 1,
+      weight: 80,
+      requiredAnchors: 2,
+      groups: [{ templateId: "wolf", count: 2 }],
+    });
+    assert.deepEqual(p.expandPreset(p.requirePreset("tiny_skeever")), [
+      "skeever",
+      "skeever",
+    ]);
+    assert.deepEqual(p.expandPreset(p.requirePreset("tiny_wolf")), [
+      "wolf",
+      "wolf",
+    ]);
+    assert.equal(p.totalMobs(p.requirePreset("tiny_skeever")), 2);
+    assert.equal(p.totalMobs(p.requirePreset("tiny_wolf")), 2);
+  });
+
   it("expandFillAllAnchors ignores count and fills N", () => {
     const p = makePresets();
     const preset = p.requirePreset("generic_skeever");
@@ -601,5 +636,105 @@ describe("fillAllAnchors + autoPreset", () => {
     });
     assert.equal(result.registered, 2);
     assert.equal(result.skipped, 2); // Warmaidens + empty
+  });
+
+  it("random selection: generation keeps preset; reset rolls new (anti-repeat)", () => {
+    const catalog = new DungeonCatalog({
+      version: 1,
+      generatedAt: "t",
+      loadOrder: ["Skyrim.esm"],
+      plugins: [{ name: "Skyrim.esm", size: 1, lastWriteTimeUtc: "t" }],
+      cells: [
+        {
+          cellFormDesc: "cell:Skyrim.esm",
+          editorId: "TestCave",
+          interior: true,
+          anchors: makeAnchors(8),
+        },
+      ],
+    });
+    const presets = makePresets();
+    presets.registerPreset({
+      id: "rand_a",
+      theme: "cave",
+      difficulty: 1,
+      weight: 100,
+      requiredAnchors: 4,
+      groups: [{ templateId: "skeever", count: 4 }],
+    });
+    presets.registerPreset({
+      id: "rand_b",
+      theme: "cave",
+      difficulty: 1,
+      weight: 100,
+      requiredAnchors: 4,
+      groups: [{ templateId: "skeever", count: 4 }],
+    });
+    const difficulties = [
+      {
+        id: 1 as const,
+        name: "VERY_EASY",
+        mobCount: 4,
+        weight: 100,
+        rankDistribution: { "1": 1 },
+        eliteCount: 0,
+      },
+    ];
+    const mp = createFakeMp({
+      ids: {
+        "cell:skyrim.esm": 0xabc,
+        "a00:skyrim.esm": 0xa00,
+        "a01:skyrim.esm": 0xa01,
+        "a02:skyrim.esm": 0xa02,
+        "a03:skyrim.esm": 0xa03,
+        "a04:skyrim.esm": 0xa04,
+        "a05:skyrim.esm": 0xa05,
+        "a06:skyrim.esm": 0xa06,
+        "a07:skyrim.esm": 0xa07,
+      },
+    });
+    const { SeededRandom } = require("../src/rng") as typeof import("../src/rng");
+    let nowMs = 1_000_000;
+    const mgr = new GlobalDungeonManager({
+      mp,
+      catalog,
+      presets,
+      difficulties,
+      random: new SeededRandom(5),
+      log: () => undefined,
+      clock: { now: () => nowMs },
+    });
+    const rt = mgr.registerDungeon({
+      dungeonId: "rand_cave",
+      enabled: true,
+      mode: "preset",
+      objective: { type: "CLEAR_ALL" },
+      cell: "cell:Skyrim.esm",
+      presetSelection: { mode: "random" },
+      reset: { delaySeconds: 1, requireEmptyCell: false },
+      actors: [],
+      stashes: [],
+    });
+    assert.equal(rt.state, "ACTIVE");
+    assert.ok(rt.presetId === "rand_a" || rt.presetId === "rand_b");
+    const first = rt.presetId!;
+    assert.equal(rt.runMobs.length, 4);
+    assert.equal(rt.difficulty, 1);
+
+    // Mid-run: deaths do not reroll
+    for (const m of [...rt.runMobs]) {
+      mgr.onActorDeath(m.formId, 0);
+    }
+    assert.equal(rt.state, "CLEARED");
+    assert.equal(rt.presetId, first);
+
+    nowMs += 2000;
+    mgr.tick(); // reset after delay
+    assert.equal(rt.state, "ACTIVE");
+    assert.equal(rt.generation, 2);
+    assert.equal(rt.lastPresetId, first);
+    assert.ok(rt.presetId === "rand_a" || rt.presetId === "rand_b");
+    // With two equal options, anti-repeat should prefer the other
+    assert.notEqual(rt.presetId, first);
   });
 });

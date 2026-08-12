@@ -1,0 +1,12 @@
+{
+  "id": "daedric_incursion",
+  "theme": "daedric",
+  "difficulty": 4,
+  "weight": 50,
+  "requiredAnchors": 10,
+  "groups": [
+    { "templateId": "atronach_flame", "count": 4 },
+    { "templateId": "atronach_frost", "count": 4 },
+    { "templateId": "atronach_storm", "count": 2 }
+  ]
+}

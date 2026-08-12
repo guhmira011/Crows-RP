@@ -1,9 +1,9 @@
 {
   "autoPreset": {
-    "enabled": false,
-    "preset": "generic_skeever",
-    "fillAllAnchors": true,
-    "minAnchors": 1,
+    "enabled": true,
+    "presetSelection": { "mode": "random" },
+    "fillAllAnchors": false,
+    "minAnchors": 2,
     "lazySpawn": true,
     "blockAllContainersInCell": true,
     "holdNativeRespawn": true,

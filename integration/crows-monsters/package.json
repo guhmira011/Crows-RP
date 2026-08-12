@@ -7,7 +7,9 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "npm run build && node --test dist/tests/encounterFlow.test.js dist/tests/vanillaNpcFlow.test.js dist/tests/monsterObserver.test.js"
+    "test": "npm run build && node --test dist/tests/encounterFlow.test.js dist/tests/vanillaNpcFlow.test.js dist/tests/monsterObserver.test.js",
+    "monsters:enemy-catalog": "dotnet run --project ../../tools/dungeon-catalog/DungeonCatalog -c Release -- --mode enemy --output generated/enemy-catalog.json",
+    "monsters:sync-safe": "node scripts/sync-safe-templates.js"
   },
   "devDependencies": {
     "@types/node": "^20.17.0",

@@ -1,0 +1,13 @@
+{
+  "id": "draugr_patrol",
+  "theme": "draugr",
+  "difficulty": 3,
+  "weight": 100,
+  "requiredAnchors": 8,
+  "groups": [
+    { "templateId": "draugr", "count": 2 },
+    { "templateId": "draugr_restless", "count": 2 },
+    { "templateId": "draugr_wight", "count": 2 },
+    { "templateId": "draugr_scourge", "count": 2 }
+  ]
+}

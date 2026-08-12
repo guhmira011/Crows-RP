@@ -38,17 +38,26 @@ export interface AnchorSelectionConfig {
   mode: "catalog-order";
 }
 
+export type PresetSelectionMode = "fixed" | "random";
+
+export interface PresetSelectionConfig {
+  /** fixed = config.preset; random = RandomPresetSelector per generation */
+  mode: PresetSelectionMode;
+}
+
 export interface AutoPresetConfig {
   /** Register every catalog CELL that has enough anchors. */
   enabled: boolean;
-  /** Preset id, e.g. generic_skeever */
-  preset: string;
+  /** Preset id when presetSelection.mode=fixed (or legacy default). */
+  preset?: string;
+  /** Selection mode for each CELL / generation. Default fixed when preset set. */
+  presetSelection?: PresetSelectionConfig;
   /**
    * Ignore preset group counts: place the primary template on every catalog
-   * anchor of the CELL (max capacity). Default true for autoPreset.
+   * anchor of the CELL (max capacity). Default false for random; true for fixed legacy.
    */
   fillAllAnchors?: boolean;
-  /** Minimum catalog anchors required. Default 1 when fillAllAnchors. */
+  /** Minimum catalog anchors required. Default 4 for random, 1 when fillAllAnchors. */
   minAnchors?: number;
   blockAllContainersInCell?: boolean;
   holdNativeRespawn?: boolean;
@@ -74,8 +83,10 @@ export interface DungeonConfig {
   reset?: Partial<DungeonResetConfig>;
   /** Cell FormDesc for presence + blockAllContainersInCell */
   cell?: string;
-  /** Preset id under config/dungeons/presets/ (mode=preset). */
+  /** Preset id under config/dungeons/presets/ (mode=preset, fixed selection). */
   preset?: string;
+  /** fixed | random — default fixed when preset is set. */
+  presetSelection?: PresetSelectionConfig;
   /** V1: catalog-order only. */
   anchorSelection?: AnchorSelectionConfig;
   /** Protect every CONT whose worldOrCellDesc matches cell */
@@ -129,6 +140,7 @@ export interface DungeonRunMobState {
   generation: number;
   dead: boolean;
   baseFormDesc?: string;
+  tier?: "NORMAL" | "ELITE" | "BOSS";
 }
 
 export interface GlobalDungeonRuntime {
@@ -147,6 +159,13 @@ export interface GlobalDungeonRuntime {
   reset: DungeonResetConfig;
   mode: DungeonMode;
   presetId?: string;
+  /** Random selection difficulty for current generation. */
+  difficulty?: 1 | 2 | 3 | 4 | 5;
+  /** Previous generation preset (anti-repeat). */
+  lastPresetId?: string;
+  /** DEBUG seed used for current selection (server-side). */
+  selectionSeed?: number;
+  presetSelectionMode?: PresetSelectionMode;
   /** Catalog anchors selected for current/next spawn (preset). */
   selectedAnchorRefs?: string[];
   /** Dynamic Crows mobs for preset mode. */

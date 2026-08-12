@@ -6,6 +6,13 @@ import {
   DungeonPresetRegistry,
 } from "./DungeonPresetRegistry";
 import { loadDungeonsFile, resolveConfigPath } from "./configLoader";
+import {
+  defaultDifficultiesPath,
+  loadDifficultiesFile,
+} from "./difficultyLoader";
+import { MathRandom } from "./rng";
+import type { RandomSource } from "./rng";
+import type { DifficultyDef } from "./RandomPresetSelector";
 import { DungeonDeathHook } from "./DungeonDeathHook";
 import { GlobalDungeonManager } from "./GlobalDungeonManager";
 import type {
@@ -29,6 +36,9 @@ export interface AttachCrowsDungeonsOptions {
   stateDir?: string;
   combatApi?: DungeonCombatApi | null;
   resolveCharacterId?: (userId: number) => string | undefined;
+  difficultiesPath?: string;
+  difficulties?: DifficultyDef[];
+  random?: RandomSource;
 }
 
 export interface CrowsDungeonsHandle {
@@ -133,6 +143,35 @@ export function attachCrowsDungeons(
     );
   }
 
+  const difficulties =
+    options.difficulties ??
+    (() => {
+      const p = options.difficultiesPath || defaultDifficultiesPath(configRoot);
+      try {
+        if (fs.existsSync(p)) {
+          const list = loadDifficultiesFile(p);
+          log(
+            JSON.stringify({
+              event: "dungeon_difficulties_loaded",
+              path: p,
+              count: list.length,
+            }),
+          );
+          return list;
+        }
+      } catch (err) {
+        log(
+          JSON.stringify({
+            event: "dungeon_difficulties_load_error",
+            level: "WARN",
+            path: p,
+            error: String(err),
+          }),
+        );
+      }
+      return [] as DifficultyDef[];
+    })();
+
   const manager = new GlobalDungeonManager({
     mp: options.mp,
     clock: options.clock,
@@ -142,6 +181,8 @@ export function attachCrowsDungeons(
     presets,
     combatApi: options.combatApi ?? null,
     resolveCharacterId: options.resolveCharacterId,
+    difficulties,
+    random: options.random ?? new MathRandom(),
   });
 
   const configPath = resolveConfigPath(options.configPath, configRoot);
@@ -269,3 +310,18 @@ export type {
   DungeonPreset,
   DungeonCombatApi,
 } from "./catalogTypes";
+export {
+  RandomPresetSelector,
+  getDungeonCapacity,
+  classifyCapacity,
+} from "./RandomPresetSelector";
+export { SeededRandom, MathRandom } from "./rng";
+export {
+  loadDifficultiesFile,
+  loadRandomPresetsFromDir,
+  defaultDifficultiesPath,
+} from "./difficultyLoader";
+export type {
+  DifficultyDef,
+  RandomDungeonPreset,
+} from "./RandomPresetSelector";

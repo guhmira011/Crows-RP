@@ -7,10 +7,12 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "npm run build && node --test dist/tests/globalDungeon.test.js dist/tests/stashBaseline.test.js dist/tests/lootAccess.test.js dist/tests/presetDungeon.test.js dist/tests/dungeonCellFilter.test.js",
+    "test": "npm run build && node --test dist/tests/globalDungeon.test.js dist/tests/stashBaseline.test.js dist/tests/lootAccess.test.js dist/tests/presetDungeon.test.js dist/tests/dungeonCellFilter.test.js dist/tests/randomPresetSelector.test.js",
     "dungeon:catalog": "node scripts/dungeon-catalog.js",
     "dungeon:create": "node scripts/dungeon-create.js",
-    "dungeon:cleaner-client": "node scripts/generate-dungeon-cleaner-client.js"
+    "dungeon:cleaner-client": "node scripts/generate-dungeon-cleaner-client.js",
+    "dungeon:simulate": "npm run build && node scripts/dungeon-simulate.js",
+    "dungeon:capacity-report": "npm run build && node scripts/dungeon-capacity-report.js"
   },
   "devDependencies": {
     "@types/node": "^20.17.0",

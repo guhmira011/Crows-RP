@@ -1,0 +1,8 @@
+{
+  "id": "skeever_nest",
+  "theme": "cave",
+  "difficulty": 1,
+  "weight": 100,
+  "requiredAnchors": 4,
+  "groups": [{ "templateId": "skeever", "count": 4 }]
+}

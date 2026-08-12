@@ -43,15 +43,23 @@ function normalizeAutoPreset(
   ap: AutoPresetConfig | undefined,
 ): AutoPresetConfig | undefined {
   if (!ap || ap.enabled !== true) return undefined;
-  if (!ap.preset || typeof ap.preset !== "string") {
-    throw new Error("autoPreset.preset required when enabled");
+  const selectionMode =
+    ap.presetSelection?.mode === "random"
+      ? "random"
+      : "fixed";
+  if (selectionMode === "fixed" && (!ap.preset || typeof ap.preset !== "string")) {
+    throw new Error("autoPreset.preset required when enabled with fixed selection");
   }
-  const fillAllAnchors = ap.fillAllAnchors !== false;
-  const minDefault = fillAllAnchors ? 1 : 6;
+  const fillAllAnchors =
+    selectionMode === "random"
+      ? ap.fillAllAnchors === true
+      : ap.fillAllAnchors !== false;
+  const minDefault = selectionMode === "random" ? 2 : fillAllAnchors ? 1 : 6;
   const minAnchors = Number(ap.minAnchors ?? minDefault);
   return {
     enabled: true,
     preset: ap.preset,
+    presetSelection: { mode: selectionMode },
     fillAllAnchors,
     minAnchors: minAnchors > 0 ? minAnchors : minDefault,
     blockAllContainersInCell: ap.blockAllContainersInCell !== false,
@@ -67,7 +75,7 @@ function normalizeAutoPreset(
 function resolveMode(d: DungeonConfig): DungeonMode {
   if (d.mode === "preset" || d.mode === "legacy") return d.mode;
   if (Array.isArray(d.actors) && d.actors.length > 0) return "legacy";
-  if (d.preset) return "preset";
+  if (d.preset || d.presetSelection?.mode === "random") return "preset";
   return "legacy";
 }
 
@@ -80,6 +88,19 @@ export function normalizeDungeon(d: DungeonConfig): DungeonConfig {
     d.resetSeconds ??
     120;
   const mode = resolveMode(d);
+  const selectionMode =
+    d.presetSelection?.mode === "random"
+      ? "random"
+      : d.presetSelection?.mode === "fixed"
+        ? "fixed"
+        : d.preset
+          ? "fixed"
+          : mode === "preset"
+            ? "fixed"
+            : undefined;
+  if (mode === "preset" && selectionMode === "fixed" && !d.preset) {
+    throw new Error(`dungeon ${d.dungeonId}: preset required for fixed selection`);
+  }
   return {
     dungeonId: d.dungeonId,
     enabled: d.enabled !== false,
@@ -92,6 +113,7 @@ export function normalizeDungeon(d: DungeonConfig): DungeonConfig {
     },
     cell: d.cell,
     preset: d.preset,
+    presetSelection: selectionMode ? { mode: selectionMode } : undefined,
     anchorSelection:
       mode === "preset"
         ? { mode: "catalog-order" }

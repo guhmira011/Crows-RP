@@ -1,0 +1,11 @@
+{
+  "id": "wolf_den",
+  "theme": "wildlife",
+  "difficulty": 1,
+  "weight": 100,
+  "requiredAnchors": 4,
+  "groups": [
+    { "templateId": "wolf", "count": 3 },
+    { "templateId": "skeever", "count": 1 }
+  ]
+}

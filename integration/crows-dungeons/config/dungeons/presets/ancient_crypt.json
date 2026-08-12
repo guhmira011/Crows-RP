@@ -1,0 +1,14 @@
+{
+  "id": "ancient_crypt",
+  "theme": "draugr",
+  "difficulty": 5,
+  "weight": 40,
+  "requiredAnchors": 12,
+  "groups": [
+    { "templateId": "draugr_wight", "count": 3 },
+    { "templateId": "draugr_scourge", "count": 5 },
+    { "templateId": "draugr_scourge", "count": 1, "tier": "ELITE" },
+    { "templateId": "draugr_deathlord", "count": 2 },
+    { "templateId": "draugr_deathlord", "count": 1, "tier": "ELITE" }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "id": "dwemer_guardians",
+  "theme": "dwemer",
+  "difficulty": 4,
+  "weight": 60,
+  "requiredAnchors": 10,
+  "groups": [
+    { "templateId": "dwarven_spider_guardian", "count": 2 },
+    { "templateId": "dwarven_sphere", "count": 5 },
+    { "templateId": "dwarven_sphere_guardian", "count": 2 },
+    { "templateId": "dwarven_centurion", "count": 1 }
+  ]
+}
