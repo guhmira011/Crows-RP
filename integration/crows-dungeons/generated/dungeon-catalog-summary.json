@@ -1,0 +1,3524 @@
+{
+  "version": 1,
+  "generatedAt": "2026-08-12T00:07:50Z",
+  "cellCount": 587,
+  "anchorCount": 4402,
+  "cells": [
+    {
+      "editorId": "AAADeleteWhenDoneTestJeremy",
+      "name": "TestTony",
+      "cellFormDesc": "6c3b6:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "aaaMarkers",
+      "name": "Marcador da Unidade de Armazenagem",
+      "cellFormDesc": "5eac7:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "AbandonedPrison01",
+      "name": "Pris\u00C3\u00A3o Abandonada",
+      "cellFormDesc": "21594:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "AbandonedShackInterior",
+      "name": "Cabana Abandonada",
+      "cellFormDesc": "50f1e:Skyrim.esm",
+      "anchorCount": 4
+    },
+    {
+      "editorId": "Alftand01",
+      "name": "Ru\u00C3\u00ADnas Glaciais de Alftand",
+      "cellFormDesc": "152c3:Skyrim.esm",
+      "anchorCount": 14
+    },
+    {
+      "editorId": "Alftand02",
+      "name": "Animoncul\u00C3\u00B3rio de Alftand",
+      "cellFormDesc": "56c1b:Skyrim.esm",
+      "anchorCount": 26
+    },
+    {
+      "editorId": "AlftandZCell",
+      "name": "Torre em Ru\u00C3\u00ADnas de Alftand",
+      "cellFormDesc": "69858:Skyrim.esm",
+      "anchorCount": 5
+    },
+    {
+      "editorId": "Angarvunde01",
+      "name": "Angarvunde",
+      "cellFormDesc": "152c1:Skyrim.esm",
+      "anchorCount": 4
+    },
+    {
+      "editorId": "Angarvunde02",
+      "name": "Ru\u00C3\u00ADnas de Angarvunde",
+      "cellFormDesc": "2d525:Skyrim.esm",
+      "anchorCount": 10
+    },
+    {
+      "editorId": "Angarvunde03",
+      "name": "Catacumbas Angarvunde",
+      "cellFormDesc": "2d524:Skyrim.esm",
+      "anchorCount": 22
+    },
+    {
+      "editorId": "AngasMillAerisHouse",
+      "name": "Casa de Aeri",
+      "cellFormDesc": "1620b:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "AngasMillCommonHouse",
+      "name": "Casa Comunit\u00C3\u00A1ria da Serraria da Anga",
+      "cellFormDesc": "16209:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "Ansilvund01",
+      "name": "Escava\u00C3\u00A7\u00C3\u00A3o de Ansilvund",
+      "cellFormDesc": "152c0:Skyrim.esm",
+      "anchorCount": 24
+    },
+    {
+      "editorId": "Ansilvund02",
+      "name": "C\u00C3\u00A2maras Funer\u00C3\u00A1rias de Ansilvund",
+      "cellFormDesc": "1f358:Skyrim.esm",
+      "anchorCount": 29
+    },
+    {
+      "editorId": "Avanchnzel01",
+      "name": "Avanchnzel",
+      "cellFormDesc": "152be:Skyrim.esm",
+      "anchorCount": 18
+    },
+    {
+      "editorId": "Avanchnzel02",
+      "name": "Animoncult\u00C3\u00B3rio de Avanchnzel",
+      "cellFormDesc": "37b76:Skyrim.esm",
+      "anchorCount": 11
+    },
+    {
+      "editorId": "Avanchnzel03",
+      "name": "Caldeiraria de Avanchnzel",
+      "cellFormDesc": "4c6dd:Skyrim.esm",
+      "anchorCount": 5
+    },
+    {
+      "editorId": "AzurasStarInterior01",
+      "name": "Interior da Estrela de Azura",
+      "cellFormDesc": "152bd:Skyrim.esm",
+      "anchorCount": 4
+    },
+    {
+      "editorId": "AzuraVoiceCell",
+      "name": "C\u00C3\u00A9lula de Voz de Azura",
+      "cellFormDesc": "28acf:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "BattleBornFarm",
+      "name": "Fazenda Batalhador",
+      "cellFormDesc": "16207:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "BilegulchMine",
+      "name": "Mina Barranco de B\u00C3\u00ADlis",
+      "cellFormDesc": "1b147:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "BlackBriarLodge01",
+      "name": "Chal\u00C3\u00A9 Espinho-Negro",
+      "cellFormDesc": "a6d8e:Skyrim.esm",
+      "anchorCount": 4
+    },
+    {
+      "editorId": "BlackreachSewer01",
+      "name": "Catacumbas da Cidade Silenciosa",
+      "cellFormDesc": "7fcdd:Skyrim.esm",
+      "anchorCount": 9
+    },
+    {
+      "editorId": "BlackreachZcell01",
+      "name": "Torre F\u00C3\u00A9tida",
+      "cellFormDesc": "7bef8:Skyrim.esm",
+      "anchorCount": 4
+    },
+    {
+      "editorId": "BlackreachZcell04",
+      "name": "Esta\u00C3\u00A7\u00C3\u00A3o de Bombeamento",
+      "cellFormDesc": "b29d6:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "BlackreachZcell05",
+      "name": "Sal\u00C3\u00A3o de Debates",
+      "cellFormDesc": "b29d5:Skyrim.esm",
+      "anchorCount": 5
+    },
+    {
+      "editorId": "BlackreachZcell06",
+      "name": "Sal\u00C3\u00A3o da Reflex\u00C3\u00A3o",
+      "cellFormDesc": "b29d4:Skyrim.esm",
+      "anchorCount": 9
+    },
+    {
+      "editorId": "BlackreachZcell07",
+      "name": "Esta\u00C3\u00A7\u00C3\u00A3o de Bombeamento em Ru\u00C3\u00ADnas",
+      "cellFormDesc": "ed8e0:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "BleakcoastCave01",
+      "name": "Caverna da Costa Desolada",
+      "cellFormDesc": "152ba:Skyrim.esm",
+      "anchorCount": 4
+    },
+    {
+      "editorId": "BleakFallsBarrow01",
+      "name": "Templo das Cataratas Sombrias",
+      "cellFormDesc": "371de:Skyrim.esm",
+      "anchorCount": 24
+    },
+    {
+      "editorId": "BleakFallsBarrow02",
+      "name": "Santu\u00C3\u00A1rio das Cataratas Sombrias",
+      "cellFormDesc": "371dd:Skyrim.esm",
+      "anchorCount": 4
+    },
+    {
+      "editorId": "BlindCliffCave01",
+      "name": "Basti\u00C3\u00A3o do Penhasco Cego",
+      "cellFormDesc": "152b7:Skyrim.esm",
+      "anchorCount": 6
+    },
+    {
+      "editorId": "BloodletThrone01",
+      "name": "Trono Sangrento",
+      "cellFormDesc": "16ea1:Skyrim.esm",
+      "anchorCount": 17
+    },
+    {
+      "editorId": "BonechillPassage01",
+      "name": "Passagem do Osso G\u00C3\u00A9lido",
+      "cellFormDesc": "3538d:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "BoulderfallCave01",
+      "name": "Caverna Pedra Rolante",
+      "cellFormDesc": "681dd:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "BrandyMugFarm",
+      "name": "Fazenda Conhaque",
+      "cellFormDesc": "16205:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "Brinehammer01",
+      "name": "Conv\u00C3\u00A9s Inferior do Martelo da Salmoura",
+      "cellFormDesc": "94322:Skyrim.esm",
+      "anchorCount": 4
+    },
+    {
+      "editorId": "BrittleShinPass01",
+      "name": "Passagem da Canela Fr\u00C3\u00A1gil",
+      "cellFormDesc": "81dec:Skyrim.esm",
+      "anchorCount": 6
+    },
+    {
+      "editorId": "BrokenFangCave01",
+      "name": "Caverna Presa Quebrada",
+      "cellFormDesc": "152b1:Skyrim.esm",
+      "anchorCount": 5
+    },
+    {
+      "editorId": "BrokenHelmHollow01",
+      "name": "Vale do Elmo Quebrado",
+      "cellFormDesc": "152b0:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "BrokenOarGrotto01",
+      "name": "Gruta do Remo Quebrado",
+      "cellFormDesc": "ba599:Skyrim.esm",
+      "anchorCount": 18
+    },
+    {
+      "editorId": "BrokenTowerRedoubt01",
+      "name": "Reduto da Torre Quebrada",
+      "cellFormDesc": "152af:Skyrim.esm",
+      "anchorCount": 6
+    },
+    {
+      "editorId": "BrokenTowerRedoubt02",
+      "name": "Reduto da Torre Quebrada",
+      "cellFormDesc": "7284e:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "BronzeWaterCave",
+      "name": "Caverna \u00C3\u0081gua \u00C3\u2030rea",
+      "cellFormDesc": "54226:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "BroodCavern01",
+      "name": "Caverna da Ninhada",
+      "cellFormDesc": "152ae:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "BrucasLeapRedoubt01",
+      "name": "Reduto Salto da Bruca",
+      "cellFormDesc": "152ad:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "Bthardamz01",
+      "name": "Distrito Superior de Bthardamz",
+      "cellFormDesc": "361fa:Skyrim.esm",
+      "anchorCount": 21
+    },
+    {
+      "editorId": "Bthardamz01a",
+      "name": "Casa de Bthardamz",
+      "cellFormDesc": "5a857:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "Bthardamz01b",
+      "name": "Oficina de Bthardamz",
+      "cellFormDesc": "5a856:Skyrim.esm",
+      "anchorCount": 8
+    },
+    {
+      "editorId": "Bthardamz02",
+      "name": "Distrito Inferior de Bthardamz",
+      "cellFormDesc": "361f9:Skyrim.esm",
+      "anchorCount": 22
+    },
+    {
+      "editorId": "Bthardamz02a",
+      "name": "Estudo de Bthardamz",
+      "cellFormDesc": "5912d:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "Bthardamz03",
+      "name": "Arcanexo de Bthardamz ",
+      "cellFormDesc": "30442:Skyrim.esm",
+      "anchorCount": 10
+    },
+    {
+      "editorId": "BYOHHouseUtilityCell",
+      "cellFormDesc": "2fe4:HearthFires.esm",
+      "anchorCount": 88
+    },
+    {
+      "editorId": "ChillfurrowFarm",
+      "name": "Fazenda Sulcofrio",
+      "cellFormDesc": "16204:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "ChillwindDepths01",
+      "name": "Abismo do Vento G\u00C3\u00A9lido",
+      "cellFormDesc": "3e908:Skyrim.esm",
+      "anchorCount": 26
+    },
+    {
+      "editorId": "CidhnaMine01",
+      "name": "Mina Cidhna",
+      "cellFormDesc": "16203:Skyrim.esm",
+      "anchorCount": 11
+    },
+    {
+      "editorId": "CidhnaMine02",
+      "name": "Ru\u00C3\u00ADnas de Markarth",
+      "cellFormDesc": "597d4:Skyrim.esm",
+      "anchorCount": 4
+    },
+    {
+      "editorId": "CidhnaMine03",
+      "name": "Passagem Obscura",
+      "cellFormDesc": "5a01a:Skyrim.esm",
+      "anchorCount": 4
+    },
+    {
+      "editorId": "ClearspringTarn01",
+      "name": "Caverna Primavera Cristalina",
+      "cellFormDesc": "152a2:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "ColdRockPass01",
+      "name": "Passagem da Rocha Fria",
+      "cellFormDesc": "54d0e:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "CrackedTuskKeep01",
+      "name": "Forte Presa Rachada",
+      "cellFormDesc": "1526a:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "CragslaneCavern01",
+      "name": "Caverna Senda do Penhasco",
+      "cellFormDesc": "152a5:Skyrim.esm",
+      "anchorCount": 9
+    },
+    {
+      "editorId": "CragwallowSlope01",
+      "name": "Encosta do Precip\u00C3\u00ADcio",
+      "cellFormDesc": "152a8:Skyrim.esm",
+      "anchorCount": 12
+    },
+    {
+      "editorId": "CronvangrHall01",
+      "name": "Caverna Cronvangr",
+      "cellFormDesc": "152a7:Skyrim.esm",
+      "anchorCount": 17
+    },
+    {
+      "editorId": "CronvangrHall02",
+      "name": "Prote\u00C3\u00A7\u00C3\u00A3o de Cronvangr",
+      "cellFormDesc": "2d5d1:Skyrim.esm",
+      "anchorCount": 6
+    },
+    {
+      "editorId": "CrystaldriftCave01",
+      "name": "Caverna Deriva Cristalina",
+      "cellFormDesc": "152a0:Skyrim.esm",
+      "anchorCount": 4
+    },
+    {
+      "editorId": "CTest",
+      "name": "Cela de Teste R\u00C3\u00A1pido ",
+      "cellFormDesc": "b1783:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "CWGuardTemplates",
+      "cellFormDesc": "1fa4c:Skyrim.esm",
+      "anchorCount": 108
+    },
+    {
+      "editorId": "CWMessageMarkers",
+      "cellFormDesc": "221b5:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "DA14Interior",
+      "name": "Bosque Enevoado",
+      "cellFormDesc": "3d62b:Skyrim.esm",
+      "anchorCount": 8
+    },
+    {
+      "editorId": "DaintySload01",
+      "name": "Carga Delicada",
+      "cellFormDesc": "7b7ab:Skyrim.esm",
+      "anchorCount": 5
+    },
+    {
+      "editorId": "DarkBrotherhoodSanctuary",
+      "name": "Santu\u00C3\u00A1rio da Irmandade Sombria",
+      "cellFormDesc": "ad5a1:Skyrim.esm",
+      "anchorCount": 8
+    },
+    {
+      "editorId": "DarklightTower01",
+      "name": "Torre da Luz Negra",
+      "cellFormDesc": "1529f:Skyrim.esm",
+      "anchorCount": 7
+    },
+    {
+      "editorId": "DarklightTower02",
+      "name": "C\u00C3\u00A2maras da Torre da Luz Negra",
+      "cellFormDesc": "3cbcb:Skyrim.esm",
+      "anchorCount": 5
+    },
+    {
+      "editorId": "Darkshade01",
+      "name": "Soturno",
+      "cellFormDesc": "15296:Skyrim.esm",
+      "anchorCount": 5
+    },
+    {
+      "editorId": "DarkwaterCrossingGoldenrockMine",
+      "name": "Mina Pedra Dourada",
+      "cellFormDesc": "13a8a:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "DarkwaterCrossingVernersHouse",
+      "name": "Casa de Verner \u0026 Annekke",
+      "cellFormDesc": "13a8c:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "DawnstarBeitildsHouse",
+      "name": "Casa de Beitild",
+      "cellFormDesc": "13a88:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "DawnstarBrinasHouse",
+      "name": "Casa de Brina",
+      "cellFormDesc": "13a87:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "DawnstarFrukisHouse",
+      "name": "Casa de Fruki",
+      "cellFormDesc": "13a81:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "DawnstarIrgnirsHouse",
+      "name": "Casa de Irgnir",
+      "cellFormDesc": "13a85:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "DawnstarIronBreakerMine",
+      "name": "Mina Quebra-Ferro",
+      "cellFormDesc": "2c778:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "DawnstarLeigelfsHouse",
+      "name": "Casa de Leigelf",
+      "cellFormDesc": "13a84:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "DawnstarMortarandPestle",
+      "name": "O Almofariz e Pil\u00C3\u00A3o",
+      "cellFormDesc": "13a86:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "DawnstarQuicksilverMine",
+      "name": "Mina Merc\u00C3\u00BArio",
+      "cellFormDesc": "2c779:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "DawnstarRustleifsHouse",
+      "name": "Casa de Rustleif",
+      "cellFormDesc": "13a83:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "DawnstarSanctuary",
+      "name": "Santu\u00C3\u00A1rio de Estrela Alva",
+      "cellFormDesc": "193ee:Skyrim.esm",
+      "anchorCount": 18
+    },
+    {
+      "editorId": "DawnstarTheWhiteHall",
+      "name": "O Sal\u00C3\u00A3o Branco",
+      "cellFormDesc": "13a80:Skyrim.esm",
+      "anchorCount": 4
+    },
+    {
+      "editorId": "DawnstarWindpeakInn",
+      "name": "O Pico do Vento",
+      "cellFormDesc": "13a7f:Skyrim.esm",
+      "anchorCount": 5
+    },
+    {
+      "editorId": "DeadCroneRock01",
+      "name": "Rocha da Bruxa Morta",
+      "cellFormDesc": "15295:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "DeadMensRespite01",
+      "name": "Descanso dos Mortos",
+      "cellFormDesc": "1529d:Skyrim.esm",
+      "anchorCount": 26
+    },
+    {
+      "editorId": "DeepwoodRedoubt01",
+      "name": "Reduto do Bosque Profundo",
+      "cellFormDesc": "1529c:Skyrim.esm",
+      "anchorCount": 7
+    },
+    {
+      "editorId": "DLC1Arkngthamz01",
+      "name": "Arkngthamz",
+      "cellFormDesc": "140a:Dawnguard.esm",
+      "anchorCount": 24
+    },
+    {
+      "editorId": "DLC1DarkfallCave01",
+      "name": "Caverna do Abismo Sombrio",
+      "cellFormDesc": "4346:Dawnguard.esm",
+      "anchorCount": 12
+    },
+    {
+      "editorId": "DLC1DawnguardHQ01",
+      "name": "Forte da Guarda da Alvorada",
+      "cellFormDesc": "1dba:Dawnguard.esm",
+      "anchorCount": 11
+    },
+    {
+      "editorId": "DLC1DBTest",
+      "name": "Cela de Teste R\u00C3\u00A1pido ",
+      "cellFormDesc": "df7d:Dawnguard.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "DLC1DimHollowCrypt01",
+      "name": "Cripta Vazio Sombrio",
+      "cellFormDesc": "eb8:Dawnguard.esm",
+      "anchorCount": 25
+    },
+    {
+      "editorId": "DLC1DimHollowCrypt02",
+      "name": "Caverna Vazio Sombrio",
+      "cellFormDesc": "eb7:Dawnguard.esm",
+      "anchorCount": 17
+    },
+    {
+      "editorId": "DLC1FalmerTemple01",
+      "name": "Santu\u00C3\u00A1rio Interno",
+      "cellFormDesc": "384f:Dawnguard.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "DLC1GlacialCrevice01",
+      "name": "Fenda Glacial",
+      "cellFormDesc": "1c09:Dawnguard.esm",
+      "anchorCount": 18
+    },
+    {
+      "editorId": "DLC1HunterValleyCave01",
+      "name": "Caverna Vale Musgoso",
+      "cellFormDesc": "8e52:Dawnguard.esm",
+      "anchorCount": 5
+    },
+    {
+      "editorId": "DLC1MolderingRuins01",
+      "name": "Ru\u00C3\u00ADnas Decadentes",
+      "cellFormDesc": "285d:Dawnguard.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "DLC1RedwaterDen01",
+      "name": "Antro da \u00C3\u0081gua Vermelha",
+      "cellFormDesc": "5eab:Dawnguard.esm",
+      "anchorCount": 17
+    },
+    {
+      "editorId": "DLC1RedwaterDen02",
+      "name": "Fonte da \u00C3\u0081gua Vermelha",
+      "cellFormDesc": "5eaa:Dawnguard.esm",
+      "anchorCount": 12
+    },
+    {
+      "editorId": "DLC1Ruunvald01",
+      "name": "Escava\u00C3\u00A7\u00C3\u00A3o de Ruunvald",
+      "cellFormDesc": "3bf0:Dawnguard.esm",
+      "anchorCount": 16
+    },
+    {
+      "editorId": "DLC1Ruunvald02",
+      "name": "Templo de Ruunvald",
+      "cellFormDesc": "7066:Dawnguard.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "DLC1SoulCairnReaperCell",
+      "name": "Covil do Ceifeiro",
+      "cellFormDesc": "6429:Dawnguard.esm",
+      "anchorCount": 5
+    },
+    {
+      "editorId": "DLC1VampireCastleBossRoom",
+      "name": "Catedral de Volkihar",
+      "cellFormDesc": "19dfe:Dawnguard.esm",
+      "anchorCount": 6
+    },
+    {
+      "editorId": "DLC1VampireCastleDungeon01",
+      "name": "Galeria Subterr\u00C3\u00A2nea de Volkihar",
+      "cellFormDesc": "285b:Dawnguard.esm",
+      "anchorCount": 12
+    },
+    {
+      "editorId": "DLC1VampireCastleDungeon02",
+      "name": "Ru\u00C3\u00ADnas de Volkihar",
+      "cellFormDesc": "285a:Dawnguard.esm",
+      "anchorCount": 29
+    },
+    {
+      "editorId": "DLC1VampireCastleGuildhall",
+      "name": "Castelo Volkihar",
+      "cellFormDesc": "803:Dawnguard.esm",
+      "anchorCount": 25
+    },
+    {
+      "editorId": "DLC1VampireCastleZCell1",
+      "name": "Torre Norte de Volkihar",
+      "cellFormDesc": "7203:Dawnguard.esm",
+      "anchorCount": 4
+    },
+    {
+      "editorId": "DLC1WarehouseAmbushes",
+      "name": "Cela de Teste R\u00C3\u00A1pido ",
+      "cellFormDesc": "74f5:Dawnguard.esm",
+      "anchorCount": 12
+    },
+    {
+      "editorId": "DLC1WarehousePrefabs",
+      "name": "Cela de Teste R\u00C3\u00A1pido ",
+      "cellFormDesc": "a3bf:Dawnguard.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "DLC1zFalmerValley01",
+      "name": "Gruta do Abismo Sombrio",
+      "cellFormDesc": "8482:Dawnguard.esm",
+      "anchorCount": 4
+    },
+    {
+      "editorId": "DLC1zFalmerValley02",
+      "name": "Caverna da Ladeira \u00C3\u008Dngreme",
+      "cellFormDesc": "8995:Dawnguard.esm",
+      "anchorCount": 5
+    },
+    {
+      "editorId": "DLC1zFalmerValley03",
+      "name": "Caverna do Vale Esquecido",
+      "cellFormDesc": "10a8b:Dawnguard.esm",
+      "anchorCount": 5
+    },
+    {
+      "editorId": "DLC2aaaMarkers",
+      "cellFormDesc": "16e1e:Dragonborn.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "DLC2AltarOfThrond01",
+      "name": "Caverna do Altar de Thrond",
+      "cellFormDesc": "36798:Dragonborn.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "DLC2AshfallowCitadel01",
+      "name": "Cidadela das Cinzas Abandonadas",
+      "cellFormDesc": "1be37:Dragonborn.esm",
+      "anchorCount": 8
+    },
+    {
+      "editorId": "DLC2Benkongerike01",
+      "name": "Benkongerike",
+      "cellFormDesc": "142e2:Dragonborn.esm",
+      "anchorCount": 21
+    },
+    {
+      "editorId": "DLC2Benkongerike02",
+      "name": "Grande Sal\u00C3\u00A3o de Benkongerike",
+      "cellFormDesc": "1a7a8:Dragonborn.esm",
+      "anchorCount": 4
+    },
+    {
+      "editorId": "DLC2BloodskalBarrow01",
+      "name": "Mina da Rocha do Corvo",
+      "cellFormDesc": "142fc:Dragonborn.esm",
+      "anchorCount": 25
+    },
+    {
+      "editorId": "DLC2BloodskalBarrow02",
+      "name": "T\u00C3\u00BAmulo Sangueskal",
+      "cellFormDesc": "1e8cc:Dragonborn.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "DLC2Book01Dungeon",
+      "name": "Ap\u00C3\u00B3crifo",
+      "cellFormDesc": "3109d:Dragonborn.esm",
+      "anchorCount": 8
+    },
+    {
+      "editorId": "DLC2Book01DungeonA",
+      "name": "Ap\u00C3\u00B3crifo",
+      "cellFormDesc": "3b065:Dragonborn.esm",
+      "anchorCount": 6
+    },
+    {
+      "editorId": "DLC2Book02DungeonNEW",
+      "name": "Ap\u00C3\u00B3crifo",
+      "cellFormDesc": "1ede2:Dragonborn.esm",
+      "anchorCount": 15
+    },
+    {
+      "editorId": "DLC2Book03Dungeon",
+      "name": "Ap\u00C3\u00B3crifo",
+      "cellFormDesc": "142f3:Dragonborn.esm",
+      "anchorCount": 7
+    },
+    {
+      "editorId": "DLC2Book07Dungeon",
+      "name": "Ap\u00C3\u00B3crifo",
+      "cellFormDesc": "142f4:Dragonborn.esm",
+      "anchorCount": 10
+    },
+    {
+      "editorId": "DLC2BristlebackCave01",
+      "name": "Caverna Queixada",
+      "cellFormDesc": "1bbfb:Dragonborn.esm",
+      "anchorCount": 57
+    },
+    {
+      "editorId": "DLC2BrokenTuskMine01",
+      "name": "Mina da Presa Quebrada",
+      "cellFormDesc": "3377b:Dragonborn.esm",
+      "anchorCount": 4
+    },
+    {
+      "editorId": "DLC2CastleKarstaagRuins01",
+      "name": "Cavernas do Castelo Karstaag",
+      "cellFormDesc": "142fb:Dragonborn.esm",
+      "anchorCount": 21
+    },
+    {
+      "editorId": "DLC2DamphallMine01",
+      "name": "Mina Inundada",
+      "cellFormDesc": "1c080:Dragonborn.esm",
+      "anchorCount": 13
+    },
+    {
+      "editorId": "DLC2DremoraShop",
+      "name": "Calabou\u00C3\u00A7o de Dremora",
+      "cellFormDesc": "1ee98:Dragonborn.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "DLC2Fahlbtharz01",
+      "name": "Fahlbtharz",
+      "cellFormDesc": "142fa:Dragonborn.esm",
+      "anchorCount": 20
+    },
+    {
+      "editorId": "DLC2Fahlbtharz02",
+      "name": "Corredor de Fahlbtharz",
+      "cellFormDesc": "1d502:Dragonborn.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "DLC2Fahlbtharz03",
+      "name": "Destilaria Fahlbtharz",
+      "cellFormDesc": "1dd04:Dragonborn.esm",
+      "anchorCount": 9
+    },
+    {
+      "editorId": "DLC2Fahlbtharz04",
+      "name": "Grande Sal\u00C3\u00A3o de Fahlbtharz",
+      "cellFormDesc": "1dd03:Dragonborn.esm",
+      "anchorCount": 11
+    },
+    {
+      "editorId": "DLC2FortFrostmoth01",
+      "name": "Forte Mariposa de Gelo",
+      "cellFormDesc": "142f8:Dragonborn.esm",
+      "anchorCount": 14
+    },
+    {
+      "editorId": "DLC2Frossel01",
+      "name": "Frossel",
+      "cellFormDesc": "142f7:Dragonborn.esm",
+      "anchorCount": 21
+    },
+    {
+      "editorId": "DLC2GlacialCave",
+      "name": "Caverna Glacial",
+      "cellFormDesc": "26e93:Dragonborn.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "DLC2HighpointTower01",
+      "name": "Torre Pontalto",
+      "cellFormDesc": "184f0:Dragonborn.esm",
+      "anchorCount": 21
+    },
+    {
+      "editorId": "DLC2HoldingCellBard",
+      "name": "Calabou\u00C3\u00A7o do Bardo",
+      "cellFormDesc": "29eeb:Dragonborn.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "DLC2HrodulfsHouse",
+      "name": "Casa de Hrodulf",
+      "cellFormDesc": "21074:Dragonborn.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "DLC2Kagrumez01",
+      "name": "Kagrumez",
+      "cellFormDesc": "142f9:Dragonborn.esm",
+      "anchorCount": 19
+    },
+    {
+      "editorId": "DLC2KolbjornBarrow01",
+      "name": "T\u00C3\u00BAmulo de Kolbjorn",
+      "cellFormDesc": "142ee:Dragonborn.esm",
+      "anchorCount": 61
+    },
+    {
+      "editorId": "DLC2Nchardak01",
+      "name": "Grande C\u00C3\u00A2mara de Nchardak",
+      "cellFormDesc": "142f1:Dragonborn.esm",
+      "anchorCount": 8
+    },
+    {
+      "editorId": "DLC2Nchardak02",
+      "name": "Oficina de Nchardak",
+      "cellFormDesc": "173b3:Dragonborn.esm",
+      "anchorCount": 15
+    },
+    {
+      "editorId": "DLC2Nchardak03",
+      "name": "Aqueduto de Nchardak",
+      "cellFormDesc": "173b2:Dragonborn.esm",
+      "anchorCount": 7
+    },
+    {
+      "editorId": "DLC2POIBookLevel01",
+      "name": "Ap\u00C3\u00B3crifo",
+      "cellFormDesc": "1e9a2:Dragonborn.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "DLC2POIBookLevel02",
+      "name": "Ap\u00C3\u00B3crifo",
+      "cellFormDesc": "142f5:Dragonborn.esm",
+      "anchorCount": 4
+    },
+    {
+      "editorId": "DLC2POIBookLevel03",
+      "name": "Ap\u00C3\u00B3crifo",
+      "cellFormDesc": "1ede3:Dragonborn.esm",
+      "anchorCount": 4
+    },
+    {
+      "editorId": "DLC2RieklingFurniture",
+      "name": "DLC2 Warehouse Ambushes",
+      "cellFormDesc": "33377:Dragonborn.esm",
+      "anchorCount": 7
+    },
+    {
+      "editorId": "DLC2RRAbandonedBuilding",
+      "name": "Edif\u00C3\u00ADcio Abandonado",
+      "cellFormDesc": "18682:Dragonborn.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "DLC2RRAlorHouse",
+      "name": "Casa de Alor",
+      "cellFormDesc": "17ebf:Dragonborn.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "DLC2RRBulwark",
+      "name": "O Baluarte",
+      "cellFormDesc": "18276:Dragonborn.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "DLC2RRBulwark02",
+      "name": "Pris\u00C3\u00A3o do Baluarte",
+      "cellFormDesc": "19ad8:Dragonborn.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "DLC2RRBulwarkCave",
+      "name": "Caverna da Cinza Fria",
+      "cellFormDesc": "3929e:Dragonborn.esm",
+      "anchorCount": 7
+    },
+    {
+      "editorId": "DLC2RRCresciusHouse",
+      "name": "Casa de Caerellius",
+      "cellFormDesc": "17ec2:Dragonborn.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "DLC2RRGloverMalloryHouse",
+      "name": "Casa de Glover Mallory",
+      "cellFormDesc": "17ec4:Dragonborn.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "DLC2RRIenthFarm",
+      "name": "Fazenda Ienth",
+      "cellFormDesc": "18277:Dragonborn.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "DLC2RRMorvaynManor",
+      "name": "Mans\u00C3\u00A3o Morvayn",
+      "cellFormDesc": "17ec1:Dragonborn.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "DLC2RRSeverinHouse",
+      "name": "Mans\u00C3\u00A3o Severin",
+      "cellFormDesc": "17ebe:Dragonborn.esm",
+      "anchorCount": 7
+    },
+    {
+      "editorId": "DLC2RRTemple",
+      "name": "Templo",
+      "cellFormDesc": "17ec3:Dragonborn.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "DLC2RRTempleTomb",
+      "name": "Tumba Ancestral do Templo",
+      "cellFormDesc": "24d9d:Dragonborn.esm",
+      "anchorCount": 11
+    },
+    {
+      "editorId": "DLC2RRTheRetchingNetch",
+      "name": "O V\u00C3\u00B4mito de Netch",
+      "cellFormDesc": "17ec0:Dragonborn.esm",
+      "anchorCount": 5
+    },
+    {
+      "editorId": "DLC2SVBaldorIronShapersHouse",
+      "name": "Casa de Baldor Molda-Ferro",
+      "cellFormDesc": "18f49:Dragonborn.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "DLC2SVDeorsHouse",
+      "name": "Casa de Deor Talhador",
+      "cellFormDesc": "18f45:Dragonborn.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "DLC2SVEdlasHouse",
+      "name": "Casa de Edla",
+      "cellFormDesc": "18f4a:Dragonborn.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "DLC2SVGreathall",
+      "name": "Grande Sal\u00C3\u00A3o",
+      "cellFormDesc": "18f4b:Dragonborn.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "DLC2SVMorwensHouse",
+      "name": "Casa de Morwen",
+      "cellFormDesc": "18f46:Dragonborn.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "DLC2SVOslafsHouse",
+      "name": "Casa de Oslaf",
+      "cellFormDesc": "18f47:Dragonborn.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "DLC2SVShamansHutInterior",
+      "name": "Loja do Xam\u00C3\u00A3",
+      "cellFormDesc": "17a00:Dragonborn.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "DLC2SVWulfWildbloodsHouse",
+      "name": "Casa de Wulf Sangue-Selvagem",
+      "cellFormDesc": "18f48:Dragonborn.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "DLC2TelMithryn",
+      "name": "Tel Mithryn",
+      "cellFormDesc": "17787:Dragonborn.esm",
+      "anchorCount": 4
+    },
+    {
+      "editorId": "DLC2TelMithrynApothecary",
+      "name": "Botic\u00C3\u00A1rio de Tel Mithryn",
+      "cellFormDesc": "1772a:Dragonborn.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "DLC2TelMithrynKitchen",
+      "name": "Cozinha de Tel Mithryn",
+      "cellFormDesc": "17728:Dragonborn.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "DLC2TelMithrynStewardsHouse",
+      "name": "Casa do Intendente de Tel Mithryn",
+      "cellFormDesc": "17729:Dragonborn.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "DLC2TempleOfMiraak01",
+      "name": "Templo de Miraak",
+      "cellFormDesc": "142f0:Dragonborn.esm",
+      "anchorCount": 25
+    },
+    {
+      "editorId": "DLC2TempleofMiraak02",
+      "name": "Santu\u00C3\u00A1rio do Templo de Miraak",
+      "cellFormDesc": "19cd7:Dragonborn.esm",
+      "anchorCount": 25
+    },
+    {
+      "editorId": "DLC2ThirskMeadHallInterior01",
+      "name": "Sal\u00C3\u00A3o de Hidromel Thirsk",
+      "cellFormDesc": "16feb:Dragonborn.esm",
+      "anchorCount": 6
+    },
+    {
+      "editorId": "DLC2VahloksTomb01",
+      "name": "Tumba de Vahlok",
+      "cellFormDesc": "142ef:Dragonborn.esm",
+      "anchorCount": 29
+    },
+    {
+      "editorId": "DLC2WarehouseAmbushes",
+      "name": "DLC2 Warehouse Ambushes",
+      "cellFormDesc": "27333:Dragonborn.esm",
+      "anchorCount": 16
+    },
+    {
+      "editorId": "DLC2WarehouseRieklings",
+      "name": "DLC2 Warehouse Ambushes",
+      "cellFormDesc": "32bdb:Dragonborn.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "DLC2WarehouseSpiders",
+      "name": "DLC2 WarehouseSpiders",
+      "cellFormDesc": "285c6:Dragonborn.esm",
+      "anchorCount": 13
+    },
+    {
+      "editorId": "DLC2WhiteRidgeBarrow01",
+      "name": "T\u00C3\u00BAmulo do Cume Branco",
+      "cellFormDesc": "142ed:Dragonborn.esm",
+      "anchorCount": 14
+    },
+    {
+      "editorId": "DLC2WhiteRidgeBarrow02",
+      "name": "Sacr\u00C3\u00A1rio do Cume Branco",
+      "cellFormDesc": "3c7f5:Dragonborn.esm",
+      "anchorCount": 20
+    },
+    {
+      "editorId": "DragonBridgeFarm",
+      "name": "Casa da Fam\u00C3\u00ADlia Lylvieve",
+      "cellFormDesc": "13a7e:Skyrim.esm",
+      "anchorCount": 4
+    },
+    {
+      "editorId": "DragonBridgeFourShieldsTavern",
+      "name": "Taverna Quatro Escudos",
+      "cellFormDesc": "13a7c:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "DragonBridgeHorgeirsHouse",
+      "name": "Casa de Horgeir",
+      "cellFormDesc": "13a7a:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "DragonBridgePenitusOculatusOutpost",
+      "name": "Posto Avan\u00C3\u00A7ado do Penitus Oculatus",
+      "cellFormDesc": "13a7b:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "DrelasCottage01",
+      "name": "Cabana de Drelas",
+      "cellFormDesc": "debcd:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "DriftshadeSanctuary01",
+      "name": "Ref\u00C3\u00BAgio da Bruma Errante",
+      "cellFormDesc": "15288:Skyrim.esm",
+      "anchorCount": 11
+    },
+    {
+      "editorId": "DriftshadeSanctuary02",
+      "name": "Por\u00C3\u00A3o do Ref\u00C3\u00BAgio do Andarilho das Sombras",
+      "cellFormDesc": "3dd34:Skyrim.esm",
+      "anchorCount": 9
+    },
+    {
+      "editorId": "DruadachRedoubt01",
+      "name": "Caverna do Reduto Druadach",
+      "cellFormDesc": "4401b:Skyrim.esm",
+      "anchorCount": 6
+    },
+    {
+      "editorId": "DushnikhYalLonghouse",
+      "name": "Casar\u00C3\u00A3o de Burguk",
+      "cellFormDesc": "198e2:Skyrim.esm",
+      "anchorCount": 8
+    },
+    {
+      "editorId": "DushnikhYalMine",
+      "name": "Mina Dushnikh ",
+      "cellFormDesc": "1528a:Skyrim.esm",
+      "anchorCount": 4
+    },
+    {
+      "editorId": "DuskglowCrevice01",
+      "name": "Fenda Brilho do Crep\u00C3\u00BAsculo",
+      "cellFormDesc": "15290:Skyrim.esm",
+      "anchorCount": 11
+    },
+    {
+      "editorId": "DustmansCairn01",
+      "name": "T\u00C3\u00BAmulo do Poeirento",
+      "cellFormDesc": "1528c:Skyrim.esm",
+      "anchorCount": 26
+    },
+    {
+      "editorId": "DustmansCairn02",
+      "name": "Cripta do Poeirento",
+      "cellFormDesc": "2a03a:Skyrim.esm",
+      "anchorCount": 50
+    },
+    {
+      "editorId": "E3demoBleakFallsBarrow",
+      "name": "T\u00C3\u00BAmulo das Cataratas Sombrias",
+      "cellFormDesc": "75669:Skyrim.esm",
+      "anchorCount": 26
+    },
+    {
+      "editorId": "Elsweyr",
+      "name": "calabou\u00C3\u00A7o",
+      "cellFormDesc": "b9bc6:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "EmbershardMine01",
+      "name": "Mina Fragmento de Brasa",
+      "cellFormDesc": "b6be6:Skyrim.esm",
+      "anchorCount": 6
+    },
+    {
+      "editorId": "FaldarsTooth01",
+      "name": "Dente de Faldar",
+      "cellFormDesc": "15286:Skyrim.esm",
+      "anchorCount": 23
+    },
+    {
+      "editorId": "FalkreathBarracksJail",
+      "name": "Pris\u00C3\u00A3o de Falkreath",
+      "cellFormDesc": "ef324:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "FalkreathCorpselightFarm",
+      "name": "Fazenda Luz Cadav\u00C3\u00A9rica",
+      "cellFormDesc": "13a72:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "FalkreathDeadMansDrink",
+      "name": "O Trago do Finado",
+      "cellFormDesc": "3a184:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "FalkreathDengeirsHall",
+      "name": "Casa de Dengeir",
+      "cellFormDesc": "13a78:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "FalkreathGraveConcoctions",
+      "name": "Misturas do T\u00C3\u00BAmulo",
+      "cellFormDesc": "3a183:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "FalkreathGrayPineGoods",
+      "name": "Artigos Pinheiro Cinza",
+      "cellFormDesc": "13a76:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "FalkreathHouseofArkay",
+      "name": "Sal\u00C3\u00A3o dos Mortos",
+      "cellFormDesc": "13a71:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "FalkreathJarlsLonghouse",
+      "name": "Casar\u00C3\u00A3o do Jarl",
+      "cellFormDesc": "13a79:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "FalkreathLodsHouse",
+      "name": "Casa de Lod",
+      "cellFormDesc": "13a73:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "FellglowKeep01",
+      "name": "Masmorras da Fortaleza Brilho T\u00C3\u00AAnue",
+      "cellFormDesc": "15283:Skyrim.esm",
+      "anchorCount": 28
+    },
+    {
+      "editorId": "FellglowKeep02",
+      "name": "Fortaleza Brilho T\u00C3\u00AAnue",
+      "cellFormDesc": "3ff10:Skyrim.esm",
+      "anchorCount": 15
+    },
+    {
+      "editorId": "Folgunthur01",
+      "name": "Folgunthur",
+      "cellFormDesc": "15280:Skyrim.esm",
+      "anchorCount": 25
+    },
+    {
+      "editorId": "Folgunthur02",
+      "name": "Cripta de Folgunthur",
+      "cellFormDesc": "ab531:Skyrim.esm",
+      "anchorCount": 12
+    },
+    {
+      "editorId": "Forelhost01",
+      "name": "Fortaleza de Gelo",
+      "cellFormDesc": "1527f:Skyrim.esm",
+      "anchorCount": 13
+    },
+    {
+      "editorId": "Forelhost02",
+      "name": "Cripta da Fortaleza de Gelo",
+      "cellFormDesc": "22f53:Skyrim.esm",
+      "anchorCount": 32
+    },
+    {
+      "editorId": "Forelhost03",
+      "name": "Refeit\u00C3\u00B3rio da Fortaleza de Gelo",
+      "cellFormDesc": "22f52:Skyrim.esm",
+      "anchorCount": 19
+    },
+    {
+      "editorId": "ForsakenCave01",
+      "name": "Caverna Abandonada",
+      "cellFormDesc": "1527e:Skyrim.esm",
+      "anchorCount": 14
+    },
+    {
+      "editorId": "ForsakenCave02",
+      "name": "Cripta Abandonada",
+      "cellFormDesc": "2fd85:Skyrim.esm",
+      "anchorCount": 13
+    },
+    {
+      "editorId": "FortDunstad01",
+      "name": "Forte Dunstad",
+      "cellFormDesc": "15282:Skyrim.esm",
+      "anchorCount": 6
+    },
+    {
+      "editorId": "FortDunstad02",
+      "name": "Pris\u00C3\u00A3o do Forte Dunstad",
+      "cellFormDesc": "52390:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "FortFellhammer01",
+      "name": "Guarni\u00C3\u00A7\u00C3\u00A3o do Forte Martelo Ca\u00C3\u00ADdo",
+      "cellFormDesc": "15284:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "FortFellhammer02",
+      "name": "Minas do Forte Martelo Ca\u00C3\u00ADdo",
+      "cellFormDesc": "446bf:Skyrim.esm",
+      "anchorCount": 4
+    },
+    {
+      "editorId": "FortGreymoor01",
+      "name": "Forte P\u00C3\u00A2ntano Cinza",
+      "cellFormDesc": "1527c:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "FortKastav01",
+      "name": "Pris\u00C3\u00A3o do Forte Kastav",
+      "cellFormDesc": "15279:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "FrostflowAbyss",
+      "name": "Abismo do Fluxo Congelante",
+      "cellFormDesc": "471dc:Skyrim.esm",
+      "anchorCount": 23
+    },
+    {
+      "editorId": "FrostflowLighthouse",
+      "name": "Farol do Fluxo Congelante",
+      "cellFormDesc": "15274:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "FrostmereCrypt01",
+      "name": "Cripta P\u00C3\u00A1ramo G\u00C3\u00A9lido",
+      "cellFormDesc": "abd31:Skyrim.esm",
+      "anchorCount": 14
+    },
+    {
+      "editorId": "GallowsRock01",
+      "name": "Rocha do Cadafalso",
+      "cellFormDesc": "15273:Skyrim.esm",
+      "anchorCount": 19
+    },
+    {
+      "editorId": "GeirmundsHall01",
+      "name": "Sal\u00C3\u00A3o de Geirmund",
+      "cellFormDesc": "a5a71:Skyrim.esm",
+      "anchorCount": 19
+    },
+    {
+      "editorId": "GlenmorilCoven01",
+      "name": "Cl\u00C3\u00A3 Glenmoril",
+      "cellFormDesc": "1526e:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "GloomboundMine01",
+      "name": "Mina Sombria",
+      "cellFormDesc": "16200:Skyrim.esm",
+      "anchorCount": 4
+    },
+    {
+      "editorId": "Gloomreach01",
+      "name": "Caverna Reduto Sombrio",
+      "cellFormDesc": "1526d:Skyrim.esm",
+      "anchorCount": 9
+    },
+    {
+      "editorId": "Gloomreach02",
+      "name": "Ninho do Reduto Sombrio",
+      "cellFormDesc": "33779:Skyrim.esm",
+      "anchorCount": 8
+    },
+    {
+      "editorId": "GoldenglowEstate01",
+      "name": "Fazenda Brilho Dourado",
+      "cellFormDesc": "161ff:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "GoldenglowEstate02",
+      "name": "Segundo Andar da Fazenda Brilho Dourado",
+      "cellFormDesc": "2d3e8:Skyrim.esm",
+      "anchorCount": 4
+    },
+    {
+      "editorId": "GoldenglowEstate03",
+      "name": "Por\u00C3\u00A3o da Fazenda Brilho Dourado",
+      "cellFormDesc": "2d3e7:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "GoldenglowEstate04",
+      "name": "Esgoto da Fazenda Brilho Dourado",
+      "cellFormDesc": "a013b:Skyrim.esm",
+      "anchorCount": 7
+    },
+    {
+      "editorId": "GraywinterWatch01",
+      "name": "Sentinela do Inverno Cinzento",
+      "cellFormDesc": "1526c:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "GreywaterGrotto01",
+      "name": "Gruta da \u00C3\u0081gua Cinzenta",
+      "cellFormDesc": "1526b:Skyrim.esm",
+      "anchorCount": 5
+    },
+    {
+      "editorId": "HaemarsShame01",
+      "name": "Caverna de Haemar",
+      "cellFormDesc": "15268:Skyrim.esm",
+      "anchorCount": 7
+    },
+    {
+      "editorId": "HaemarsShame02",
+      "name": "Vergonha de Haemar ",
+      "cellFormDesc": "216bb:Skyrim.esm",
+      "anchorCount": 6
+    },
+    {
+      "editorId": "HagRockRedoubt01",
+      "name": "Ru\u00C3\u00ADna do Reduto Pedra da Harpia",
+      "cellFormDesc": "15267:Skyrim.esm",
+      "anchorCount": 4
+    },
+    {
+      "editorId": "HagsEnd01",
+      "name": "Ponta da Harpia",
+      "cellFormDesc": "59398:Skyrim.esm",
+      "anchorCount": 5
+    },
+    {
+      "editorId": "HalfMoonMill",
+      "name": "Serraria Meia-Lua",
+      "cellFormDesc": "161ef:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "HalldirsCairn01",
+      "name": "T\u00C3\u00BAmulo de Halldir",
+      "cellFormDesc": "15265:Skyrim.esm",
+      "anchorCount": 18
+    },
+    {
+      "editorId": "HallOfTheVigilant01",
+      "name": "Sal\u00C3\u00A3o dos Vigilantes",
+      "cellFormDesc": "c7348:Skyrim.esm",
+      "anchorCount": 5
+    },
+    {
+      "editorId": "HaltedStreamCamp01",
+      "name": "Acampamento Riacho Interrompido",
+      "cellFormDesc": "43fab:Skyrim.esm",
+      "anchorCount": 4
+    },
+    {
+      "editorId": "Harmugstahl01",
+      "name": "Harmugstahl",
+      "cellFormDesc": "5f536:Skyrim.esm",
+      "anchorCount": 11
+    },
+    {
+      "editorId": "HeartwoodMill",
+      "name": "Serraria Cerne",
+      "cellFormDesc": "161fe:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "HelgenKeep01",
+      "name": "Fortaleza de Helgen",
+      "cellFormDesc": "5de24:Skyrim.esm",
+      "anchorCount": 16
+    },
+    {
+      "editorId": "HighGateRuins01",
+      "name": "Ru\u00C3\u00ADnas do Port\u00C3\u00A3o Superior",
+      "cellFormDesc": "15262:Skyrim.esm",
+      "anchorCount": 9
+    },
+    {
+      "editorId": "HighGateRuins02",
+      "name": "Catacumbas das Ru\u00C3\u00ADnas do Port\u00C3\u00A3o Superior",
+      "cellFormDesc": "2f83e:Skyrim.esm",
+      "anchorCount": 10
+    },
+    {
+      "editorId": "HighGateRuins03",
+      "name": "Sala do Trono de Vokun",
+      "cellFormDesc": "2f83d:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "HighHrothgar",
+      "name": "Alto Hrothgar",
+      "cellFormDesc": "87764:Skyrim.esm",
+      "anchorCount": 4
+    },
+    {
+      "editorId": "HillgrundsTomb01",
+      "name": "Tumba de Hillgrund",
+      "cellFormDesc": "15261:Skyrim.esm",
+      "anchorCount": 32
+    },
+    {
+      "editorId": "HlaaluFarm",
+      "name": "Fazenda Hlaalu",
+      "cellFormDesc": "161fc:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "HoarfrostGrottoOLD",
+      "name": "Gruta Geada",
+      "cellFormDesc": "15260:Skyrim.esm",
+      "anchorCount": 4
+    },
+    {
+      "editorId": "HobsFallCave01",
+      "name": "Caverna da Queda de Hob",
+      "cellFormDesc": "1525f:Skyrim.esm",
+      "anchorCount": 15
+    },
+    {
+      "editorId": "HollyfrostFarm",
+      "name": "Fazenda Azevinho Gelado",
+      "cellFormDesc": "161fb:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "HoneystrandGrove01",
+      "name": "Caverna Fio de Mel",
+      "cellFormDesc": "1525d:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "HonningbrewMeadery01",
+      "name": "Destilaria Mel Fermentado",
+      "cellFormDesc": "15207:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "HonningbrewMeadery02",
+      "name": "Subsolo da Mel Fermentado",
+      "cellFormDesc": "3d35a:Skyrim.esm",
+      "anchorCount": 17
+    },
+    {
+      "editorId": "HunterShack",
+      "name": "Cabana de Froki ",
+      "cellFormDesc": "18460:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "Icerunner01",
+      "name": "O Corregelo",
+      "cellFormDesc": "1521b:Skyrim.esm",
+      "anchorCount": 7
+    },
+    {
+      "editorId": "IlinaltasDeep01",
+      "name": "Abismo do Ilinalta",
+      "cellFormDesc": "15258:Skyrim.esm",
+      "anchorCount": 13
+    },
+    {
+      "editorId": "IlinaltasDeep02",
+      "name": "Dil\u00C3\u00BAvio do Ilinalta",
+      "cellFormDesc": "3fc8f:Skyrim.esm",
+      "anchorCount": 5
+    },
+    {
+      "editorId": "Irkngthand01",
+      "name": "Arcanexo de Irkngthand",
+      "cellFormDesc": "52cb5:Skyrim.esm",
+      "anchorCount": 11
+    },
+    {
+      "editorId": "Irkngthand02",
+      "name": "Grande Caverna de Irkngthand",
+      "cellFormDesc": "7614c:Skyrim.esm",
+      "anchorCount": 30
+    },
+    {
+      "editorId": "Irkngthand03",
+      "name": "Curral de Escravos de Irkngthand",
+      "cellFormDesc": "527f2:Skyrim.esm",
+      "anchorCount": 17
+    },
+    {
+      "editorId": "IronbindBarrow01",
+      "name": "T\u00C3\u00BAmulo do Ferro Retorcido",
+      "cellFormDesc": "35604:Skyrim.esm",
+      "anchorCount": 18
+    },
+    {
+      "editorId": "IvarsteadFellstarFarm",
+      "name": "Fazenda Estrela Cadente",
+      "cellFormDesc": "13a48:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "IvarsteadKlimmeksHouse",
+      "name": "Casa de Klimmek",
+      "cellFormDesc": "139e7:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "IvarsteadVilemyrInn",
+      "name": "Estalagem Vilemyr",
+      "cellFormDesc": "13a5c:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "JaphetsFolly01",
+      "name": "Caverna do Mar",
+      "cellFormDesc": "15281:Skyrim.esm",
+      "anchorCount": 4
+    },
+    {
+      "editorId": "JaphetsFolly02",
+      "name": "Torres da Loucura de Japhet",
+      "cellFormDesc": "414dd:Skyrim.esm",
+      "anchorCount": 6
+    },
+    {
+      "editorId": "Kagrenzel01",
+      "name": "Kagrenzel",
+      "cellFormDesc": "52feb:Skyrim.esm",
+      "anchorCount": 6
+    },
+    {
+      "editorId": "KarthwastenEnmonsHouse",
+      "name": "Casa de Enmon",
+      "cellFormDesc": "139d2:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "KarthwastenHall",
+      "name": "Sal\u00C3\u00A3o Karthwasten",
+      "cellFormDesc": "139d1:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "KarthwastenMinersBarracks",
+      "name": "Alojamento dos Mineiros",
+      "cellFormDesc": "13979:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "KarthwastenSanuarachMine",
+      "name": "Mina Sanuarach",
+      "cellFormDesc": "13909:Skyrim.esm",
+      "anchorCount": 4
+    },
+    {
+      "editorId": "Katariah01",
+      "name": "O Katariah",
+      "cellFormDesc": "bbb2f:Skyrim.esm",
+      "anchorCount": 11
+    },
+    {
+      "editorId": "KatlasFarm",
+      "name": "Fazenda da Katla",
+      "cellFormDesc": "161f7:Skyrim.esm",
+      "anchorCount": 4
+    },
+    {
+      "editorId": "KilkreathRuins01",
+      "name": "Templo de Kilkreath",
+      "cellFormDesc": "15255:Skyrim.esm",
+      "anchorCount": 7
+    },
+    {
+      "editorId": "KilkreathRuins02",
+      "name": "Ru\u00C3\u00ADnas de Kilkreath",
+      "cellFormDesc": "4624f:Skyrim.esm",
+      "anchorCount": 7
+    },
+    {
+      "editorId": "KilkreathRuins03",
+      "name": "Catacumbas de Kilkreath",
+      "cellFormDesc": "27d1c:Skyrim.esm",
+      "anchorCount": 5
+    },
+    {
+      "editorId": "KnifepointRidge01",
+      "name": "Mina Ponta de Faca",
+      "cellFormDesc": "79f9f:Skyrim.esm",
+      "anchorCount": 6
+    },
+    {
+      "editorId": "KolskeggrMine01",
+      "name": "Mina Kolskeggr",
+      "cellFormDesc": "161f6:Skyrim.esm",
+      "anchorCount": 5
+    },
+    {
+      "editorId": "KolskeggrMinePavosHouse",
+      "name": "Casa de Pavo",
+      "cellFormDesc": "1f7b3:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "Korvanjund01",
+      "name": "Templo de Korvanjund",
+      "cellFormDesc": "152a1:Skyrim.esm",
+      "anchorCount": 26
+    },
+    {
+      "editorId": "Korvanjund02",
+      "name": "Sal\u00C3\u00B5es de Korvanjund",
+      "cellFormDesc": "2954d:Skyrim.esm",
+      "anchorCount": 10
+    },
+    {
+      "editorId": "Korvanjund03",
+      "name": "Cripta de Korvanjund",
+      "cellFormDesc": "2954c:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "KynesgroveBraidwoodInn",
+      "name": "A Madeira Tran\u00C3\u00A7ada",
+      "cellFormDesc": "13907:Skyrim.esm",
+      "anchorCount": 4
+    },
+    {
+      "editorId": "KynesgroveSteamscorchGullyMine",
+      "name": "Mina Vapor Escaldante",
+      "cellFormDesc": "13901:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "Labyrinthian01",
+      "name": "Labirintiana",
+      "cellFormDesc": "83559:Skyrim.esm",
+      "anchorCount": 9
+    },
+    {
+      "editorId": "Labyrinthian03",
+      "name": "Estrada de Labirintiana",
+      "cellFormDesc": "91872:Skyrim.esm",
+      "anchorCount": 22
+    },
+    {
+      "editorId": "LabyrinthianMaze",
+      "name": "Labirinto de Shalidor",
+      "cellFormDesc": "f2cab:Skyrim.esm",
+      "anchorCount": 4
+    },
+    {
+      "editorId": "LargashburShagrolsLonghouse",
+      "name": "Casar\u00C3\u00A3o de Largashbur",
+      "cellFormDesc": "1525c:Skyrim.esm",
+      "anchorCount": 7
+    },
+    {
+      "editorId": "LeftHandMineDaighresHouse",
+      "name": "Casa da Daighre",
+      "cellFormDesc": "198de:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "LeftHandMineMinersBarracks",
+      "name": "Alojamento dos Mineiros",
+      "cellFormDesc": "198df:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "LeftHandMineSkaggisHouse",
+      "name": "Casa de Skaggi",
+      "cellFormDesc": "198e0:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "LiarsRetreat01",
+      "name": "Retiro do Mentiroso",
+      "cellFormDesc": "aa20c:Skyrim.esm",
+      "anchorCount": 21
+    },
+    {
+      "editorId": "LoreiusFarmhouse",
+      "name": "Fazenda Loreius",
+      "cellFormDesc": "161f4:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "LostEchoCave01",
+      "name": "Caverna do Eco Perdido",
+      "cellFormDesc": "15253:Skyrim.esm",
+      "anchorCount": 11
+    },
+    {
+      "editorId": "LostKnifeHideout01",
+      "name": "Caverna Punhal Perdido",
+      "cellFormDesc": "15251:Skyrim.esm",
+      "anchorCount": 11
+    },
+    {
+      "editorId": "LostKnifeHideout02",
+      "name": "Esconderijo do Punhal Perdido",
+      "cellFormDesc": "1a337:Skyrim.esm",
+      "anchorCount": 12
+    },
+    {
+      "editorId": "LundsHut01",
+      "name": "Cabana de Lund",
+      "cellFormDesc": "db070:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "MarasEyePond01",
+      "name": "Gruta do Olho de Mara",
+      "cellFormDesc": "dbf12:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "MarkarthArnleifandSonsTradingCompany",
+      "name": "Companhia Mercantil Arnleif e Filhos",
+      "cellFormDesc": "16dff:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "MarkarthEndonsHouse",
+      "name": "Casa de Endon",
+      "cellFormDesc": "16dfd:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "MarkarthHagsCure",
+      "name": "A Cura da Bruxa",
+      "cellFormDesc": "16df6:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "MarkarthHalloftheDead",
+      "name": "Sal\u00C3\u00A3o dos Mortos",
+      "cellFormDesc": "23fd4:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "MarkarthNepossHouse",
+      "name": "Casa de Nepos",
+      "cellFormDesc": "16dfb:Skyrim.esm",
+      "anchorCount": 4
+    },
+    {
+      "editorId": "MarkarthOgmundsHouse",
+      "name": "Casa de Ogmund",
+      "cellFormDesc": "16dfc:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "MarkarthSilverBloodInn",
+      "name": "Estalagem Sangue-Prata",
+      "cellFormDesc": "16dfe:Skyrim.esm",
+      "anchorCount": 7
+    },
+    {
+      "editorId": "MarkarthSmelterOverseersHouse",
+      "name": "Casa do Supervisor da Fundi\u00C3\u00A7\u00C3\u00A3o",
+      "cellFormDesc": "16df5:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "MarkarthStableHouse",
+      "name": "Est\u00C3\u00A1bulos de Markarth",
+      "cellFormDesc": "8e906:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "MarkarthTempleofDibella",
+      "name": "Templo de Dibella",
+      "cellFormDesc": "16df3:Skyrim.esm",
+      "anchorCount": 4
+    },
+    {
+      "editorId": "MarkarthTreasuryHouse",
+      "name": "A Casa do Tesouro",
+      "cellFormDesc": "16e00:Skyrim.esm",
+      "anchorCount": 8
+    },
+    {
+      "editorId": "MarkarthUnderStoneKeep",
+      "name": "Fortaleza Sobpedra",
+      "cellFormDesc": "16df2:Skyrim.esm",
+      "anchorCount": 15
+    },
+    {
+      "editorId": "MarkarthVlindrelHall",
+      "name": "Sal\u00C3\u00A3o Vlindrel",
+      "cellFormDesc": "16dfa:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "MarkarthWarrens",
+      "name": "As Tocas",
+      "cellFormDesc": "16d72:Skyrim.esm",
+      "anchorCount": 8
+    },
+    {
+      "editorId": "MarkarthWizardsQuarters02",
+      "name": "Laborat\u00C3\u00B3rio de Calcelmo",
+      "cellFormDesc": "36a72:Skyrim.esm",
+      "anchorCount": 9
+    },
+    {
+      "editorId": "MarkarthWizardsQuarters03",
+      "name": "Torre de Calcelmo",
+      "cellFormDesc": "547f0:Skyrim.esm",
+      "anchorCount": 4
+    },
+    {
+      "editorId": "MehrunesDagonShrine",
+      "name": "Santu\u00C3\u00A1rio de Mehrunes Dagon",
+      "cellFormDesc": "2529e:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "MerryfairFarm",
+      "name": "Fazenda Alegria",
+      "cellFormDesc": "161f3:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "Mistwatch01",
+      "name": "Torre Norte da Atalaia da Neblina",
+      "cellFormDesc": "3f516:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "Mistwatch02",
+      "name": "Torre Oeste da Atalaia da Neblina",
+      "cellFormDesc": "42bed:Skyrim.esm",
+      "anchorCount": 4
+    },
+    {
+      "editorId": "Mistwatch03",
+      "name": "Torre Leste da Atalaia da Neblina",
+      "cellFormDesc": "42bec:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "MixwaterMillGilfresHouse",
+      "name": "Casa de Gilfre",
+      "cellFormDesc": "161f1:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "MolagBalVoiceCell",
+      "name": "Mehrunes Dagon Voice Cell",
+      "cellFormDesc": "a95d6:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "MorKhazgurLaraksLonghouse",
+      "name": "Casar\u00C3\u00A3o de Larak",
+      "cellFormDesc": "5b5dd:Skyrim.esm",
+      "anchorCount": 6
+    },
+    {
+      "editorId": "MorKhazgurMine",
+      "name": "Mina Mor Khazgur",
+      "cellFormDesc": "1523c:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "MorthalAlvasHouse",
+      "name": "Casa de Alva",
+      "cellFormDesc": "138e1:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "MorthalFalionsHouse",
+      "name": "Casa de Falion",
+      "cellFormDesc": "138d0:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "MorthalGuardhouse",
+      "name": "Quartel da Guarda",
+      "cellFormDesc": "138cd:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "MorthalHighmoonHall",
+      "name": "Sal\u00C3\u00A3o Lua Alta",
+      "cellFormDesc": "138cc:Skyrim.esm",
+      "anchorCount": 5
+    },
+    {
+      "editorId": "MorthalJorgenandLamisHouse",
+      "name": "Casa de Jorgen \u0026 Lami",
+      "cellFormDesc": "138cf:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "MorthalMoorsideInn",
+      "name": "A Beiracharco",
+      "cellFormDesc": "138ce:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "MorthalThonnirsHouse",
+      "name": "Casa de Thonnir",
+      "cellFormDesc": "138ca:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "Morvunskar01",
+      "name": "Morvunskar",
+      "cellFormDesc": "15239:Skyrim.esm",
+      "anchorCount": 10
+    },
+    {
+      "editorId": "MovarthsLair01",
+      "name": "Covil de Movarth",
+      "cellFormDesc": "1526f:Skyrim.esm",
+      "anchorCount": 10
+    },
+    {
+      "editorId": "Mzinchaleft01",
+      "name": "Mzinchaleft",
+      "cellFormDesc": "1523d:Skyrim.esm",
+      "anchorCount": 17
+    },
+    {
+      "editorId": "Mzinchaleft02",
+      "name": "Profundezas de Mzinchaleft",
+      "cellFormDesc": "be46a:Skyrim.esm",
+      "anchorCount": 17
+    },
+    {
+      "editorId": "Mzinchaleft03",
+      "name": "Portaria de Mzinchaleft",
+      "cellFormDesc": "58663:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "Mzulft01",
+      "name": "Mzulft",
+      "cellFormDesc": "1523f:Skyrim.esm",
+      "anchorCount": 16
+    },
+    {
+      "editorId": "Mzulft02",
+      "name": "Caldeira de Mzulft",
+      "cellFormDesc": "54b70:Skyrim.esm",
+      "anchorCount": 16
+    },
+    {
+      "editorId": "Mzulft03",
+      "name": "Aedrome de Mzulft",
+      "cellFormDesc": "54b6f:Skyrim.esm",
+      "anchorCount": 11
+    },
+    {
+      "editorId": "NarzulburMauhulakhsLonghouse",
+      "name": "Casar\u00C3\u00A3o de Mauhulakh",
+      "cellFormDesc": "15238:Skyrim.esm",
+      "anchorCount": 5
+    },
+    {
+      "editorId": "NchuandZel01",
+      "name": "\u00C3\u0081rea de Escava\u00C3\u00A7\u00C3\u00A3o de Nchuand-Zel",
+      "cellFormDesc": "15237:Skyrim.esm",
+      "anchorCount": 4
+    },
+    {
+      "editorId": "NchuandZel02",
+      "name": "Nchuand-Zel",
+      "cellFormDesc": "55215:Skyrim.esm",
+      "anchorCount": 5
+    },
+    {
+      "editorId": "NchuandZel03",
+      "name": "Arsenal de Nchuand-Zel",
+      "cellFormDesc": "571b4:Skyrim.esm",
+      "anchorCount": 6
+    },
+    {
+      "editorId": "NchuandZel05",
+      "name": "Alojamentos de Nchuand-Zel",
+      "cellFormDesc": "58b4d:Skyrim.esm",
+      "anchorCount": 17
+    },
+    {
+      "editorId": "NchuandZel06",
+      "name": "Controle de Nchuand-Zel",
+      "cellFormDesc": "58b4c:Skyrim.esm",
+      "anchorCount": 11
+    },
+    {
+      "editorId": "NightcallerTemple01",
+      "name": "Templo Nightcaller",
+      "cellFormDesc": "9aa4a:Skyrim.esm",
+      "anchorCount": 39
+    },
+    {
+      "editorId": "NightgateInn",
+      "name": "O Port\u00C3\u00A3o da Noite",
+      "cellFormDesc": "13a5d:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "NightgateInnCellar",
+      "name": "Adega da Estalagem Port\u00C3\u00A3o da Noite",
+      "cellFormDesc": "27552:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "NorthwatchKeep01",
+      "name": "Fortaleza Atalaia do Norte",
+      "cellFormDesc": "15235:Skyrim.esm",
+      "anchorCount": 15
+    },
+    {
+      "editorId": "NorthwindMine01",
+      "name": "Mina do Vento Norte",
+      "cellFormDesc": "15294:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "OLDBluePalaceWing01",
+      "name": "Ala Pelagius",
+      "cellFormDesc": "152b4:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "OldHroldanInn",
+      "name": "O Velho Hroldan",
+      "cellFormDesc": "138be:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "Orotheim01",
+      "name": "Orotheim",
+      "cellFormDesc": "15233:Skyrim.esm",
+      "anchorCount": 5
+    },
+    {
+      "editorId": "PelagiaFarm",
+      "name": "Fazenda Pelagia",
+      "cellFormDesc": "161ee:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "PinemoonCave01",
+      "name": "Caverna Pinheiro Lunar",
+      "cellFormDesc": "15231:Skyrim.esm",
+      "anchorCount": 5
+    },
+    {
+      "editorId": "PinepeakCavern01",
+      "name": "Caverna Pico do Pinheiro",
+      "cellFormDesc": "15230:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "Pinewatch01",
+      "name": "Mirante dos Pinheiros",
+      "cellFormDesc": "1522f:Skyrim.esm",
+      "anchorCount": 9
+    },
+    {
+      "editorId": "Pinewatch02",
+      "name": "Santu\u00C3\u00A1rio dos Bandidos do Mirante dos Pinheiros",
+      "cellFormDesc": "1f359:Skyrim.esm",
+      "anchorCount": 11
+    },
+    {
+      "editorId": "PotemasCatacombs01",
+      "name": "Catacumbas de Potema",
+      "cellFormDesc": "68b99:Skyrim.esm",
+      "anchorCount": 13
+    },
+    {
+      "editorId": "PotemasCatacombs02",
+      "name": "Ref\u00C3\u00BAgio de Potema",
+      "cellFormDesc": "261c6:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "PotemasCatacombs03",
+      "name": "Santu\u00C3\u00A1rio de Potema",
+      "cellFormDesc": "263ef:Skyrim.esm",
+      "anchorCount": 14
+    },
+    {
+      "editorId": "PurewaterRun01",
+      "name": "C\u00C3\u00B3rrego da \u00C3\u0081gua Pura",
+      "cellFormDesc": "1522c:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "Ragnvald01",
+      "name": "Templo Ragnvald",
+      "cellFormDesc": "1522a:Skyrim.esm",
+      "anchorCount": 4
+    },
+    {
+      "editorId": "Ragnvald02",
+      "name": "Criptas de Ragnvald",
+      "cellFormDesc": "1b7c0:Skyrim.esm",
+      "anchorCount": 11
+    },
+    {
+      "editorId": "Ragnvald03",
+      "name": "Canal de Ragnvald",
+      "cellFormDesc": "1d09a:Skyrim.esm",
+      "anchorCount": 6
+    },
+    {
+      "editorId": "Raldbthar01",
+      "name": "Raldbthar",
+      "cellFormDesc": "15257:Skyrim.esm",
+      "anchorCount": 21
+    },
+    {
+      "editorId": "Raldbthar02",
+      "name": "Mercado Profundo de Raldbthar",
+      "cellFormDesc": "78124:Skyrim.esm",
+      "anchorCount": 27
+    },
+    {
+      "editorId": "RannveigsFast01",
+      "name": "Jejum de Rannveig",
+      "cellFormDesc": "15229:Skyrim.esm",
+      "anchorCount": 6
+    },
+    {
+      "editorId": "RavenscarHollow01",
+      "name": "Vale do Corvo",
+      "cellFormDesc": "a87c5:Skyrim.esm",
+      "anchorCount": 5
+    },
+    {
+      "editorId": "ReachcliffCave01",
+      "name": "Caverna do Penhasco da Campina",
+      "cellFormDesc": "15227:Skyrim.esm",
+      "anchorCount": 12
+    },
+    {
+      "editorId": "ReachwaterRock01",
+      "name": "Rocha da Bacia",
+      "cellFormDesc": "15226:Skyrim.esm",
+      "anchorCount": 12
+    },
+    {
+      "editorId": "RebelsCairn01",
+      "name": "T\u00C3\u00BAmulo do Rebelde",
+      "cellFormDesc": "a9194:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "RedoransRetreat01",
+      "name": "Ref\u00C3\u00BAgio de Redoran",
+      "cellFormDesc": "15224:Skyrim.esm",
+      "anchorCount": 4
+    },
+    {
+      "editorId": "RiftenBeeandBarb",
+      "name": "A Picada de Abelha",
+      "cellFormDesc": "16bdf:Skyrim.esm",
+      "anchorCount": 4
+    },
+    {
+      "editorId": "RiftenBlackBriarManor",
+      "name": "Mans\u00C3\u00A3o Espinho-Negro",
+      "cellFormDesc": "16bd8:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "RiftenBlackBriarMeadery",
+      "name": "Destilaria Espinho-Negro",
+      "cellFormDesc": "16bdc:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "RiftenBlacksmith",
+      "name": "O Martelo Queimado",
+      "cellFormDesc": "53081:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "RiftenBollisHouse",
+      "name": "Casa de Bolli",
+      "cellFormDesc": "16bd6:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "RiftenElgrimsElixirs",
+      "name": "Elixires do Elgrim",
+      "cellFormDesc": "16bce:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "RiftenEsbernsVault",
+      "name": "Esgotos da Toca dos Ratos",
+      "cellFormDesc": "3b696:Skyrim.esm",
+      "anchorCount": 4
+    },
+    {
+      "editorId": "RiftenHaelgasBunkhouse",
+      "name": "Alojamento da Haelga",
+      "cellFormDesc": "16bd4:Skyrim.esm",
+      "anchorCount": 8
+    },
+    {
+      "editorId": "RiftenHoneyside",
+      "name": "Beiramel",
+      "cellFormDesc": "16bdd:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "RiftenHonorhallOrphanage",
+      "name": "Orfanato Sal\u00C3\u00A3o da Honra",
+      "cellFormDesc": "16bd3:Skyrim.esm",
+      "anchorCount": 6
+    },
+    {
+      "editorId": "RiftenHouseofClanSnowShod",
+      "name": "Mans\u00C3\u00A3o Passo-Frio",
+      "cellFormDesc": "16bde:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "RiftenHouseofMjolltheLioness",
+      "name": "Casa de Aerin",
+      "cellFormDesc": "16bd1:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "RiftenJail01",
+      "name": "Pris\u00C3\u00A3o de Riften",
+      "cellFormDesc": "a8b23:Skyrim.esm",
+      "anchorCount": 4
+    },
+    {
+      "editorId": "RiftenMariseAravelsHouse",
+      "name": "Casa de Marise Aravel",
+      "cellFormDesc": "9ccde:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "RiftenMausoleum",
+      "name": "Sal\u00C3\u00A3o dos Mortos",
+      "cellFormDesc": "16bd5:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "RiftenMercerFreyHouse",
+      "name": "Mans\u00C3\u00A3o Bosque da Fenda",
+      "cellFormDesc": "37cc6:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "RiftenMistveilBarracks",
+      "name": "Alojamento da Fortaleza V\u00C3\u00A9u de Bruma",
+      "cellFormDesc": "45a1d:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "RiftenMistveilKeep",
+      "name": "Fortaleza V\u00C3\u00A9u de Bruma",
+      "cellFormDesc": "16bd2:Skyrim.esm",
+      "anchorCount": 6
+    },
+    {
+      "editorId": "RiftenPawnedPrawn",
+      "name": "Camar\u00C3\u00A3o Penhorado",
+      "cellFormDesc": "16bd9:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "RiftenRaggedFlagon",
+      "name": "O Jarro Quebrado",
+      "cellFormDesc": "16bcf:Skyrim.esm",
+      "anchorCount": 10
+    },
+    {
+      "editorId": "RiftenRatway01",
+      "name": "Toca dos Ratos",
+      "cellFormDesc": "3b698:Skyrim.esm",
+      "anchorCount": 14
+    },
+    {
+      "editorId": "RiftenRatway02",
+      "name": "T\u00C3\u00BAneis da Toca dos Ratos",
+      "cellFormDesc": "a1bfd:Skyrim.esm",
+      "anchorCount": 12
+    },
+    {
+      "editorId": "RiftenRomlynDrethsHouse",
+      "name": "Casa de Romlyn Dreth",
+      "cellFormDesc": "9ccdf:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "RiftenStables",
+      "name": "Est\u00C3\u00A1bulos de Riften",
+      "cellFormDesc": "18be0:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "RiftenTempleofMara",
+      "name": "Templo de Mara",
+      "cellFormDesc": "16bd7:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "RiftenThievesGuildHeadquarters",
+      "name": "O Jarro Quebrado - Cisterna",
+      "cellFormDesc": "16bd0:Skyrim.esm",
+      "anchorCount": 8
+    },
+    {
+      "editorId": "RiftenValindorsHouse",
+      "name": "Casa de Valindor",
+      "cellFormDesc": "9ccdd:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "RimerockBurrow01",
+      "name": "Ref\u00C3\u00BAgio da Rocha G\u00C3\u00A9lida",
+      "cellFormDesc": "15223:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "RiverwoodAlvorsHouse",
+      "name": "Casa de Alvor \u0026 Sigrid",
+      "cellFormDesc": "133c8:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "RiverwoodFaendalsHouse",
+      "name": "Casa de Faendal",
+      "cellFormDesc": "133ca:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "RiverwoodGerdursHouse",
+      "name": "Casa de Hod \u0026 Gerdur",
+      "cellFormDesc": "133c7:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "RiverwoodRiverwoodTrader",
+      "name": "Comerciante de Rio Madeira",
+      "cellFormDesc": "133c9:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "RiverwoodSleepingGiantInn",
+      "name": "O Gigante Adormecido",
+      "cellFormDesc": "133c6:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "RiverwoodSvensHouse",
+      "name": "Casa de Sven e Hilde",
+      "cellFormDesc": "1cb84:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "RoriksteadCowflopFarm",
+      "name": "Casa da Fazenda Pasto de Vacas",
+      "cellFormDesc": "1386c:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "RoriksteadFrostfruitInn",
+      "name": "O Fruto Gelado",
+      "cellFormDesc": "13870:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "RoriksteadLemkilsFarm",
+      "name": "Ch\u00C3\u00A1cara de Lemkil",
+      "cellFormDesc": "13867:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "RoriksteadRoriksManor",
+      "name": "Mans\u00C3\u00A3o de Rorik",
+      "cellFormDesc": "13871:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "Saarthal01",
+      "name": "Escava\u00C3\u00A7\u00C3\u00A3o de Saarthal",
+      "cellFormDesc": "15220:Skyrim.esm",
+      "anchorCount": 6
+    },
+    {
+      "editorId": "Saarthal02",
+      "name": "Saarthal",
+      "cellFormDesc": "1aec3:Skyrim.esm",
+      "anchorCount": 8
+    },
+    {
+      "editorId": "SalviusFarmhouse",
+      "name": "Casa da Fazenda Salvius",
+      "cellFormDesc": "161ed:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "SarethiFarm",
+      "name": "Fazenda Sarethi",
+      "cellFormDesc": "161ec:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "SeptimusSignusOutpost",
+      "name": "Posto Avan\u00C3\u00A7ado de Septimus Signus",
+      "cellFormDesc": "2d4e4:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "SerpentsBluffRedoubt01",
+      "name": "Ru\u00C3\u00ADnas do Penhasco da Serpente",
+      "cellFormDesc": "151fa:Skyrim.esm",
+      "anchorCount": 4
+    },
+    {
+      "editorId": "ShimmermistCave01",
+      "name": "Caverna N\u00C3\u00A9voa Brilhante",
+      "cellFormDesc": "1521c:Skyrim.esm",
+      "anchorCount": 4
+    },
+    {
+      "editorId": "ShimmermistCave02",
+      "name": "Gruta N\u00C3\u00A9voa Brilhante",
+      "cellFormDesc": "1fc66:Skyrim.esm",
+      "anchorCount": 8
+    },
+    {
+      "editorId": "ShorsStoneFilnjarsHouse",
+      "name": "Casa de Filnjar",
+      "cellFormDesc": "13856:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "ShorsStoneOdfelsandGrogmarsHouse",
+      "name": "Casa de Odfel",
+      "cellFormDesc": "13850:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "ShorsStoneRedbellyMine",
+      "name": "Mina Buraco Vermelho",
+      "cellFormDesc": "1382e:Skyrim.esm",
+      "anchorCount": 6
+    },
+    {
+      "editorId": "ShorsStoneSylgjasHouse",
+      "name": "Casa de Sylgja",
+      "cellFormDesc": "1383a:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "ShriekwindBastion01",
+      "name": "Baluarte do Vento Gritante",
+      "cellFormDesc": "a1a61:Skyrim.esm",
+      "anchorCount": 17
+    },
+    {
+      "editorId": "ShroudedGrove01",
+      "name": "Caverna do Bosque Oculto",
+      "cellFormDesc": "15215:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "ShroudHearthBarrow01",
+      "name": "T\u00C3\u00BAmulo Lar da Lamenta\u00C3\u00A7\u00C3\u00A3o",
+      "cellFormDesc": "6ccbb:Skyrim.esm",
+      "anchorCount": 22
+    },
+    {
+      "editorId": "ShroudHearthBarrow02",
+      "name": "Profundezas do Lar da Lamenta\u00C3\u00A7\u00C3\u00A3o",
+      "cellFormDesc": "d9dc7:Skyrim.esm",
+      "anchorCount": 13
+    },
+    {
+      "editorId": "SightlessPit01",
+      "name": "Po\u00C3\u00A7o Inescrut\u00C3\u00A1vel",
+      "cellFormDesc": "35299:Skyrim.esm",
+      "anchorCount": 9
+    },
+    {
+      "editorId": "SightlessPit02",
+      "name": "Templo de Xrib",
+      "cellFormDesc": "81972:Skyrim.esm",
+      "anchorCount": 16
+    },
+    {
+      "editorId": "SilentMoonsCamp01",
+      "name": "Acampamento das Luas Silenciosas",
+      "cellFormDesc": "15211:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "SilverdriftLair01",
+      "name": "Covil Derivaprata",
+      "cellFormDesc": "15210:Skyrim.esm",
+      "anchorCount": 16
+    },
+    {
+      "editorId": "Skuldafn01",
+      "name": "Templo de Skuldafn",
+      "cellFormDesc": "a0877:Skyrim.esm",
+      "anchorCount": 19
+    },
+    {
+      "editorId": "Skuldafn02",
+      "name": "Templo de Skuldafn",
+      "cellFormDesc": "a73f4:Skyrim.esm",
+      "anchorCount": 7
+    },
+    {
+      "editorId": "Skuldafn04",
+      "name": "Torre Sul de Skuldafn",
+      "cellFormDesc": "28edf:Skyrim.esm",
+      "anchorCount": 5
+    },
+    {
+      "editorId": "Skuldafn05",
+      "name": "Torre Norte de Skuldafn",
+      "cellFormDesc": "317e7:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "SkyboundPass01",
+      "name": "Passagem da Sentinela do C\u00C3\u00A9u",
+      "cellFormDesc": "47817:Skyrim.esm",
+      "anchorCount": 6
+    },
+    {
+      "editorId": "SleepingTreeCamp01",
+      "name": "Caverna da \u00C3\u0081rvore Adormecida",
+      "cellFormDesc": "1520a:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "SnaplegCave01",
+      "name": "Caverna Perna Quebrada",
+      "cellFormDesc": "67f2a:Skyrim.esm",
+      "anchorCount": 17
+    },
+    {
+      "editorId": "SnowShodFarm",
+      "name": "Fazenda Passo-Frio",
+      "cellFormDesc": "161ea:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "SnowVeilSanctum01",
+      "name": "Catacumbas do V\u00C3\u00A9u de Neve",
+      "cellFormDesc": "15208:Skyrim.esm",
+      "anchorCount": 24
+    },
+    {
+      "editorId": "SnowVeilSanctum02",
+      "name": "Santu\u00C3\u00A1rio V\u00C3\u00A9u de Neve",
+      "cellFormDesc": "25e24:Skyrim.esm",
+      "anchorCount": 13
+    },
+    {
+      "editorId": "SolitudeAddvarsHouse",
+      "name": "Casa de Addvar",
+      "cellFormDesc": "16a0d:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "SolitudeAngelinesAromatics",
+      "name": "Arom\u00C3\u00A1ticos da Angeline",
+      "cellFormDesc": "16a11:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "SolitudeBardsCollege",
+      "name": "Col\u00C3\u00A9gio dos Bardos",
+      "cellFormDesc": "16a0c:Skyrim.esm",
+      "anchorCount": 9
+    },
+    {
+      "editorId": "SolitudeBitsandPieces",
+      "name": "Bugigangas \u0026 Bijuterias",
+      "cellFormDesc": "16a10:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "SolitudeBlackSmith",
+      "name": "Ferreiro de Solitude",
+      "cellFormDesc": "37ee0:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "SolitudeBluePalace",
+      "name": "Pal\u00C3\u00A1cio Azul",
+      "cellFormDesc": "16a04:Skyrim.esm",
+      "anchorCount": 9
+    },
+    {
+      "editorId": "SolitudeBrylingsHouse",
+      "name": "Casa de Bryling",
+      "cellFormDesc": "16a0b:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "SolitudeCastleDour",
+      "name": "Castelo Sombrio",
+      "cellFormDesc": "213a0:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "SolitudeErikursHouse",
+      "name": "Casa de Erikur",
+      "cellFormDesc": "16a09:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "SolitudeEvetteSansHouse",
+      "name": "Casa de Evette San",
+      "cellFormDesc": "16a08:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "SolitudeFletcher",
+      "name": "Flecheiro",
+      "cellFormDesc": "169fe:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "SolitudeHalloftheDead",
+      "name": "Sal\u00C3\u00A3o dos Mortos",
+      "cellFormDesc": "16a03:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "SolitudeHalloftheDeadCatacombs",
+      "name": "Catacumbas de Solitude",
+      "cellFormDesc": "dd216:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "SolitudeJail01",
+      "name": "Masmorra do Castelo Sombrio",
+      "cellFormDesc": "56e88:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "SolitudeJalasHouse",
+      "name": "Casa de Jala",
+      "cellFormDesc": "16a05:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "SolitudeLighthouse",
+      "name": "Farol de Solitude",
+      "cellFormDesc": "16a00:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "SolitudeProudspireManor",
+      "name": "Mans\u00C3\u00A3o Pin\u00C3\u00A1culo do Orgulho",
+      "cellFormDesc": "16a06:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "SolitudeRadiantRaiment",
+      "name": "Trajes Radiantes",
+      "cellFormDesc": "16a0f:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "SolitudeRedWave",
+      "name": "Onda Vermelha",
+      "cellFormDesc": "a1793:Skyrim.esm",
+      "anchorCount": 6
+    },
+    {
+      "editorId": "SolitudeSawmill",
+      "name": "Serraria de Solitude",
+      "cellFormDesc": "161e9:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "SolitudeStables",
+      "name": "Est\u00C3\u00A1bulos de Solitude",
+      "cellFormDesc": "70469:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "SolitudeTempleoftheDivines",
+      "name": "Templo dos Divinos",
+      "cellFormDesc": "16a02:Skyrim.esm",
+      "anchorCount": 4
+    },
+    {
+      "editorId": "SolitudeVittoriaVicisHouse",
+      "name": "Casa de Vittoria Vici",
+      "cellFormDesc": "16a07:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "SolitudeWinkingSkeever",
+      "name": "O Skeever Travesso",
+      "cellFormDesc": "16a0e:Skyrim.esm",
+      "anchorCount": 7
+    },
+    {
+      "editorId": "SoljundsSinkhole01",
+      "name": "Sumidouro de Soljund",
+      "cellFormDesc": "151f3:Skyrim.esm",
+      "anchorCount": 11
+    },
+    {
+      "editorId": "SoljundsSinkholeMinersHouse",
+      "name": "Casa dos Mineiros",
+      "cellFormDesc": "198dd:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "SoulCairnZcell01",
+      "name": "Abismo Escuro",
+      "cellFormDesc": "6439:Dawnguard.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "Sovngarde01",
+      "name": "Sal\u00C3\u00A3o da Bravura",
+      "cellFormDesc": "95c44:Skyrim.esm",
+      "anchorCount": 25
+    },
+    {
+      "editorId": "SteepfallBurrow01",
+      "name": "Cova Escarpada",
+      "cellFormDesc": "151f2:Skyrim.esm",
+      "anchorCount": 5
+    },
+    {
+      "editorId": "StillbornCave01",
+      "name": "Caverna do Natimorto",
+      "cellFormDesc": "15206:Skyrim.esm",
+      "anchorCount": 11
+    },
+    {
+      "editorId": "StonehillsMine",
+      "name": "Mina Rochafunda",
+      "cellFormDesc": "2e760:Skyrim.esm",
+      "anchorCount": 4
+    },
+    {
+      "editorId": "StonehillsSorlisHouse",
+      "name": "Casa de Sorli",
+      "cellFormDesc": "1382d:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "StonyCreekCave01",
+      "name": "Caverna Enseada Pedregosa",
+      "cellFormDesc": "4b8fb:Skyrim.esm",
+      "anchorCount": 5
+    },
+    {
+      "editorId": "SunderstoneGorge01",
+      "name": "Desfiladeiro Pedra Rachada",
+      "cellFormDesc": "8b84d:Skyrim.esm",
+      "anchorCount": 12
+    },
+    {
+      "editorId": "SwindlersDen01",
+      "name": "Covil do Vigarista",
+      "cellFormDesc": "41777:Skyrim.esm",
+      "anchorCount": 29
+    },
+    {
+      "editorId": "TestBrieDLC",
+      "name": "Covil do Vigarista",
+      "cellFormDesc": "37d7:Dawnguard.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "TestJoelDLC01",
+      "name": "Cela de Teste R\u00C3\u00A1pido ",
+      "cellFormDesc": "1a68a:Dawnguard.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "testL",
+      "name": "testl",
+      "cellFormDesc": "42b5:Dawnguard.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "TESTRyanJDLC",
+      "name": "Covil do Vigarista",
+      "cellFormDesc": "1db9:Dawnguard.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "TestTony",
+      "name": "Covil do Vigarista",
+      "cellFormDesc": "792c:Dawnguard.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "ThalmorEmbassy01",
+      "name": "Embaixada Thalmor",
+      "cellFormDesc": "7c98b:Skyrim.esm",
+      "anchorCount": 8
+    },
+    {
+      "editorId": "ThalmorEmbassy02",
+      "name": "Embaixada Thalmor, Solar de Elenwen ",
+      "cellFormDesc": "7dcfc:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "ThalmorEmbassy03",
+      "name": "Embaixada Thalmor, Calabou\u00C3\u00A7o",
+      "cellFormDesc": "362d8:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "ThalmorEmbassy04",
+      "name": "Embaixada Thalmor, Alojamento",
+      "cellFormDesc": "6daa0:Skyrim.esm",
+      "anchorCount": 8
+    },
+    {
+      "editorId": "ThalmorEmbassy05",
+      "name": "Caverna Reeking",
+      "cellFormDesc": "27f1a:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "TolvaldsCave01",
+      "name": "Caverna de Tolvald",
+      "cellFormDesc": "15201:Skyrim.esm",
+      "anchorCount": 13
+    },
+    {
+      "editorId": "TolvaldsCave02",
+      "name": "Fenda de Tolvald",
+      "cellFormDesc": "275d9:Skyrim.esm",
+      "anchorCount": 19
+    },
+    {
+      "editorId": "TolvaldsCave03",
+      "name": "Travessia de Tolvald",
+      "cellFormDesc": "275d8:Skyrim.esm",
+      "anchorCount": 15
+    },
+    {
+      "editorId": "TrevasWatch01",
+      "name": "Sentinela da Treva",
+      "cellFormDesc": "15200:Skyrim.esm",
+      "anchorCount": 16
+    },
+    {
+      "editorId": "TrevasWatch02",
+      "name": "T\u00C3\u00BAnel de Fuga da Sentinela da Treva",
+      "cellFormDesc": "4761b:Skyrim.esm",
+      "anchorCount": 5
+    },
+    {
+      "editorId": "TwilightSepulcher01",
+      "name": "Sepulcro do Crep\u00C3\u00BAsculo",
+      "cellFormDesc": "5b91b:Skyrim.esm",
+      "anchorCount": 6
+    },
+    {
+      "editorId": "Ustengrav01",
+      "name": "Ustengrav",
+      "cellFormDesc": "270ab:Skyrim.esm",
+      "anchorCount": 15
+    },
+    {
+      "editorId": "Ustengrav02",
+      "name": "Profundezas de Ustengrav",
+      "cellFormDesc": "152aa:Skyrim.esm",
+      "anchorCount": 18
+    },
+    {
+      "editorId": "UtteringHillsCave01",
+      "name": "Caverna da Colina das Vozes",
+      "cellFormDesc": "7bc27:Skyrim.esm",
+      "anchorCount": 17
+    },
+    {
+      "editorId": "Valthume00",
+      "name": "Vest\u00C3\u00ADbulo de Valthume",
+      "cellFormDesc": "8cdee:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "Valthume01",
+      "name": "Valthume",
+      "cellFormDesc": "33d68:Skyrim.esm",
+      "anchorCount": 18
+    },
+    {
+      "editorId": "Valthume02",
+      "name": "Catacumbas de Valthume",
+      "cellFormDesc": "336fb:Skyrim.esm",
+      "anchorCount": 23
+    },
+    {
+      "editorId": "Volskygge01",
+      "name": "Volskygge",
+      "cellFormDesc": "151fc:Skyrim.esm",
+      "anchorCount": 10
+    },
+    {
+      "editorId": "Volskygge02",
+      "name": "Passagens de Volskygge",
+      "cellFormDesc": "2471a:Skyrim.esm",
+      "anchorCount": 31
+    },
+    {
+      "editorId": "Volunruud01",
+      "name": "Volunruud",
+      "cellFormDesc": "151fb:Skyrim.esm",
+      "anchorCount": 15
+    },
+    {
+      "editorId": "Volunruud02",
+      "name": "T\u00C3\u00BAmulo dos Anci\u00C3\u00B5es de Volunruud",
+      "cellFormDesc": "2031a:Skyrim.esm",
+      "anchorCount": 5
+    },
+    {
+      "editorId": "WarehouseAmbushes",
+      "name": "Emboscada no Armaz\u00C3\u00A9m",
+      "cellFormDesc": "7e00f:Skyrim.esm",
+      "anchorCount": 20
+    },
+    {
+      "editorId": "WarehouseCarry",
+      "name": "Artigos do Armaz\u00C3\u00A9m",
+      "cellFormDesc": "196b7:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "WarehouseMasterPackage",
+      "name": "Pacote Mestre do Armaz\u00C3\u00A9m ",
+      "cellFormDesc": "280c2:Skyrim.esm",
+      "anchorCount": 8
+    },
+    {
+      "editorId": "WarehouseMasterPackageMultiLink",
+      "name": "Pacote Mestre ML do Armaz\u00C3\u00A9m",
+      "cellFormDesc": "5723b:Skyrim.esm",
+      "anchorCount": 9
+    },
+    {
+      "editorId": "WarehousePrefabs",
+      "name": "Pr\u00C3\u00A9-Fabricadas do Armaz\u00C3\u00A9m",
+      "cellFormDesc": "9174e:Skyrim.esm",
+      "anchorCount": 4
+    },
+    {
+      "editorId": "WarehouseTraps",
+      "name": "Armaz\u00C3\u00A9m de Armadilhas",
+      "cellFormDesc": "243df:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "WerewolfPreload",
+      "cellFormDesc": "78715:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "WhistlingMine01",
+      "name": "Mina Sibilante",
+      "cellFormDesc": "161e7:Skyrim.esm",
+      "anchorCount": 4
+    },
+    {
+      "editorId": "WhiteRiverWatch01",
+      "name": "Atalaia do Rio Branco",
+      "cellFormDesc": "151f9:Skyrim.esm",
+      "anchorCount": 9
+    },
+    {
+      "editorId": "WhiterunAmrensHouse",
+      "name": "Casa de Amren",
+      "cellFormDesc": "165ab:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "WhiterunArcadiasCauldron",
+      "name": "Caldeir\u00C3\u00A3o da Arcadia",
+      "cellFormDesc": "165b6:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "WhiterunBanneredMare",
+      "name": "A \u00C3\u2030gua Porta-Bandeira",
+      "cellFormDesc": "1605e:Skyrim.esm",
+      "anchorCount": 6
+    },
+    {
+      "editorId": "WhiterunBelethorsGeneralGoods",
+      "name": "Armaz\u00C3\u00A9m do Belethor",
+      "cellFormDesc": "165b3:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "WhiterunCarlottaValentiasHouse",
+      "name": "Casa de Carlotta Valentia",
+      "cellFormDesc": "165b1:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "WhiterunDragonsreach",
+      "name": "C\u00C3\u00A1rcere do Drag\u00C3\u00A3o",
+      "cellFormDesc": "165a3:Skyrim.esm",
+      "anchorCount": 8
+    },
+    {
+      "editorId": "WhiterunDragonsreachBasement",
+      "name": "Masmorra do C\u00C3\u00A1rcere do Drag\u00C3\u00A3o",
+      "cellFormDesc": "4a376:Skyrim.esm",
+      "anchorCount": 6
+    },
+    {
+      "editorId": "WhiterunDragonsreachJarlsQuarters",
+      "name": "Alojamentos do Jarl de C\u00C3\u00A1rcere do Drag\u00C3\u00A3o",
+      "cellFormDesc": "80c6a:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "WhiterunDrunkenHuntsman",
+      "name": "O Ca\u00C3\u00A7ador B\u00C3\u00AAbado",
+      "cellFormDesc": "165b7:Skyrim.esm",
+      "anchorCount": 5
+    },
+    {
+      "editorId": "WhiterunGuardHouse",
+      "name": "Quartel da Guarda",
+      "cellFormDesc": "36ed6:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "WhiterunHalloftheDead",
+      "name": "Sal\u00C3\u00A3o dos Mortos",
+      "cellFormDesc": "165aa:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "WhiterunHalloftheDeadCatacombs",
+      "name": "Catacumbas de Marcha Branca",
+      "cellFormDesc": "94bab:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "WhiterunHeimskrsHouse",
+      "name": "Casa de Heimskr",
+      "cellFormDesc": "165ad:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "WhiterunHouseBattleBorn",
+      "name": "Casa do Cl\u00C3\u00A3 Batalhador",
+      "cellFormDesc": "165af:Skyrim.esm",
+      "anchorCount": 6
+    },
+    {
+      "editorId": "WhiterunHouseGrayMane",
+      "name": "Casa Crina-Cinza",
+      "cellFormDesc": "165b2:Skyrim.esm",
+      "anchorCount": 4
+    },
+    {
+      "editorId": "WhiterunJorrvaskr",
+      "name": "Jorrvaskr",
+      "cellFormDesc": "165b5:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "WhiterunJorrvaskrBasement",
+      "name": "Alojamentos de Jorrvaskr",
+      "cellFormDesc": "7947a:Skyrim.esm",
+      "anchorCount": 10
+    },
+    {
+      "editorId": "WhiterunOlavatheFeeblesHouse",
+      "name": "Casa de Olava, a Fr\u00C3\u00A1gil",
+      "cellFormDesc": "165ae:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "WhiterunSeverioPelagiasHouse",
+      "name": "Casa de Severio Pelagia",
+      "cellFormDesc": "36ed5:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "WhiterunStables",
+      "name": "Est\u00C3\u00A1bulos de Marcha Branca",
+      "cellFormDesc": "165a0:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "WhiterunTempleofKynareth",
+      "name": "Templo de Kynareth",
+      "cellFormDesc": "165a7:Skyrim.esm",
+      "anchorCount": 4
+    },
+    {
+      "editorId": "WhiterunUthgerdTheUnbrokensHouse",
+      "name": "Casa de Uthgerd",
+      "cellFormDesc": "918d3:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "WhiterunWarmaidens",
+      "name": "Donzela Guerreira",
+      "cellFormDesc": "1db4e:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "WhiterunYsoldasHouse",
+      "name": "Casa de Ysolda",
+      "cellFormDesc": "165ac:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "WIDeadBodyCleanupCell",
+      "cellFormDesc": "1037e7:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "WindhelmAretinoResidence",
+      "name": "Resid\u00C3\u00AAncia Aretino",
+      "cellFormDesc": "16784:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "WindhelmArgonianAssemblage",
+      "name": "Cole\u00C3\u00A7\u00C3\u00A3o Argoniana",
+      "cellFormDesc": "16776:Skyrim.esm",
+      "anchorCount": 4
+    },
+    {
+      "editorId": "WindhelmAtheronResidence",
+      "name": "Resid\u00C3\u00AAncia Atheron",
+      "cellFormDesc": "16781:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "WindhelmBelynHlaalusHouse",
+      "name": "Casa de Belyn Hlaalu",
+      "cellFormDesc": "16780:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "WindhelmBlacksmith",
+      "name": "Alojamento do Ferreiro",
+      "cellFormDesc": "7d033:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "WindhelmBrunwulfFreeWintersHouse",
+      "name": "Casa de Brunwulf Inverno-Livre",
+      "cellFormDesc": "1678b:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "WindhelmCalixtosHouseofCuriosities",
+      "name": "Casa das Curiosidades de Calixto",
+      "cellFormDesc": "16787:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "WindhelmCandlehearthHall",
+      "name": "Sal\u00C3\u00A3o Calor da Vela",
+      "cellFormDesc": "16789:Skyrim.esm",
+      "anchorCount": 10
+    },
+    {
+      "editorId": "WindhelmEastEmpireCompany",
+      "name": "Companhia do Imp\u00C3\u00A9rio Oriental",
+      "cellFormDesc": "16777:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "WindhelmHalloftheDead",
+      "name": "Sal\u00C3\u00A3o dos Mortos",
+      "cellFormDesc": "16786:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "WindhelmHjerim",
+      "name": "Hjerim",
+      "cellFormDesc": "16778:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "WindhelmHouseofClanCruelSea",
+      "name": "Casa do Cl\u00C3\u00A3 Mar-Cruel",
+      "cellFormDesc": "1677d:Skyrim.esm",
+      "anchorCount": 4
+    },
+    {
+      "editorId": "WindhelmHouseofClanShatterShield",
+      "name": "Casa do Cl\u00C3\u00A3 Escudo-Quebrado",
+      "cellFormDesc": "1677e:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "WindhelmNewGnisisCornerclub",
+      "name": "Clube Nova Gnisis",
+      "cellFormDesc": "1677f:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "WindhelmNiranyesHouse",
+      "name": "Casa de Niranye",
+      "cellFormDesc": "16788:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "WindhelmPalaceoftheKings",
+      "name": "Pal\u00C3\u00A1cio dos Reis",
+      "cellFormDesc": "1677c:Skyrim.esm",
+      "anchorCount": 6
+    },
+    {
+      "editorId": "WindhelmSadrisUsedWares",
+      "name": "Artigos Usados do Sadri",
+      "cellFormDesc": "16782:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "WindhelmStables",
+      "name": "Est\u00C3\u00A1bulos de Vent\u00C3\u00BAria",
+      "cellFormDesc": "16774:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "WindhelmTempleofTalos",
+      "name": "Templo de Talos",
+      "cellFormDesc": "16785:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "WindhelmViolaGiordanosHouse",
+      "name": "Casa de Viola Giordano",
+      "cellFormDesc": "16779:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "WindhelmWhitePhial",
+      "name": "O Frasco Branco",
+      "cellFormDesc": "1678c:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "WinterholdCollegeArcanaeum",
+      "name": "O Arcanaeum",
+      "cellFormDesc": "13810:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "WinterholdCollegeArchMageQuarters",
+      "name": "Aposentos do Arquimago",
+      "cellFormDesc": "cab92:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "WinterholdCollegeHallofAttainment",
+      "name": "Sal\u00C3\u00A3o do Conhecimento",
+      "cellFormDesc": "cab91:Skyrim.esm",
+      "anchorCount": 8
+    },
+    {
+      "editorId": "WinterholdCollegeHallofCountenance",
+      "name": "Sal\u00C3\u00A3o do Semblante",
+      "cellFormDesc": "1380f:Skyrim.esm",
+      "anchorCount": 5
+    },
+    {
+      "editorId": "WinterholdCollegeHallofTheElements",
+      "name": "Sal\u00C3\u00A3o dos Elementos",
+      "cellFormDesc": "1380e:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "WinterholdCollegeMidden01",
+      "name": "O Monturo",
+      "cellFormDesc": "2bcd7:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "WinterholdCollegeMidden02",
+      "name": "As Profundezas do Monturo",
+      "cellFormDesc": "ae783:Skyrim.esm",
+      "anchorCount": 5
+    },
+    {
+      "editorId": "WinterholdJail",
+      "name": "O Calafrio",
+      "cellFormDesc": "961ff:Skyrim.esm",
+      "anchorCount": 1
+    },
+    {
+      "editorId": "WinterholdJarlsLonghouse",
+      "name": "Casar\u00C3\u00A3o do Jarl",
+      "cellFormDesc": "13818:Skyrim.esm",
+      "anchorCount": 4
+    },
+    {
+      "editorId": "WinterholdKorirshouse",
+      "name": "Casa de Kraldar",
+      "cellFormDesc": "13812:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "WinterholdRanmirshouse",
+      "name": "Artigos Diversos da Birna",
+      "cellFormDesc": "13813:Skyrim.esm",
+      "anchorCount": 2
+    },
+    {
+      "editorId": "WinterholdTheFrozenHearth",
+      "name": "Estalagem Lareira Congelada",
+      "cellFormDesc": "13814:Skyrim.esm",
+      "anchorCount": 4
+    },
+    {
+      "editorId": "WolfskullCave01",
+      "name": "Caverna Cr\u00C3\u00A2nio de Lobo",
+      "cellFormDesc": "151f6:Skyrim.esm",
+      "anchorCount": 10
+    },
+    {
+      "editorId": "WolfSkullCave02",
+      "name": "Ru\u00C3\u00ADnas do Cr\u00C3\u00A2nio de Lobo",
+      "cellFormDesc": "ac5d2:Skyrim.esm",
+      "anchorCount": 11
+    },
+    {
+      "editorId": "YngolBarrow01",
+      "name": "T\u00C3\u00BAmulo de Yngol",
+      "cellFormDesc": "151f5:Skyrim.esm",
+      "anchorCount": 10
+    },
+    {
+      "editorId": "Yngvild01",
+      "name": "Yngvild",
+      "cellFormDesc": "151f4:Skyrim.esm",
+      "anchorCount": 12
+    },
+    {
+      "editorId": "Yngvild02",
+      "name": "Sala do Trono de Yngvild",
+      "cellFormDesc": "227b9:Skyrim.esm",
+      "anchorCount": 3
+    },
+    {
+      "editorId": "YsgramorsTomb01",
+      "name": "Tumba de Ysgramor",
+      "cellFormDesc": "15254:Skyrim.esm",
+      "anchorCount": 30
+    }
+  ]
+}

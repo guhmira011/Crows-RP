@@ -1,0 +1,188 @@
+﻿using System.Text.Json;
+using DungeonCatalog;
+
+var opts = ParseArgs(args);
+try
+{
+    var config = LoadConfig(opts.ConfigPath);
+
+    var dataPath = opts.DataPath
+        ?? config.DataPath
+        ?? Environment.GetEnvironmentVariable("SKYRIM_DATA_PATH")
+        ?? DefaultSteamDataPath();
+
+    var loadOrder = opts.LoadOrder.Count > 0
+        ? opts.LoadOrder
+        : (config.LoadOrder.Count > 0
+            ? config.LoadOrder
+            : DefaultLoadOrder());
+
+    var output = opts.Output
+        ?? config.Output
+        ?? DefaultOutputPath();
+
+    var summaryOutput = opts.SummaryOutput
+        ?? config.SummaryOutput
+        ?? Path.Combine(Path.GetDirectoryName(output)!, "dungeon-catalog-summary.json");
+
+    if (string.IsNullOrWhiteSpace(dataPath))
+    {
+        throw new InvalidOperationException(
+            "Data path required. Pass --data-path or set SKYRIM_DATA_PATH.");
+    }
+
+    // Resolve relative paths against config file / cwd
+    if (!Path.IsPathRooted(output))
+    {
+        output = Path.GetFullPath(output);
+    }
+    if (!Path.IsPathRooted(summaryOutput))
+    {
+        summaryOutput = Path.GetFullPath(summaryOutput);
+    }
+
+    Console.WriteLine($"[dungeon-catalog] dataPath={dataPath}");
+    Console.WriteLine($"[dungeon-catalog] loadOrder={string.Join(", ", loadOrder)}");
+    Console.WriteLine($"[dungeon-catalog] output={output}");
+
+    var root = CatalogGenerator.Generate(dataPath, loadOrder);
+    var summary = CatalogGenerator.ToSummary(root);
+
+    Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(output))!);
+    File.WriteAllText(output, CatalogGenerator.Serialize(root));
+    File.WriteAllText(summaryOutput, CatalogGenerator.SerializeSummary(summary));
+
+    Console.WriteLine(CatalogGenerator.FormatSummaryTable(summary));
+    Console.WriteLine($"[dungeon-catalog] wrote {output}");
+    Console.WriteLine($"[dungeon-catalog] wrote {summaryOutput}");
+    return 0;
+}
+catch (Exception ex)
+{
+    Console.Error.WriteLine($"[dungeon-catalog] ERROR: {ex.Message}");
+    return 1;
+}
+
+static CatalogConfig LoadConfig(string? path)
+{
+    var candidates = new List<string>();
+    if (!string.IsNullOrWhiteSpace(path)) candidates.Add(path);
+    candidates.Add(Path.Combine(AppContext.BaseDirectory, "catalog.config.json"));
+    candidates.Add(Path.Combine(Directory.GetCurrentDirectory(), "catalog.config.json"));
+    candidates.Add(Path.GetFullPath(Path.Combine(
+        AppContext.BaseDirectory, "..", "..", "..", "..", "catalog.config.json")));
+
+    foreach (var c in candidates)
+    {
+        if (File.Exists(c))
+        {
+            var json = File.ReadAllText(c);
+            return JsonSerializer.Deserialize<CatalogConfig>(json, CatalogGenerator.JsonOptions)
+                ?? new CatalogConfig();
+        }
+    }
+    return new CatalogConfig();
+}
+
+static string? DefaultSteamDataPath()
+{
+    var p = @"C:\Program Files (x86)\Steam\steamapps\common\Skyrim Special Edition\Data";
+    return Directory.Exists(p) ? p : null;
+}
+
+static List<string> DefaultLoadOrder() =>
+[
+    "Skyrim.esm",
+    "Update.esm",
+    "Dawnguard.esm",
+    "HearthFires.esm",
+    "Dragonborn.esm",
+];
+
+static string DefaultOutputPath()
+{
+    var fromTools = Path.GetFullPath(Path.Combine(
+        Directory.GetCurrentDirectory(),
+        "integration", "crows-dungeons", "generated", "dungeon-catalog.json"));
+    if (Directory.Exists(Path.GetDirectoryName(fromTools))) return fromTools;
+
+    var fromProject = Path.GetFullPath(Path.Combine(
+        AppContext.BaseDirectory, "..", "..", "..", "..", "..", "..",
+        "integration", "crows-dungeons", "generated", "dungeon-catalog.json"));
+    return fromProject;
+}
+
+static CliOpts ParseArgs(string[] args)
+{
+    var opts = new CliOpts();
+    for (var i = 0; i < args.Length; i++)
+    {
+        var a = args[i];
+        switch (a)
+        {
+            case "--data-path":
+            case "--dataPath":
+                opts.DataPath = Next(args, ref i);
+                break;
+            case "--output":
+            case "-o":
+                opts.Output = Next(args, ref i);
+                break;
+            case "--summary-output":
+                opts.SummaryOutput = Next(args, ref i);
+                break;
+            case "--plugins":
+            case "--load-order":
+            case "--loadOrder":
+                opts.LoadOrder = Next(args, ref i)
+                    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .ToList();
+                break;
+            case "--config":
+                opts.ConfigPath = Next(args, ref i);
+                break;
+            case "--help":
+            case "-h":
+                PrintHelp();
+                Environment.Exit(0);
+                break;
+            default:
+                throw new ArgumentException($"Unknown argument: {a}");
+        }
+    }
+    return opts;
+}
+
+static string Next(string[] args, ref int i)
+{
+    if (i + 1 >= args.Length) throw new ArgumentException($"Missing value after {args[i]}");
+    i++;
+    return args[i];
+}
+
+static void PrintHelp()
+{
+    Console.WriteLine("""
+        Dungeon Catalog Generator (Mutagen offline)
+
+        Usage:
+          dotnet run --project tools/dungeon-catalog/DungeonCatalog -- [options]
+
+        Options:
+          --data-path <path>       Skyrim Data folder
+          --load-order a.esm,b.esm Explicit load order (merge order)
+          --plugins a.esm,b.esm    Alias of --load-order
+          --output <file>          dungeon-catalog.json path
+          --summary-output <file>  summary json path
+          --config <file>          catalog.config.json
+        """);
+}
+
+sealed class CliOpts
+{
+    public string? DataPath { get; set; }
+    public string? Output { get; set; }
+    public string? SummaryOutput { get; set; }
+    public string? ConfigPath { get; set; }
+    public List<string> LoadOrder { get; set; } = new();
+}

@@ -17,7 +17,7 @@ export { SpawnPointSelector } from "./SpawnPointSelector";
 export { EncounterSpawner, APPLY_ZONE_LOOT_ON_SPAWN } from "./EncounterSpawner";
 export { EncounterDespawnService } from "./EncounterDespawnService";
 export { EncounterManager } from "./EncounterManager";
-export type { ResolveCharacterId } from "./EncounterManager";
+export type { ResolveCharacterId, GetUserByActor } from "./EncounterManager";
 export { EncounterDebugService } from "./EncounterDebugService";
 export { SkyMpWorldAdapter } from "./adapters/SkyMpWorldAdapter";
 export type { SkyMpApi, SkyMpWorldAdapterOptions } from "./adapters/SkyMpWorldAdapter";
@@ -28,6 +28,36 @@ export { createEncounterLogger } from "./logging";
 export { createHttpCombatApi, createNullCombatApi } from "./CombatApi";
 export type { CombatApiClient } from "./CombatApi";
 export { ManualClock, SeededRandom, SystemClock, MathRandom } from "./util/helpers";
+export { MonsterObserver } from "./MonsterObserver";
+export type { MonsterObserverOptions, MonsterObserverMp, ActorKind } from "./MonsterObserver";
+export {
+  resolveCrowsDeathMode,
+  deathModeUsesPoll,
+  deathModeUsesNative,
+} from "./deathMode";
+export type { CrowsDeathMode } from "./deathMode";
+export {
+  findCrowsMonsterInEncounters,
+  createEncounterMonsterRegistry,
+  isCrowsDynamicMonster,
+} from "./crowsMonsterRegistry";
+export type {
+  SpawnedMonsterContext,
+  CrowsMonsterRegistry,
+  EncounterDeathObserver,
+} from "./crowsMonsterRegistry";
+/** @deprecated Fase 1 stubs */
+export {
+  NativeDeathDebug,
+  isNativeDeathDebugEnabled,
+  matchSpawnedMonster,
+} from "./nativeDeathDebug";
+export type {
+  NativeDeathDebugOptions,
+  NativeDeathDebugMp,
+  FindCrowsMonster,
+} from "./nativeDeathDebug";
+export type { SpawnedMonsterContext as CrowsMonsterLookup } from "./crowsMonsterRegistry";
 export * from "./types";
 
 export interface AttachCrowsMonstersOptions {
@@ -46,6 +76,8 @@ export interface AttachCrowsMonstersOptions {
   enableVanillaNpcObserver?: boolean;
   vanillaAllowedCells?: string[];
   vanillaDiscoveryIntervalMs?: number;
+  /** native | dual | poll — default env CROWS_DEATH_MODE */
+  deathMode?: string;
 }
 
 function loadVanillaObserverConfig(configRoot?: string): {
@@ -113,10 +145,15 @@ export function attachCrowsMonsters(options: AttachCrowsMonstersOptions): Monste
     vanillaAllowedCells: options.vanillaAllowedCells ?? vanillaCfg.allowedCells,
     vanillaDiscoveryIntervalMs:
       options.vanillaDiscoveryIntervalMs ?? vanillaCfg.discoveryIntervalMs,
+    deathMode: options.deathMode,
   });
 }
 
-/** Test/offline helper without SkyMP. */
+/**
+ * Test/offline helper without SkyMP.
+ * Default deathMode=poll para preservar testes de encounterFlow legados;
+ * passe deathMode:"native" + mp para testar MonsterObserver.
+ */
 export function createTestEncounterService(
   overrides: Partial<MonsterEncounterServiceOptions> & { world?: InMemoryWorldAdapter } = {},
 ): { service: MonsterEncounterService; world: InMemoryWorldAdapter } {
@@ -124,6 +161,7 @@ export function createTestEncounterService(
   const service = new MonsterEncounterService({
     autoStartTracker: false,
     enableVanillaNpcObserver: false,
+    deathMode: "poll",
     ...overrides,
     world,
     combatApi: overrides.combatApi ?? createNullCombatApi(),

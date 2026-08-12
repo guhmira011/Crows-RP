@@ -16,14 +16,38 @@ import type {
   ZoneTrackerEvent,
 } from "./types";
 import { createEncounterId, distance3 } from "./util/helpers";
+import type { CrowsDeathMode } from "./deathMode";
+import { deathModeUsesPoll } from "./deathMode";
+import { findCrowsMonsterInEncounters } from "./crowsMonsterRegistry";
+import type { EncounterDeathObserver } from "./crowsMonsterRegistry";
 
 export type ResolveCharacterId = (userId: number) => string | undefined;
+export type GetUserByActor = (actorFormId: number) => number | undefined;
+
+/** Callback opcional (dual/debug) — não altera deathReported/XP. */
+export type PollDeathDebugHook = (info: {
+  formId: number;
+  monsterId: string;
+  templateId: string;
+  encounterId: string;
+  zoneId: string;
+}) => void;
+
+export interface EncounterManagerOptions {
+  deathMode?: CrowsDeathMode;
+  getUserByActor?: GetUserByActor;
+  onPollDeathDebug?: PollDeathDebugHook;
+}
 
 /**
  * Owns encounter lifecycle: create, group players, spawn, despawn, cooldown.
+ * Implementa EncounterDeathObserver para morte via MonsterObserver (native/dual).
  */
-export class EncounterManager {
+export class EncounterManager implements EncounterDeathObserver {
   private readonly encounters = new Map<string, Encounter>();
+  private readonly deathMode: CrowsDeathMode;
+  private readonly getUserByActor?: GetUserByActor;
+  private readonly onPollDeathDebug?: PollDeathDebugHook;
 
   constructor(
     private readonly zones: ZoneRegistry,
@@ -36,8 +60,58 @@ export class EncounterManager {
     private readonly log: EncounterLogger,
     private readonly combatApi?: CombatApiClient,
     private readonly resolveCharacterId?: ResolveCharacterId,
-  ) {}
+    options?: EncounterManagerOptions | PollDeathDebugHook,
+  ) {
+    // Compat: 11º arg antigo era só onPollDeathDebug
+    if (typeof options === "function") {
+      this.deathMode = "native";
+      this.onPollDeathDebug = options;
+    } else {
+      this.deathMode = options?.deathMode ?? "native";
+      this.getUserByActor = options?.getUserByActor;
+      this.onPollDeathDebug = options?.onPollDeathDebug;
+    }
+  }
 
+  getDeathMode(): CrowsDeathMode {
+    return this.deathMode;
+  }
+
+  /** Process despawn timers + pack-wipe clear — call from service tick. */
+  tick(): void {
+    if (deathModeUsesPoll(this.deathMode)) {
+      this.pollMonsterDeaths();
+    }
+    this.pollPackWipes();
+    this.processClearTimers();
+    const expired = this.despawn.collectExpired(this.encounters.values());
+    for (const enc of expired) {
+      this.finalizeDespawn(enc);
+    }
+  }
+
+  /**
+   * Morte via MonsterObserver (onDeath nativo).
+   * Idempotente: deathReported evita XP duplicado.
+   */
+  onMonsterDeath(info: {
+    formId: number;
+    killerActorId: number;
+    monsterId: string;
+    templateId: string;
+    encounterId: string;
+    zoneId: string;
+  }): void {
+    const ctx = findCrowsMonsterInEncounters(this.encounters.values(), info.formId);
+    if (!ctx) return;
+    if (ctx.monster.deathReported === true) return;
+
+    ctx.monster.deathReported = true;
+    this.logNativeInventoryOnDeath(ctx.monster);
+    if (this.combatApi) {
+      void this.reportMonsterKill(ctx.encounter, ctx.monster, info.killerActorId);
+    }
+  }
   handleTrackerEvent(event: ZoneTrackerEvent): void {
     switch (event.type) {
       case "PlayerEnteredZone":
@@ -49,17 +123,6 @@ export class EncounterManager {
       case "PlayerMovedInsideZone":
         this.onPlayerMoved(event.userId, event.zoneId, event.position, event.level, event.actorId);
         break;
-    }
-  }
-
-  /** Process despawn timers + pack-wipe clear — call from service tick. */
-  tick(): void {
-    this.pollMonsterDeaths();
-    this.pollPackWipes();
-    this.processClearTimers();
-    const expired = this.despawn.collectExpired(this.encounters.values());
-    for (const enc of expired) {
-      this.finalizeDespawn(enc);
     }
   }
 
@@ -308,18 +371,40 @@ export class EncounterManager {
   }
 
   /**
-   * Detecta alive→dead por monstro e reporta kill ao backend (XP autoritativo).
-   * Gamemode não envia amount — só spawnId + killerCharacterId.
-   * Fase 1: NÃO gera/muta loot — apenas log DEBUG do inventário nativo.
+   * Detecta alive→dead por poll (modos dual/poll).
+   * Em dual: se onDeath já marcou deathReported, só loga duplicate e não reenvia XP.
    */
   private pollMonsterDeaths(): void {
     if (!this.world.isMonsterDead) return;
     for (const enc of this.encounters.values()) {
       if (enc.state !== "ACTIVE" && enc.state !== "DESPAWN_PENDING") continue;
       for (const monster of enc.monsters) {
-        if (monster.deathReported) continue;
         if (this.world.isMonsterDead(monster.formId) !== true) continue;
+
+        if (monster.deathReported) {
+          if (this.deathMode === "dual") {
+            this.log.spawn(
+              JSON.stringify({
+                event: "crows_duplicate_death_observed",
+                source: "poll",
+                formId: monster.formId,
+                monsterId: monster.monsterId,
+                templateId: monster.templateId,
+                ts: this.clock.now(),
+              }),
+            );
+          }
+          continue;
+        }
+
         monster.deathReported = true;
+        this.onPollDeathDebug?.({
+          formId: monster.formId,
+          monsterId: monster.monsterId,
+          templateId: monster.templateId,
+          encounterId: enc.encounterId,
+          zoneId: enc.zoneId,
+        });
         this.logNativeInventoryOnDeath(monster);
         if (this.combatApi) {
           void this.reportMonsterKill(enc, monster);
@@ -350,9 +435,13 @@ export class EncounterManager {
     );
   }
 
-  private async reportMonsterKill(enc: Encounter, monster: SpawnedMonster): Promise<void> {
+  private async reportMonsterKill(
+    enc: Encounter,
+    monster: SpawnedMonster,
+    killerActorId?: number,
+  ): Promise<void> {
     if (!this.combatApi) return;
-    const killer = this.resolveKiller(enc, monster);
+    const killer = this.resolveKiller(enc, monster, killerActorId);
     if (!killer) {
       this.log.spawn(
         `encounter=${enc.encounterId} monster=${monster.monsterId} dead sem killer resolvido — XP ignorado`,
@@ -366,20 +455,63 @@ export class EncounterManager {
         templateId: monster.templateId,
         monsterLevel: monster.level,
         encounterId: enc.encounterId,
+        killerActorFormId: killerActorId && killerActorId > 0 ? killerActorId : undefined,
       });
       this.log.spawn(
-        `encounter=${enc.encounterId} kill monster=${monster.monsterId} template=${monster.templateId} killer=${killer.characterId} awarded=${result?.awarded ?? false} amount=${result?.amount ?? 0}`,
+        `encounter=${enc.encounterId} kill monster=${monster.monsterId} template=${monster.templateId} killer=${killer.characterId} awarded=${result?.awarded ?? false} amount=${result?.amount ?? 0} via=${killer.source}`,
       );
     } catch (e) {
       this.log.spawn(`encounter=${enc.encounterId} kill report failed monster=${monster.monsterId}: ${e}`);
     }
   }
 
+  /**
+   * Killer: preferir killerId do onDeath se for player com characterId;
+   * senão fallback heurístico (1 player / nearest).
+   */
   private resolveKiller(
     enc: Encounter,
     monster: SpawnedMonster,
-  ): { userId: number; characterId: string } | null {
-    if (!this.resolveCharacterId || enc.players.size === 0) return null;
+    killerActorId?: number,
+  ): { userId: number; characterId: string; source: "killerId" | "fallback" } | null {
+    if (!this.resolveCharacterId) return null;
+
+    if (killerActorId && killerActorId > 0 && this.getUserByActor) {
+      try {
+        const userId = this.getUserByActor(killerActorId);
+        if (typeof userId === "number" && userId >= 0) {
+          const characterId = this.resolveCharacterId(userId);
+          if (characterId) {
+            return { userId, characterId, source: "killerId" };
+          }
+        }
+      } catch {
+        // fall through
+      }
+      this.log.spawn(
+        JSON.stringify({
+          event: "crows_monster_killer_fallback",
+          formId: monster.formId,
+          killerId: killerActorId,
+          monsterId: monster.monsterId,
+          reason: "killer_not_resolvable_player",
+          ts: this.clock.now(),
+        }),
+      );
+    } else if (killerActorId === 0 || killerActorId == null) {
+      this.log.spawn(
+        JSON.stringify({
+          event: "crows_monster_killer_fallback",
+          formId: monster.formId,
+          killerId: killerActorId ?? 0,
+          monsterId: monster.monsterId,
+          reason: "killerId_absent",
+          ts: this.clock.now(),
+        }),
+      );
+    }
+
+    if (enc.players.size === 0) return null;
 
     let candidate: EncounterPlayer | undefined;
     if (enc.players.size === 1) {
@@ -400,7 +532,7 @@ export class EncounterManager {
     if (!candidate) return null;
     const characterId = this.resolveCharacterId(candidate.userId);
     if (!characterId) return null;
-    return { userId: candidate.userId, characterId };
+    return { userId: candidate.userId, characterId, source: "fallback" };
   }
 
   private processClearTimers(): void {

@@ -1,0 +1,30 @@
+{
+  "dungeons": [
+    {
+      "dungeonId": "test_dungeon_01",
+      "enabled": true,
+      "mode": "legacy",
+      "objective": { "type": "CLEAR_ALL" },
+      "cell": "REPLACE_WITH_CELL_FORM_DESC",
+      "blockAllContainersInCell": true,
+      "holdNativeRespawn": true,
+      "reset": {
+        "delaySeconds": 120,
+        "requireEmptyCell": true
+      },
+      "actors": [
+        {
+          "id": "enemy_01",
+          "reference": "REPLACE_WITH_ACHR_REFR_DESC",
+          "required": true
+        },
+        {
+          "id": "enemy_02",
+          "reference": "REPLACE_WITH_ACHR_REFR_DESC_2",
+          "required": true
+        }
+      ],
+      "stashes": []
+    }
+  ]
+}

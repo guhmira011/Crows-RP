@@ -133,6 +133,31 @@ if ((Test-Path $lootAttach) -and (Test-Path $lootDist)) {
   Write-Warning "crows-loot ausente ou sem build (npm run build em integration/crows-loot): $lootRoot"
 }
 
+# Global Dungeon System — /work/crows-dungeons (preset + catalog artifact)
+$dungeonsRoot = Join-Path $RepoRoot "integration\crows-dungeons"
+$dungeonsAttach = Join-Path $dungeonsRoot "gamemode\attach-crows-dungeons.js"
+$dungeonsDist = Join-Path $dungeonsRoot "dist\src\index.js"
+$dungeonsCatalog = Join-Path $dungeonsRoot "generated\dungeon-catalog.json"
+if ((Test-Path $dungeonsAttach) -and (Test-Path $dungeonsDist)) {
+  $dungeonsOut = Join-Path $Out "crows-dungeons"
+  New-Item -ItemType Directory -Force -Path (Join-Path $dungeonsOut "gamemode") | Out-Null
+  New-Item -ItemType Directory -Force -Path (Join-Path $dungeonsOut "config\dungeons") | Out-Null
+  New-Item -ItemType Directory -Force -Path (Join-Path $dungeonsOut "dist") | Out-Null
+  New-Item -ItemType Directory -Force -Path (Join-Path $dungeonsOut "generated") | Out-Null
+  Copy-Item $dungeonsAttach (Join-Path $dungeonsOut "gamemode\attach-crows-dungeons.js") -Force
+  Copy-Item (Join-Path $dungeonsRoot "config\dungeons\*") (Join-Path $dungeonsOut "config\dungeons") -Force -Recurse
+  Copy-Item (Join-Path $dungeonsRoot "dist\*") (Join-Path $dungeonsOut "dist") -Recurse -Force
+  if (Test-Path $dungeonsCatalog) {
+    Copy-Item (Join-Path $dungeonsRoot "generated\*") (Join-Path $dungeonsOut "generated") -Force -Recurse
+    Write-Host "OK: crows-dungeons + catalog gerado copiados"
+  } else {
+    Write-Warning "crows-dungeons sem generated/dungeon-catalog.json — dungeons mode=preset ficarao INVALID. Rode: npm run dungeon:catalog"
+    Write-Host "OK: crows-dungeons copiado (sem catalog)"
+  }
+} else {
+  Write-Warning "crows-dungeons ausente ou sem build (npm run build em integration/crows-dungeons): $dungeonsRoot"
+}
+
 # Player death/new spawn alignment
 $spawnSrc = Join-Path $RepoRoot "integration\crows-spawn\attach-player-spawn.js"
 if (Test-Path $spawnSrc) {
@@ -281,11 +306,24 @@ $gm = @'
       global.__crowsLoot = attachLoot(mp, {
         configPath: "/work/crows-loot/config/loot-policy.json",
         getHud: () => global.__crowsHud || null,
+        getDungeonLootAccess: () => (global.__crowsDungeons && global.__crowsDungeons.lootAccess) || null,
         log: (m) => console.log(m),
       });
       console.log("[CROWS_LOOT] WorldLootGuard anexado");
     } catch (e) {
       console.warn("[CROWS_LOOT] nao carregado:", e && e.message);
+    }
+
+    try {
+      const attachDungeons = require("/work/crows-dungeons/gamemode/attach-crows-dungeons.js");
+      global.__crowsDungeons = attachDungeons(mp, {
+        configRoot: "/work/crows-dungeons",
+        configPath: "/work/crows-dungeons/config/dungeons/all_catalog_generic_skeever.json",
+        log: (m) => console.log(m),
+      });
+      console.log("[CROWS_DUNGEON] GlobalDungeonManager anexado");
+    } catch (e) {
+      console.warn("[CROWS_DUNGEON] nao carregado:", e && e.message);
     }
   } catch (e) {
     console.error("[skyrp] falha no gamemode:", e && e.stack ? e.stack : e);

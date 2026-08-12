@@ -7,7 +7,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "npm run build && node --test dist/tests/encounterFlow.test.js dist/tests/vanillaNpcFlow.test.js"
+    "test": "npm run build && node --test dist/tests/encounterFlow.test.js dist/tests/vanillaNpcFlow.test.js dist/tests/monsterObserver.test.js"
   },
   "devDependencies": {
     "@types/node": "^20.17.0",

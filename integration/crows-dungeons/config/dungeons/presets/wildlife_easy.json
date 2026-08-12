@@ -1,0 +1,7 @@
+{
+  "id": "wildlife_easy",
+  "groups": [
+    { "templateId": "skeever", "count": 3 },
+    { "templateId": "spider", "count": 2 }
+  ]
+}

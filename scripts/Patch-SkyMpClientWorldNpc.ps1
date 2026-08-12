@@ -1,8 +1,9 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-  Aplica mitigação SKYRP-WORLD-NPC no skymp5-client.js (bind ACHR + WorldCleaner interior).
-  Delega para out/patch_world_npc_client.py (match estável no bundle webpack).
+  Aplica mitigação SKYRP-WORLD-NPC / V2 no skymp5-client.js
+  (bind ACHR + WorldCleaner interior limpa desprotegidos + 16/frame).
+  Delega para scripts/patch_world_npc_client.py.
 #>
 param(
   [string]$ClientJs = ""

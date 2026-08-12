@@ -58,8 +58,46 @@ export interface HudLike {
       type?: string;
       message: string;
       durationMs?: number;
+      createdAt?: number;
+      title?: string;
     },
   ) => void;
+}
+
+/** Minimal API from crows-dungeons — injected to avoid circular imports. */
+export interface DungeonLootAccessApi {
+  isDungeonContainer?(
+    referenceId: number,
+    worldOrCellDesc?: string | null,
+  ): boolean;
+  isDungeonStash(referenceId: number): boolean;
+  canActivateStash(referenceId: number, playerId: number): boolean;
+  canTakeFromStash(referenceId: number, playerId: number): boolean;
+  canPutInStash?(referenceId: number, playerId: number): boolean;
+  canActivateContainer?(
+    referenceId: number,
+    playerId: number,
+    worldOrCellDesc?: string | null,
+  ): boolean;
+  canTakeFromContainer?(
+    referenceId: number,
+    playerId: number,
+    worldOrCellDesc?: string | null,
+  ): boolean;
+  canPutInContainer?(
+    referenceId: number,
+    playerId: number,
+    worldOrCellDesc?: string | null,
+  ): boolean;
+  getBlockedMessage?(
+    referenceId: number,
+    worldOrCellDesc?: string | null,
+  ): string | undefined;
+  observeContainer?(
+    referenceId: number,
+    worldOrCellDesc?: string | null,
+    baseRecordType?: string | null,
+  ): boolean;
 }
 
 export interface WorldLootGuardOptions {
@@ -69,6 +107,8 @@ export interface WorldLootGuardOptions {
   registry?: ReferenceOriginRegistry;
   crowsMonsters?: CrowsMonsterRegistry;
   getHud?: () => HudLike | null | undefined;
+  /** Lazy getter so dungeons can attach after loot. */
+  getDungeonLootAccess?: () => DungeonLootAccessApi | null | undefined;
   log?: (message: string) => void;
 }
 
@@ -89,6 +129,10 @@ export class WorldLootGuard {
   private readonly crowsMonsters: CrowsMonsterRegistry;
   private readonly corpseOpener: CorpseLootOpener;
   private readonly getHud: () => HudLike | null | undefined;
+  private readonly getDungeonLootAccess: () =>
+    | DungeonLootAccessApi
+    | null
+    | undefined;
   private readonly audit: LootAuditLogger;
   private readonly log: (message: string) => void;
   private readonly notifyCooldown = new Map<string, number>();
@@ -99,6 +143,7 @@ export class WorldLootGuard {
   private prevActivate: SkyMpLootApi["onActivate"];
   private prevTake: SkyMpLootApi["onTakeItem"];
   private prevDrop: SkyMpLootApi["onDropItem"];
+  private prevPut: SkyMpLootApi["onPutItem"];
   private prevDeath: SkyMpLootApi["onDeath"];
 
   constructor(options: WorldLootGuardOptions) {
@@ -110,6 +155,7 @@ export class WorldLootGuard {
     this.crowsMonsters =
       options.crowsMonsters || new CrowsMonsterRegistry(options.mp);
     this.getHud = options.getHud || (() => null);
+    this.getDungeonLootAccess = options.getDungeonLootAccess || (() => null);
     this.log = options.log || ((m) => console.log(`[CROWS_LOOT] ${m}`));
     this.audit = new LootAuditLogger(
       this.log,
@@ -125,6 +171,7 @@ export class WorldLootGuard {
     this.prevActivate = this.mp.onActivate;
     this.prevTake = this.mp.onTakeItem;
     this.prevDrop = this.mp.onDropItem;
+    this.prevPut = this.mp.onPutItem;
     this.prevDeath = this.mp.onDeath;
 
     this.mp.onActivate = (target, caster) => this.handleActivate(target, caster);
@@ -132,6 +179,8 @@ export class WorldLootGuard {
       this.handleTakeItem(source, actor, baseId, count);
     this.mp.onDropItem = (actor, baseId, count) =>
       this.handleDropItem(actor, baseId, count);
+    this.mp.onPutItem = (target, actor, baseId, count) =>
+      this.handlePutItem(target, actor, baseId, count);
     this.mp.onDeath = (actorId, killerId) => {
       try {
         this.deadActors.add(Number(actorId));
@@ -164,6 +213,7 @@ export class WorldLootGuard {
     this.mp.onActivate = this.prevActivate ?? undefined;
     this.mp.onTakeItem = this.prevTake ?? undefined;
     this.mp.onDropItem = this.prevDrop ?? undefined;
+    this.mp.onPutItem = this.prevPut ?? undefined;
     this.mp.onDeath = this.prevDeath ?? undefined;
   }
 
@@ -204,7 +254,19 @@ export class WorldLootGuard {
       );
     }
 
+    // Classify first so dungeon lock only applies to CONT (not DOOR exits).
     const classified = this.classifyRef(target);
+    const dungeonDecision = this.evaluateDungeonContainer(
+      target,
+      caster,
+      "activate",
+      classified.baseRecordType,
+    );
+    if (dungeonDecision === false) return false;
+    if (dungeonDecision === true) {
+      return this.chain(this.prevActivate, target, caster);
+    }
+
     const decision = this.auth.canInteract({
       interactionType: classified.interactionType,
       isCrowsMonster: classified.isCrowsMonster,
@@ -287,6 +349,20 @@ export class WorldLootGuard {
     if (this.stopped) return true;
 
     const classified = this.classifyRef(source);
+    const dungeonDecision = this.evaluateDungeonContainer(
+      source,
+      actor,
+      "take",
+      classified.baseRecordType,
+    );
+    if (dungeonDecision === false) {
+      this.resyncInventory(actor);
+      return false;
+    }
+    if (dungeonDecision === true) {
+      return this.chain(this.prevTake, source, actor, baseId, count);
+    }
+
     let type = classified.interactionType;
 
     // Transferência sempre valida a origem (container/cadáver), não o item.
@@ -347,6 +423,28 @@ export class WorldLootGuard {
     // Drop permitido: não temos formId da ref criada aqui (PlaceAtMe ocorre depois).
     // Classificador trata dinâmicos sem metadata como PlayerDroppedItem.
     return this.chain(this.prevDrop, actor, baseId, count);
+  }
+
+  private handlePutItem(
+    target: number,
+    actor: number,
+    baseId: number,
+    count: number,
+  ): boolean {
+    if (this.stopped) return true;
+
+    const classified = this.classifyRef(target);
+    const dungeonDecision = this.evaluateDungeonContainer(
+      target,
+      actor,
+      "put",
+      classified.baseRecordType,
+    );
+    if (dungeonDecision === false) {
+      this.resyncInventory(actor);
+      return false;
+    }
+    return this.chain(this.prevPut, target, actor, baseId, count);
   }
 
   private classifyRef(formId: number): {
@@ -525,7 +623,99 @@ export class WorldLootGuard {
     }
   }
 
-  private notifyBlocked(playerActorId: number, referenceId: number): void {
+  /**
+   * @returns true = dungeon container allowed; false = denied; null = not protected
+   */
+  private evaluateDungeonContainer(
+    referenceId: number,
+    playerActorId: number,
+    mode: "activate" | "take" | "put",
+    baseRecordType?: string | null,
+  ): boolean | null {
+    let access: DungeonLootAccessApi | null | undefined;
+    try {
+      access = this.getDungeonLootAccess();
+    } catch {
+      access = null;
+    }
+    if (!access) return null;
+
+    const type = String(baseRecordType || "").trim().toUpperCase();
+    // Only explicit CONT — never treat DOOR/ACTI/FURN/unknown as dungeon stashes.
+    if (type !== "CONT") return null;
+
+    const cell = this.safeGetString(Number(referenceId), "worldOrCellDesc");
+
+    let protectedCont =
+      (typeof access.isDungeonContainer === "function" &&
+        access.isDungeonContainer(Number(referenceId), cell)) ||
+      access.isDungeonStash(Number(referenceId));
+
+    if (!protectedCont && cell) {
+      if (typeof access.observeContainer === "function") {
+        protectedCont = access.observeContainer(
+          Number(referenceId),
+          cell,
+          "CONT",
+        );
+      }
+    } else if (protectedCont && typeof access.observeContainer === "function") {
+      access.observeContainer(Number(referenceId), cell, "CONT");
+    }
+
+    if (!protectedCont) return null;
+
+    let allowed = false;
+    if (mode === "activate") {
+      allowed =
+        typeof access.canActivateContainer === "function"
+          ? access.canActivateContainer(
+              Number(referenceId),
+              playerActorId,
+              cell,
+            )
+          : access.canActivateStash(Number(referenceId), playerActorId);
+    } else if (mode === "take") {
+      allowed =
+        typeof access.canTakeFromContainer === "function"
+          ? access.canTakeFromContainer(
+              Number(referenceId),
+              playerActorId,
+              cell,
+            )
+          : access.canTakeFromStash(Number(referenceId), playerActorId);
+    } else {
+      allowed =
+        typeof access.canPutInContainer === "function"
+          ? access.canPutInContainer(Number(referenceId), playerActorId, cell)
+          : typeof access.canPutInStash === "function"
+            ? access.canPutInStash(Number(referenceId), playerActorId)
+            : access.canTakeFromStash(Number(referenceId), playerActorId);
+    }
+
+    if (allowed) return true;
+
+    this.audit.emit({
+      event: "global_dungeon_stash_blocked",
+      playerId: playerActorId,
+      referenceId: `0x${Number(referenceId).toString(16)}`,
+      mode,
+      cell: cell || undefined,
+      baseRecordType: type || undefined,
+    });
+
+    const msg =
+      access.getBlockedMessage?.(Number(referenceId), cell) ||
+      this.policy.blockedMessage;
+    this.notifyBlocked(playerActorId, referenceId, msg);
+    return false;
+  }
+
+  private notifyBlocked(
+    playerActorId: number,
+    referenceId: number,
+    message?: string,
+  ): void {
     const key = `${playerActorId}:${referenceId}`;
     const now = Date.now();
     const prev = this.notifyCooldown.get(key) || 0;
@@ -546,8 +736,9 @@ export class WorldLootGuard {
       hud.showNotification(Number(userId), {
         id: `loot-blocked-${referenceId}`,
         type: "warning",
-        message: this.policy.blockedMessage,
+        message: message || this.policy.blockedMessage,
         durationMs: 2500,
+        createdAt: Date.now(),
       });
     } catch {
       // ignore UI errors

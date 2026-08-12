@@ -1,0 +1,20 @@
+{
+  "dungeons": [
+    {
+      "dungeonId": "embershard_wildlife_easy",
+      "enabled": true,
+      "mode": "preset",
+      "cell": "b6be6:Skyrim.esm",
+      "preset": "generic_skeever",
+      "anchorSelection": {
+        "mode": "catalog-order"
+      },
+      "blockAllContainersInCell": true,
+      "stashes": [],
+      "reset": {
+        "delaySeconds": 120,
+        "requireEmptyCell": true
+      }
+    }
+  ]
+}

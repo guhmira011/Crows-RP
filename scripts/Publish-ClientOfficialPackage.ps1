@@ -96,6 +96,14 @@ if (Test-Path $bootstrapSrc) {
   Write-Host "Incluido skyrp-auth-bootstrap.js"
 }
 
+$dungeonCleaner = Join-Path $RepoRoot "integration\crows-dungeons\client\crows-dungeon-cleaner.js"
+if (Test-Path $dungeonCleaner) {
+  $dcDest = Join-Path $content "Data\Platform\Plugins\crows-dungeon-cleaner.js"
+  New-Item -ItemType Directory -Force -Path (Split-Path $dcDest) | Out-Null
+  Copy-Item $dungeonCleaner $dcDest -Force
+  Write-Host "Incluido crows-dungeon-cleaner.js"
+}
+
 if ((Test-Path $crowsUiPlugin) -and (Test-Path $crowsUiHudJs) -and (Test-Path $crowsUiHudCss)) {
   $plugDest = Join-Path $content "Data\Platform\Plugins\crows-ui-client.js"
   $uiDir = Join-Path $content "Data\Platform\UI\crows"

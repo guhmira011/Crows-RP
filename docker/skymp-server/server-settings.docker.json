@@ -1,5 +1,5 @@
 {
-  "npcEnabled": true,
+  "npcEnabled": false,
   "npcAllowPlayableRaces": true,
   "npcAllowCrimeFactionActors": true,
   "loadOrder": [

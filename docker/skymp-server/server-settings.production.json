@@ -11,7 +11,7 @@
   "masterKey": "crows-rp-1",
   "maxPlayers": 100,
   "name": "Crows RP",
-  "npcEnabled": true,
+  "npcEnabled": false,
   "npcSettings": {
     "Skyrim.esm": {
       "spawnInInterior": true,

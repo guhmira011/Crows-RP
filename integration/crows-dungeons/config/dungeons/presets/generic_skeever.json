@@ -1,0 +1,9 @@
+{
+  "id": "generic_skeever",
+  "groups": [
+    {
+      "templateId": "skeever",
+      "count": 6
+    }
+  ]
+}

@@ -31,6 +31,7 @@ rsync -a --delete \
   --exclude gamemode.js \
   --exclude skymp-auth \
   --exclude crows-monsters \
+  --exclude crows-dungeons \
   --exclude crows-world-clock \
   --exclude crows-inventory \
   --exclude skymp-ui-server \
@@ -159,6 +160,24 @@ if [[ -f "${LOOT_ROOT}/gamemode/attach-crows-loot.js" && -f "${LOOT_ROOT}/dist/s
   cp -a "${LOOT_ROOT}/dist/." "${WORK}/crows-loot/dist/"
 fi
 
+# global dungeons (preset + catalog artifact)
+DUN_ROOT="${REPO_ROOT}/integration/crows-dungeons"
+if [[ -f "${DUN_ROOT}/gamemode/attach-crows-dungeons.js" && -f "${DUN_ROOT}/dist/src/index.js" ]]; then
+  mkdir -p "${WORK}/crows-dungeons/gamemode" "${WORK}/crows-dungeons/config/dungeons" "${WORK}/crows-dungeons/dist" "${WORK}/crows-dungeons/generated"
+  cp -a "${DUN_ROOT}/gamemode/attach-crows-dungeons.js" "${WORK}/crows-dungeons/gamemode/attach-crows-dungeons.js"
+  cp -a "${DUN_ROOT}/config/dungeons/." "${WORK}/crows-dungeons/config/dungeons/"
+  cp -a "${DUN_ROOT}/dist/." "${WORK}/crows-dungeons/dist/"
+  if [[ -f "${DUN_ROOT}/generated/dungeon-catalog.json" ]]; then
+    cp -a "${DUN_ROOT}/generated/." "${WORK}/crows-dungeons/generated/"
+    log "crows-dungeons + catalog gerado copiados"
+  else
+    warn "crows-dungeons sem generated/dungeon-catalog.json — mode=preset ficará INVALID"
+    log "crows-dungeons copiado (sem catalog)"
+  fi
+else
+  warn "crows-dungeons dist ausente — rode npm run build em integration/crows-dungeons"
+fi
+
 # HUD server (opcional)
 HUD_SRC="${REPO_ROOT}/integration/skymp-ui"
 if [[ -d "${HUD_SRC}/server" ]]; then
@@ -210,6 +229,7 @@ cat >"${WORK}/gamemode.js" <<JS
       global.__crowsLoot = attachLoot(mp, {
         configPath: "/work/crows-loot/config/loot-policy.json",
         getHud: () => global.__crowsHud || null,
+        getDungeonLootAccess: () => (global.__crowsDungeons && global.__crowsDungeons.lootAccess) || null,
         log: (m) => console.log(m),
       });
       console.log("[CROWS_LOOT] WorldLootGuard anexado");
@@ -250,6 +270,18 @@ cat >"${WORK}/gamemode.js" <<JS
       }
     } catch (e) {
       console.warn("[CROWS_ENCOUNTER] nao carregado:", e && e.message);
+    }
+
+    try {
+      const attachDungeons = require("/work/crows-dungeons/gamemode/attach-crows-dungeons.js");
+      global.__crowsDungeons = attachDungeons(mp, {
+        configRoot: "/work/crows-dungeons",
+        configPath: "/work/crows-dungeons/config/dungeons/all_catalog_generic_skeever.json",
+        log: (m) => console.log(m),
+      });
+      console.log("[CROWS_DUNGEON] GlobalDungeonManager anexado");
+    } catch (e) {
+      console.warn("[CROWS_DUNGEON] nao carregado:", e && e.message);
     }
 
     try {

@@ -220,6 +220,38 @@ export class VanillaNpcObserver {
       `[VanillaNPC] actor discovered referenceForm=${referenceFormDesc} baseForm=${baseDesc} cell=${cellDesc} formId=0x${formId.toString(16)}`,
     );
 
+    // If this CELL is a preset dungeon, disable vanilla leftovers (catalog + extras).
+    let suppressedByDungeon = false;
+    try {
+      const handle = (globalThis as {
+        __crowsDungeons?: {
+          manager?: {
+            suppressVanillaInDungeonCell?: (
+              id: number,
+              cell: string,
+              ref?: string,
+            ) => boolean;
+          };
+        };
+      }).__crowsDungeons;
+      suppressedByDungeon =
+        handle?.manager?.suppressVanillaInDungeonCell?.(
+          formId,
+          cellDesc || "",
+          referenceFormDesc,
+        ) === true;
+    } catch {
+      // optional hook
+    }
+
+    // Do not feed Combat XP / hoster tracking for ACHRs the dungeon owns.
+    if (suppressedByDungeon) {
+      this.log(
+        `[VanillaNPC] skipped combat register (dungeon-suppressed) referenceForm=${referenceFormDesc} formId=0x${formId.toString(16)}`,
+      );
+      return;
+    }
+
     if (isDead !== true) {
       void this.registerSpawn(tracked);
     }
@@ -312,6 +344,36 @@ export class VanillaNpcObserver {
     this.log(
       `[VanillaNPC] respawn detected referenceForm=${tracked.referenceFormDesc} generation=${tracked.generation} formId=0x${actorId.toString(16)}`,
     );
+
+    let suppressedByDungeon = false;
+    try {
+      const handle = (globalThis as {
+        __crowsDungeons?: {
+          manager?: {
+            suppressVanillaInDungeonCell?: (
+              id: number,
+              cell: string,
+              ref?: string,
+            ) => boolean;
+          };
+        };
+      }).__crowsDungeons;
+      suppressedByDungeon =
+        handle?.manager?.suppressVanillaInDungeonCell?.(
+          actorId,
+          tracked.cellDesc || "",
+          tracked.referenceFormDesc,
+        ) === true;
+    } catch {
+      // optional
+    }
+    if (suppressedByDungeon) {
+      this.log(
+        `[VanillaNPC] skipped combat register after respawn (dungeon-suppressed) referenceForm=${tracked.referenceFormDesc}`,
+      );
+      return;
+    }
+
     void this.registerSpawn(tracked);
   }
 

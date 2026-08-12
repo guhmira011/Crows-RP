@@ -45,6 +45,7 @@ export {
 } from "./crows-monster-registry";
 export type { CrowsMobMeta } from "./crows-monster-registry";
 export { WorldLootGuard } from "./world-loot-guard";
+export type { DungeonLootAccessApi } from "./world-loot-guard";
 export {
   CorpseLootOpener,
   LOOT_OPEN_CORPSE_PACKET,
@@ -57,6 +58,10 @@ export interface AttachCrowsLootOptions {
   configPath?: string;
   policy?: Partial<LootPolicy>;
   getHud?: () => HudLike | null | undefined;
+  getDungeonLootAccess?: () =>
+    | import("./world-loot-guard").DungeonLootAccessApi
+    | null
+    | undefined;
   log?: (message: string) => void;
   /** Se false, não instala hooks (útil em testes). Default true. */
   installHooks?: boolean;
@@ -116,6 +121,7 @@ export function attachCrowsLoot(options: AttachCrowsLootOptions): CrowsLootHandl
     registry,
     crowsMonsters,
     getHud: options.getHud,
+    getDungeonLootAccess: options.getDungeonLootAccess,
     log,
   });
 

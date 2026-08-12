@@ -13,6 +13,10 @@ import type { Clock, RandomSource, WorldAdapter, ZoneConfig } from "./types";
 import { MathRandom, SystemClock } from "./util/helpers";
 import { VanillaNpcObserver } from "./vanilla/VanillaNpcObserver";
 import type { SkyMpVanillaApi } from "./vanilla/VanillaNpcObserver";
+import { MonsterObserver } from "./MonsterObserver";
+import type { CrowsDeathMode } from "./deathMode";
+import { resolveCrowsDeathMode, deathModeUsesNative } from "./deathMode";
+import { createEncounterMonsterRegistry } from "./crowsMonsterRegistry";
 
 export interface MonsterEncounterServiceOptions {
   world: WorldAdapter;
@@ -31,18 +35,29 @@ export interface MonsterEncounterServiceOptions {
   /** Resolve SkyMP userId → characterId UUID. */
   resolveCharacterId?: ResolveCharacterId;
   /**
-   * API SkyMP para observação de NPCs vanilla (onDeath/onRespawn).
-   * Sem isto, o observer vanilla não inicia — encontros Crows (exterior) seguem normais.
+   * API SkyMP para observação de NPCs vanilla + MonsterObserver (onDeath/onRespawn).
    */
   mp?: SkyMpVanillaApi;
   /** Cells opcionais para filtrar discovery vanilla. */
   vanillaAllowedCells?: string[];
   enableVanillaNpcObserver?: boolean;
   vanillaDiscoveryIntervalMs?: number;
+  /**
+   * native | dual | poll — default env CROWS_DEATH_MODE (native).
+   */
+  deathMode?: CrowsDeathMode | string;
+  /**
+   * @deprecated Fase 1 — ignorado. Use CROWS_DEATH_MODE / deathMode.
+   * Mantido só para não quebrar callers antigos.
+   */
+  enableNativeDeathDebug?: boolean;
 }
 
 /**
  * Facade wiring all PoC modules. Attach from gamemode via attachCrowsMonsters().
+ *
+ * Chain onDeath (Docker local típico, loot off):
+ *   VanillaNpcObserver → MonsterObserver (Crows return false)
  */
 export class MonsterEncounterService {
   readonly zones: ZoneRegistry;
@@ -56,6 +71,10 @@ export class MonsterEncounterService {
   readonly log: EncounterLogger;
   readonly clock: Clock;
   readonly vanillaNpcObserver: VanillaNpcObserver | null;
+  readonly monsterObserver: MonsterObserver | null;
+  /** @deprecated alias — prefer monsterObserver */
+  readonly nativeDeathDebug: null;
+  readonly deathMode: CrowsDeathMode;
 
   private despawnTimer: ReturnType<typeof setInterval> | null = null;
 
@@ -63,6 +82,8 @@ export class MonsterEncounterService {
     this.log = createEncounterLogger(options.log ?? console.log);
     this.clock = options.clock ?? new SystemClock();
     const random = options.random ?? new MathRandom();
+    this.deathMode = resolveCrowsDeathMode(process.env, options.deathMode);
+    this.nativeDeathDebug = null;
 
     const paths = defaultConfigPaths(options.configRoot);
     const zoneConfig =
@@ -99,6 +120,18 @@ export class MonsterEncounterService {
         : undefined,
     );
     this.despawn = new EncounterDespawnService(this.clock, this.log);
+
+    const getUserByActor = options.mp?.getUserByActor
+      ? (actorId: number) => {
+          try {
+            const u = options.mp!.getUserByActor!(actorId);
+            return typeof u === "number" ? u : undefined;
+          } catch {
+            return undefined;
+          }
+        }
+      : undefined;
+
     this.manager = new EncounterManager(
       this.zones,
       this.spawner,
@@ -110,6 +143,10 @@ export class MonsterEncounterService {
       this.log,
       combatApi,
       options.resolveCharacterId,
+      {
+        deathMode: this.deathMode,
+        getUserByActor,
+      },
     );
     this.tracker = new PlayerZoneTracker(
       this.zones,
@@ -137,6 +174,19 @@ export class MonsterEncounterService {
       this.vanillaNpcObserver = null;
     }
 
+    if (deathModeUsesNative(this.deathMode) && options.mp) {
+      const registry = createEncounterMonsterRegistry(() => this.manager.listEncounters());
+      this.monsterObserver = new MonsterObserver({
+        mp: options.mp as import("./MonsterObserver").MonsterObserverMp,
+        registry,
+        deathMode: this.deathMode,
+        encounterDeath: this.manager,
+        log: (m) => this.log.spawn(m),
+      });
+    } else {
+      this.monsterObserver = null;
+    }
+
     if (options.autoStartTracker !== false) {
       this.start();
     }
@@ -145,16 +195,21 @@ export class MonsterEncounterService {
   start(): void {
     this.tracker.start();
     this.vanillaNpcObserver?.start();
+    // Depois do VanillaNpcObserver: Crows dynamic → return false; demais preservam chain.
+    this.monsterObserver?.start();
     if (!this.despawnTimer) {
       this.despawnTimer = setInterval(() => this.manager.tick(), 250);
       if (typeof this.despawnTimer === "object" && "unref" in this.despawnTimer) {
         (this.despawnTimer as NodeJS.Timeout).unref?.();
       }
     }
-    this.log.encounter("MonsterEncounterService started");
+    this.log.encounter(
+      `MonsterEncounterService started deathMode=${this.deathMode} monsterObserver=${this.monsterObserver ? "on" : "off"}`,
+    );
   }
 
   stop(): void {
+    this.monsterObserver?.stop();
     this.tracker.stop();
     this.vanillaNpcObserver?.stop();
     if (this.despawnTimer) {

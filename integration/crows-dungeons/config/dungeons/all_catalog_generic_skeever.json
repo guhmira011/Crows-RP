@@ -1,0 +1,16 @@
+{
+  "autoPreset": {
+    "enabled": false,
+    "preset": "generic_skeever",
+    "fillAllAnchors": true,
+    "minAnchors": 1,
+    "lazySpawn": true,
+    "blockAllContainersInCell": true,
+    "holdNativeRespawn": true,
+    "reset": {
+      "delaySeconds": 120,
+      "requireEmptyCell": true
+    }
+  },
+  "dungeons": []
+}

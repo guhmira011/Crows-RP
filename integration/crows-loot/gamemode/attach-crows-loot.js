@@ -53,6 +53,15 @@ function attachCrowsLootGamemode(mp, opts) {
     configPath: options.configPath,
     policy: options.policy,
     getHud: options.getHud || (() => global.__crowsHud || null),
+    getDungeonLootAccess:
+      options.getDungeonLootAccess ||
+      (() => {
+        try {
+          return (global.__crowsDungeons && global.__crowsDungeons.lootAccess) || null;
+        } catch (_) {
+          return null;
+        }
+      }),
     log,
   });
 }
