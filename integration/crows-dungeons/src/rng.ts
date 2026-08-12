@@ -40,3 +40,19 @@ export function pickWeighted<T extends { weight: number }>(
   }
   return enabled[enabled.length - 1]!;
 }
+
+/** Fisher–Yates shuffle (mutates array). */
+export function shuffleInPlace<T>(items: T[], random: RandomSource): T[] {
+  for (let i = items.length - 1; i > 0; i--) {
+    const j = Math.floor(random.next() * (i + 1));
+    const tmp = items[i]!;
+    items[i] = items[j]!;
+    items[j] = tmp;
+  }
+  return items;
+}
+
+/** Deterministic shuffle copy. */
+export function shuffleCopy<T>(items: T[], random: RandomSource): T[] {
+  return shuffleInPlace(items.slice(), random);
+}

@@ -1,8 +1,0 @@
-{
-  "id": "spider_nest_small",
-  "theme": "cave",
-  "difficulty": 1,
-  "weight": 80,
-  "requiredAnchors": 4,
-  "groups": [{ "templateId": "spider", "count": 4 }]
-}

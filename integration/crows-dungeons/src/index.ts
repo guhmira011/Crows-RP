@@ -8,6 +8,7 @@ import {
 import { loadDungeonsFile, resolveConfigPath } from "./configLoader";
 import {
   defaultDifficultiesPath,
+  loadDifficultiesBundle,
   loadDifficultiesFile,
 } from "./difficultyLoader";
 import { MathRandom } from "./rng";
@@ -39,6 +40,7 @@ export interface AttachCrowsDungeonsOptions {
   difficultiesPath?: string;
   difficulties?: DifficultyDef[];
   random?: RandomSource;
+  rewardsDir?: string;
 }
 
 export interface CrowsDungeonsHandle {
@@ -143,34 +145,36 @@ export function attachCrowsDungeons(
     );
   }
 
-  const difficulties =
-    options.difficulties ??
-    (() => {
-      const p = options.difficultiesPath || defaultDifficultiesPath(configRoot);
-      try {
-        if (fs.existsSync(p)) {
-          const list = loadDifficultiesFile(p);
-          log(
-            JSON.stringify({
-              event: "dungeon_difficulties_loaded",
-              path: p,
-              count: list.length,
-            }),
-          );
-          return list;
-        }
-      } catch (err) {
-        log(
-          JSON.stringify({
-            event: "dungeon_difficulties_load_error",
-            level: "WARN",
-            path: p,
-            error: String(err),
-          }),
-        );
-      }
-      return [] as DifficultyDef[];
-    })();
+  const difficultiesBundle =
+    options.difficulties != null
+      ? { difficulties: options.difficulties, highMobCountWarning: 20 }
+      : (() => {
+          const p = options.difficultiesPath || defaultDifficultiesPath(configRoot);
+          try {
+            if (fs.existsSync(p)) {
+              const bundle = loadDifficultiesBundle(p);
+              log(
+                JSON.stringify({
+                  event: "dungeon_difficulties_loaded",
+                  path: p,
+                  count: bundle.difficulties.length,
+                }),
+              );
+              return bundle;
+            }
+          } catch (err) {
+            log(
+              JSON.stringify({
+                event: "dungeon_difficulties_load_error",
+                level: "WARN",
+                path: p,
+                error: String(err),
+              }),
+            );
+          }
+          return { difficulties: [] as DifficultyDef[], highMobCountWarning: 20 };
+        })();
+  const difficulties = difficultiesBundle.difficulties;
 
   const manager = new GlobalDungeonManager({
     mp: options.mp,
@@ -182,7 +186,11 @@ export function attachCrowsDungeons(
     combatApi: options.combatApi ?? null,
     resolveCharacterId: options.resolveCharacterId,
     difficulties,
+    highMobCountWarning: difficultiesBundle.highMobCountWarning,
     random: options.random ?? new MathRandom(),
+    rewardsDir:
+      options.rewardsDir ||
+      (configRoot ? path.join(configRoot, "config", "rewards") : undefined),
   });
 
   const configPath = resolveConfigPath(options.configPath, configRoot);
@@ -314,10 +322,22 @@ export {
   RandomPresetSelector,
   getDungeonCapacity,
   classifyCapacity,
+  resolveMinAnchors,
+  DEFAULT_MIN_ANCHORS,
+  DEFAULT_HIGH_MOB_COUNT_WARNING,
 } from "./RandomPresetSelector";
-export { SeededRandom, MathRandom } from "./rng";
+export {
+  selectMobsForAnchors,
+  availableRanks,
+  themeSupportsDifficulty,
+  validateThemePresetPools,
+  countByTemplate,
+  countByRank,
+} from "./DungeonMobSelector";
+export { SeededRandom, MathRandom, shuffleCopy } from "./rng";
 export {
   loadDifficultiesFile,
+  loadDifficultiesBundle,
   loadRandomPresetsFromDir,
   defaultDifficultiesPath,
 } from "./difficultyLoader";
@@ -325,3 +345,40 @@ export type {
   DifficultyDef,
   RandomDungeonPreset,
 } from "./RandomPresetSelector";
+export { DungeonRewardService, isDifficultyName } from "./rewards/index";
+export {
+  generateDungeonLoot,
+  resolveLootItem,
+} from "./rewards/LootGenerator";
+export { distributeRewards, shuffleDeterministic } from "./rewards/RewardDistributor";
+export {
+  pickWeightedRarity,
+  applyRarityCap,
+  selectRarityForDifficulty,
+  emptyRarityCounts,
+} from "./rewards/RaritySelector";
+export {
+  loadRewardConfigBundle,
+  tryLoadRewardConfigBundle,
+  loadDifficultyRewardsFile,
+  loadLootCatalogFile,
+  loadLootPresetsFile,
+  validateDifficultyRewardConfig,
+  validateLootItem,
+  defaultRewardsDir,
+} from "./rewards/rewardConfigLoader";
+export { deriveRewardSeed, parseLootBaseId, isValidLootBaseFormDesc } from "./rewards/formId";
+export type {
+  LootRarity,
+  LootCategory,
+  DifficultyName,
+  DifficultyRewardConfig,
+  DungeonLootItem,
+  DungeonLootPreset,
+  DungeonRewardContext,
+  GeneratedDungeonReward,
+  GeneratedLootItem,
+  RewardConfigBundle,
+  DungeonRewardContainer,
+} from "./rewards/types";
+export { DIFFICULTY_ID_TO_NAME, LOOT_RARITIES, RARITY_DOWNGRADE } from "./rewards/types";

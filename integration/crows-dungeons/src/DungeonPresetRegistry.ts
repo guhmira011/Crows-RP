@@ -1,6 +1,11 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import type { DungeonPreset, MonsterTemplateRef } from "./catalogTypes";
+import type {
+  DungeonMobPoolEntry,
+  DungeonPreset,
+  MonsterTemplateRef,
+} from "./catalogTypes";
+import { listPoolTemplateIds } from "./RandomPresetSelector";
 
 export class DungeonPresetRegistry {
   private readonly presets = new Map<string, DungeonPreset>();
@@ -8,28 +13,51 @@ export class DungeonPresetRegistry {
 
   registerPreset(preset: DungeonPreset): void {
     if (!preset?.id) throw new Error("preset.id required");
-    if (!Array.isArray(preset.groups) || preset.groups.length === 0) {
-      throw new Error(`preset ${preset.id}: groups required`);
+    const hasPools = preset.pools && Object.keys(preset.pools).length > 0;
+    const hasGroups = Array.isArray(preset.groups) && preset.groups.length > 0;
+    if (!hasPools && !hasGroups) {
+      throw new Error(`preset ${preset.id}: pools or groups required`);
     }
-    for (const g of preset.groups) {
-      if (!g.templateId) throw new Error(`preset ${preset.id}: templateId required`);
-      const count = Number(g.count);
-      if (!Number.isFinite(count) || count < 1 || !Number.isInteger(count)) {
-        throw new Error(`preset ${preset.id}: invalid count for ${g.templateId}`);
+    if (hasGroups) {
+      for (const g of preset.groups!) {
+        if (!g.templateId) {
+          throw new Error(`preset ${preset.id}: templateId required`);
+        }
+        const count = Number(g.count);
+        if (!Number.isFinite(count) || count < 1 || !Number.isInteger(count)) {
+          throw new Error(`preset ${preset.id}: invalid count for ${g.templateId}`);
+        }
       }
     }
     this.presets.set(preset.id, {
       id: preset.id,
       theme: preset.theme,
-      difficulty: preset.difficulty,
       weight: preset.weight,
+      minAnchors: preset.minAnchors,
+      maximumDifficulty: preset.maximumDifficulty,
+      maxSameTemplateRatio: preset.maxSameTemplateRatio,
       requiredAnchors: preset.requiredAnchors,
       enabled: preset.enabled,
-      groups: preset.groups.map((g) => ({
-        templateId: g.templateId,
-        count: Number(g.count),
-        tier: g.tier,
-      })),
+      difficulty: preset.difficulty,
+      pools: preset.pools
+        ? Object.fromEntries(
+            Object.entries(preset.pools).map(([k, entries]) => [
+              k,
+              (entries as DungeonMobPoolEntry[]).map((e) => ({
+                templateId: e.templateId,
+                weight: Number(e.weight),
+                maxPerRun: e.maxPerRun,
+              })),
+            ]),
+          )
+        : undefined,
+      groups: hasGroups
+        ? preset.groups!.map((g) => ({
+            templateId: g.templateId,
+            count: Number(g.count),
+            tier: g.tier,
+          }))
+        : undefined,
     });
   }
 
@@ -78,7 +106,7 @@ export class DungeonPresetRegistry {
     return t;
   }
 
-  /** Expand groups in declared order — deterministic, no shuffle. */
+  /** Expand legacy groups in declared order. */
   expandPreset(preset: DungeonPreset): string[] {
     return this.expandPresetPlan(preset).map((p) => p.templateId);
   }
@@ -88,7 +116,7 @@ export class DungeonPresetRegistry {
   ): Array<{ templateId: string; tier?: "NORMAL" | "ELITE" | "BOSS" }> {
     const out: Array<{ templateId: string; tier?: "NORMAL" | "ELITE" | "BOSS" }> =
       [];
-    for (const g of preset.groups) {
+    for (const g of preset.groups || []) {
       for (let i = 0; i < g.count; i++) {
         out.push({ templateId: g.templateId, tier: g.tier });
       }
@@ -96,14 +124,15 @@ export class DungeonPresetRegistry {
     return out;
   }
 
-  /** Random-pool presets (have difficulty + weight + requiredAnchors). */
+  /** Theme presets eligible for random selection (weight + pools). */
   listRandomPresets(): DungeonPreset[] {
     return [...this.presets.values()].filter(
       (p) =>
         p.enabled !== false &&
-        p.difficulty != null &&
         p.weight != null &&
-        p.requiredAnchors != null,
+        p.weight > 0 &&
+        p.pools &&
+        Object.keys(p.pools).length > 0,
     );
   }
 
@@ -113,23 +142,35 @@ export class DungeonPresetRegistry {
 
   /**
    * Fill N anchors with the primary template (first group), ignoring counts.
+   * Legacy fixed-mode helper.
    */
   expandFillAllAnchors(preset: DungeonPreset, anchorCount: number): string[] {
-    if (!preset.groups.length) throw new Error(`preset ${preset.id}: no groups`);
+    if (!preset.groups?.length) {
+      throw new Error(`preset ${preset.id}: no groups for fill-all legacy`);
+    }
     const templateId = preset.groups[0].templateId;
     const n = Math.max(0, Math.floor(Number(anchorCount) || 0));
     return Array.from({ length: n }, () => templateId);
   }
 
   primaryTemplateId(preset: DungeonPreset): string {
-    if (!preset.groups.length) throw new Error(`preset ${preset.id}: no groups`);
-    return preset.groups[0].templateId;
+    if (preset.groups?.length) return preset.groups[0].templateId;
+    if (preset.pools) {
+      const ids = listPoolTemplateIds(preset.pools);
+      if (ids.length) return ids[0]!;
+    }
+    throw new Error(`preset ${preset.id}: no template`);
   }
 
   validatePresetTemplates(preset: DungeonPreset): string[] {
     const missing: string[] = [];
-    for (const g of preset.groups) {
-      if (!this.templates.has(g.templateId)) missing.push(g.templateId);
+    const ids = new Set<string>();
+    for (const g of preset.groups || []) ids.add(g.templateId);
+    if (preset.pools) {
+      for (const id of listPoolTemplateIds(preset.pools)) ids.add(id);
+    }
+    for (const id of ids) {
+      if (!this.templates.has(id)) missing.push(id);
     }
     return missing;
   }

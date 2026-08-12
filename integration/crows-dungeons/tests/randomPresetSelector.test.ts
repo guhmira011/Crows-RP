@@ -6,92 +6,215 @@ import {
   type RandomDungeonPreset,
   classifyCapacity,
   getDungeonCapacity,
+  resolveMinAnchors,
+  DEFAULT_MIN_ANCHORS,
 } from "../src/RandomPresetSelector";
+import { selectMobsForAnchors } from "../src/DungeonMobSelector";
 import { SeededRandom } from "../src/rng";
 
+function diff(
+  id: 1 | 2 | 3 | 4 | 5,
+  weight: number,
+  extras?: Partial<DifficultyDef>,
+): DifficultyDef {
+  const names: Record<number, string> = {
+    1: "VERY_EASY",
+    2: "EASY",
+    3: "MEDIUM",
+    4: "HARD",
+    5: "VERY_HARD",
+  };
+  return {
+    id,
+    name: names[id]!,
+    weight,
+    rankDistribution: { "1": 1 },
+    eliteRatio: id >= 4 ? 0.1 : 0,
+    ...extras,
+  };
+}
+
 const difficulties: DifficultyDef[] = [
-  { id: 1, name: "VERY_EASY", mobCount: 4, weight: 20, rankDistribution: { "1": 1 }, eliteCount: 0 },
-  { id: 2, name: "EASY", mobCount: 6, weight: 30, rankDistribution: { "1": 1 }, eliteCount: 0 },
-  { id: 3, name: "MEDIUM", mobCount: 8, weight: 30, rankDistribution: { "2": 1 }, eliteCount: 0 },
-  { id: 4, name: "HARD", mobCount: 10, weight: 15, rankDistribution: { "3": 1 }, eliteCount: 1 },
-  { id: 5, name: "VERY_HARD", mobCount: 12, weight: 5, rankDistribution: { "4": 1 }, eliteCount: 2 },
+  diff(1, 20),
+  diff(2, 30),
+  diff(3, 30),
+  diff(4, 15),
+  diff(5, 5),
 ];
 
-function preset(
+function themePreset(
   id: string,
-  difficulty: 1 | 2 | 3 | 4 | 5,
-  requiredAnchors: number,
   weight = 100,
+  minAnchors = DEFAULT_MIN_ANCHORS,
+  maximumDifficulty: 1 | 2 | 3 | 4 | 5 = 5,
 ): RandomDungeonPreset {
   return {
     id,
     theme: "test",
-    difficulty,
     weight,
-    requiredAnchors,
-    groups: [{ templateId: "skeever", count: requiredAnchors }],
+    minAnchors,
+    maximumDifficulty,
+    pools: {
+      "1": [{ templateId: "skeever", weight: 100 }],
+      "2": [{ templateId: "skeever", weight: 100 }],
+      "3": [{ templateId: "skeever", weight: 100 }],
+      "4": [{ templateId: "skeever", weight: 100 }],
+      "5": [{ templateId: "skeever", weight: 100 }],
+    },
   };
 }
 
-describe("RandomPresetSelector", () => {
-  it("filters by anchorCount", () => {
-    const presets = [
-      preset("a4", 1, 4),
-      preset("a6", 2, 6),
-      preset("a8", 3, 8),
-      preset("a10", 4, 10),
-      preset("a12", 5, 12),
-    ];
+/** Themes that support all difficulties via pools + maximumDifficulty. */
+function fullCatalog(): RandomDungeonPreset[] {
+  return [
+    themePreset("cave"),
+    themePreset("draugr"),
+    themePreset("falmer"),
+  ];
+}
+
+describe("RandomPresetSelector (fill-all era)", () => {
+  it("2 anchors can get VERY_HARD", () => {
     const sel = new RandomPresetSelector({
-      presets,
+      presets: fullCatalog(),
       difficulties,
       random: new SeededRandom(1),
     });
-    const r4 = sel.select(4);
-    assert.equal(r4.ok, true);
-    if (r4.ok) assert.ok(r4.preset.requiredAnchors <= 4);
-
-    const r8 = sel.select(8);
-    assert.equal(r8.ok, true);
-    if (r8.ok) assert.ok(r8.preset.requiredAnchors <= 8);
-
-    const r12 = sel.select(12);
-    assert.equal(r12.ok, true);
-    if (r12.ok) assert.ok(r12.preset.requiredAnchors <= 12);
+    const seen = new Set<number>();
+    for (let i = 0; i < 500; i++) {
+      const r = sel.select(2);
+      assert.equal(r.ok, true);
+      if (r.ok) seen.add(r.difficulty);
+    }
+    assert.ok(seen.has(5), "expected VERY_HARD on 2-anchor CELL");
+    assert.deepEqual([...seen].sort(), [1, 2, 3, 4, 5]);
   });
 
-  it("4 anchors only picks <=4", () => {
+  it("30 anchors can get VERY_EASY", () => {
     const sel = new RandomPresetSelector({
-      presets: [preset("tiny", 1, 4), preset("big", 5, 12)],
+      presets: fullCatalog(),
       difficulties,
-      random: new SeededRandom(42),
+      random: new SeededRandom(2),
     });
-    for (let i = 0; i < 20; i++) {
-      const r = sel.select(4);
+    const seen = new Set<number>();
+    for (let i = 0; i < 500; i++) {
+      const r = sel.select(30);
       assert.equal(r.ok, true);
-      if (r.ok) assert.equal(r.preset.id, "tiny");
+      if (r.ok) seen.add(r.difficulty);
+    }
+    assert.ok(seen.has(1), "expected VERY_EASY on 30-anchor CELL");
+    assert.deepEqual([...seen].sort(), [1, 2, 3, 4, 5]);
+  });
+
+  it("weights ~20/30/30/15/5 independent of anchors", () => {
+    const expected: Record<number, number> = {
+      1: 0.2,
+      2: 0.3,
+      3: 0.3,
+      4: 0.15,
+      5: 0.05,
+    };
+    const countsFor = (anchors: number) => {
+      const sel = new RandomPresetSelector({
+        presets: fullCatalog(),
+        difficulties,
+        random: new SeededRandom(42),
+      });
+      const counts = new Map<number, number>();
+      for (let i = 0; i < 5000; i++) {
+        const r = sel.select(anchors);
+        assert.equal(r.ok, true);
+        if (r.ok) counts.set(r.difficulty, (counts.get(r.difficulty) || 0) + 1);
+      }
+      return counts;
+    };
+    const a2 = countsFor(2);
+    const a30 = countsFor(30);
+    for (const id of [1, 2, 3, 4, 5]) {
+      const p2 = (a2.get(id) || 0) / 5000;
+      const p30 = (a30.get(id) || 0) / 5000;
+      assert.ok(
+        Math.abs(p2 - p30) < 0.03,
+        `diff ${id}: 2anchors=${p2} vs 30anchors=${p30}`,
+      );
+      assert.ok(
+        Math.abs(p2 - expected[id]!) < 0.04,
+        `diff ${id}: got ${p2}, expected ~${expected[id]}`,
+      );
     }
   });
 
-  it("ignores difficulties without candidates and renormalizes", () => {
-    const sel = new RandomPresetSelector({
-      presets: [preset("d1", 1, 4), preset("d2", 2, 6)],
-      difficulties,
-      random: new SeededRandom(7),
-    });
-    const r = sel.select(6);
-    assert.equal(r.ok, true);
-    if (r.ok) assert.ok([1, 2].includes(r.difficulty));
+  it("themes use pools not groups; difficulty not on preset", () => {
+    for (const p of fullCatalog()) {
+      assert.ok(p.pools && Object.keys(p.pools).length > 0);
+      assert.equal(p.groups, undefined);
+      assert.equal(p.difficulty, undefined);
+      assert.ok(p.maximumDifficulty != null);
+    }
   });
 
-  it("anti-repeat skips last when alternatives exist", () => {
+  it("mobCount is NOT from difficulty — always anchorCount", () => {
+    const preset = themePreset("only");
+    const hard = diff(5, 100, {
+      mobCount: 12,
+      rankDistribution: { "5": 1 },
+    });
+    for (const anchors of [2, 8, 30]) {
+      const mobs = selectMobsForAnchors({
+        preset,
+        difficulty: hard,
+        anchorCount: anchors,
+        random: new SeededRandom(3),
+      });
+      assert.equal(mobs.length, anchors);
+      assert.notEqual(mobs.length, hard.mobCount);
+    }
+  });
+
+  it("0 and 1 anchors are invalid", () => {
+    const sel = new RandomPresetSelector({
+      presets: fullCatalog(),
+      difficulties,
+      random: new SeededRandom(1),
+    });
+    assert.equal(sel.select(0).ok, false);
+    assert.equal(sel.select(1).ok, false);
+  });
+
+  it("difficulty roll fails closed when no theme supports it", () => {
+    // Themes only support up to EASY (2); rolling VERY_HARD fails closed.
     const presets = [
-      preset("a", 1, 4, 100),
-      preset("b", 1, 4, 100),
+      themePreset("easy_only", 100, 2, 2),
     ];
     const sel = new RandomPresetSelector({
       presets,
-      difficulties,
+      difficulties: [
+        diff(5, 1000),
+        diff(2, 1),
+      ],
+      random: new SeededRandom(9),
+    });
+    let fails = 0;
+    let easyOk = 0;
+    for (let i = 0; i < 100; i++) {
+      const r = sel.select(4);
+      if (!r.ok) {
+        fails += 1;
+        assert.match(r.reason, /difficulty_/);
+      } else {
+        assert.equal(r.difficulty, 2);
+        easyOk += 1;
+      }
+    }
+    assert.ok(fails > 50, `expected mostly fail-closed, fails=${fails}`);
+    assert.ok(easyOk >= 0);
+  });
+
+  it("anti-repeat skips last when alternatives exist", () => {
+    const presets = [themePreset("a", 100), themePreset("b", 100)];
+    const sel = new RandomPresetSelector({
+      presets,
+      difficulties: [diff(1, 100)],
       random: new SeededRandom(99),
     });
     const seen = new Set<string>();
@@ -106,8 +229,8 @@ describe("RandomPresetSelector", () => {
 
   it("allows repeat when only one eligible", () => {
     const sel = new RandomPresetSelector({
-      presets: [preset("only", 1, 4)],
-      difficulties,
+      presets: [themePreset("only")],
+      difficulties: [diff(1, 100)],
       random: new SeededRandom(1),
     });
     const r = sel.select(4, "only");
@@ -115,26 +238,10 @@ describe("RandomPresetSelector", () => {
     if (r.ok) assert.equal(r.preset.id, "only");
   });
 
-  it("no candidates → failure", () => {
-    const sel = new RandomPresetSelector({
-      presets: [preset("need12", 5, 12)],
-      difficulties,
-      random: new SeededRandom(1),
-    });
-    const r = sel.select(3);
-    assert.equal(r.ok, false);
-    if (!r.ok) assert.match(r.reason, /no_eligible_presets/);
-  });
-
   it("respects preset weights deterministically", () => {
     const sel = new RandomPresetSelector({
-      presets: [
-        preset("heavy", 1, 4, 1000),
-        preset("light", 1, 4, 1),
-      ],
-      difficulties: [
-        { id: 1, name: "VERY_EASY", mobCount: 4, weight: 100, rankDistribution: { "1": 1 }, eliteCount: 0 },
-      ],
+      presets: [themePreset("heavy", 1000), themePreset("light", 1)],
+      difficulties: [diff(1, 100)],
       random: new SeededRandom(123),
     });
     let heavy = 0;
@@ -146,81 +253,19 @@ describe("RandomPresetSelector", () => {
     assert.ok(heavy >= 45, `expected heavy dominance, got ${heavy}/50`);
   });
 
-  it("2 anchors → only tiny-sized presets; 1 anchor → fail", () => {
-    const sel = new RandomPresetSelector({
-      presets: [
-        preset("tiny_a", 1, 2, 100),
-        preset("tiny_b", 1, 2, 80),
-        preset("norm4", 1, 4, 100),
-        preset("hard12", 5, 12, 100),
-      ],
-      difficulties,
-      random: new SeededRandom(3),
-    });
-    for (let i = 0; i < 30; i++) {
-      const r = sel.select(2);
-      assert.equal(r.ok, true);
-      if (r.ok) {
-        assert.ok(r.preset.requiredAnchors <= 2);
-        assert.ok(["tiny_a", "tiny_b"].includes(r.preset.id));
-        assert.equal(r.difficulty, 1);
-      }
-    }
-    const r3 = sel.select(3);
-    assert.equal(r3.ok, true);
-    if (r3.ok) assert.ok(r3.preset.requiredAnchors <= 3);
-
-    const r1 = sel.select(1);
-    assert.equal(r1.ok, false);
-    if (!r1.ok) assert.match(r1.reason, /no_eligible_presets/);
-  });
-
-  it("4 anchors may pick tiny or size-4 VERY_EASY", () => {
-    const sel = new RandomPresetSelector({
-      presets: [
-        preset("tiny_a", 1, 2, 100),
-        preset("size4", 1, 4, 100),
-        preset("size6", 2, 6, 100),
-      ],
-      difficulties,
-      random: new SeededRandom(11),
-    });
-    const seen = new Set<string>();
-    for (let i = 0; i < 40; i++) {
-      const r = sel.select(4);
-      assert.equal(r.ok, true);
-      if (r.ok) {
-        assert.ok(r.preset.requiredAnchors <= 4);
-        assert.notEqual(r.preset.id, "size6");
-        seen.add(r.preset.id);
-      }
-    }
-    assert.ok(seen.has("tiny_a") || seen.has("size4"));
-  });
-
-  it("anti-repeat between two tiny presets", () => {
-    const sel = new RandomPresetSelector({
-      presets: [preset("tiny_skeever", 1, 2, 100), preset("tiny_wolf", 1, 2, 80)],
-      difficulties,
-      random: new SeededRandom(42),
-    });
-    let last: string | null = null;
-    for (let i = 0; i < 40; i++) {
-      const r = sel.select(2, last);
-      assert.equal(r.ok, true);
-      if (r.ok) {
-        if (last) assert.notEqual(r.preset.id, last);
-        last = r.preset.id;
-      }
-    }
+  it("resolveMinAnchors defaults to 2; requiredAnchors ignored", () => {
+    assert.equal(resolveMinAnchors({}), DEFAULT_MIN_ANCHORS);
+    assert.equal(resolveMinAnchors({ requiredAnchors: 12 }), DEFAULT_MIN_ANCHORS);
+    assert.equal(resolveMinAnchors({ minAnchors: 3 }), 3);
   });
 
   it("capacity helpers", () => {
     assert.equal(getDungeonCapacity(8), 8);
-    assert.equal(classifyCapacity(2), "TINY");
-    assert.equal(classifyCapacity(5), "SMALL");
+    assert.equal(classifyCapacity(1), "INVALID");
+    assert.equal(classifyCapacity(2), "SMALL");
     assert.equal(classifyCapacity(8), "MEDIUM");
-    assert.equal(classifyCapacity(11), "LARGE");
-    assert.equal(classifyCapacity(20), "HUGE");
+    assert.equal(classifyCapacity(15), "LARGE");
+    assert.equal(classifyCapacity(25), "HUGE");
+    assert.equal(classifyCapacity(40), "MASSIVE");
   });
 });

@@ -1,25 +1,42 @@
-import type { DungeonPreset, DungeonPresetGroup } from "./catalogTypes";
+import type {
+  DungeonMobPoolEntry,
+  DungeonPreset,
+  DungeonThemePreset,
+} from "./catalogTypes";
 import type { RandomSource } from "./rng";
 import { pickWeighted } from "./rng";
+import {
+  themeSupportsDifficulty,
+  validateThemePresetPools,
+} from "./DungeonMobSelector";
 
 export type DifficultyId = 1 | 2 | 3 | 4 | 5;
+
+/** Default minimum valid anchors for a random dungeon CELL. */
+export const DEFAULT_MIN_ANCHORS = 2;
+
+/** Default warning threshold for large CELL spawns (does not block). */
+export const DEFAULT_HIGH_MOB_COUNT_WARNING = 20;
 
 export interface DifficultyDef {
   id: DifficultyId;
   name: string;
-  mobCount: number;
   weight: number;
   rankDistribution: Record<string, number>;
-  eliteCount: number;
+  /** Fraction of mobs that may receive tier=ELITE (metadata only). */
+  eliteRatio: number;
+  /**
+   * @deprecated Quantity is always anchorCount. Kept optional for old configs.
+   */
+  mobCount?: number;
 }
 
-export interface RandomDungeonPreset extends DungeonPreset {
-  theme: string;
-  difficulty: DifficultyId;
-  weight: number;
-  requiredAnchors: number;
-  enabled?: boolean;
-  composition?: DungeonPresetGroup[];
+export interface RandomDungeonPreset extends DungeonThemePreset {
+  /** @deprecated */
+  requiredAnchors?: number;
+  /** @deprecated — difficulty is rolled globally */
+  difficulty?: DifficultyId;
+  groups?: DungeonPreset["groups"];
 }
 
 export interface PresetSelectionResult {
@@ -40,14 +57,33 @@ export interface RandomPresetSelectorOptions {
   presets: RandomDungeonPreset[];
   difficulties: DifficultyDef[];
   random: RandomSource;
-  /** Optional debug seed logged by caller. */
   selectionSeed?: number;
 }
 
 /**
- * Select exactly one preset for a dungeon generation.
- * Flow: eligible by anchors → eligible difficulties → weighted difficulty →
- * weighted preset → anti-repeat (if alternatives exist).
+ * Resolve authoritative minAnchors for a preset.
+ */
+export function resolveMinAnchors(preset: {
+  minAnchors?: number;
+  requiredAnchors?: number;
+}): number {
+  const explicit = Number(preset.minAnchors);
+  if (Number.isFinite(explicit) && explicit > 0) {
+    return Math.floor(explicit);
+  }
+  return DEFAULT_MIN_ANCHORS;
+}
+
+/**
+ * Select theme + difficulty for a generation.
+ *
+ * Flow (fill-all era):
+ *   valid CELL (anchorCount >= 2)
+ *   → weighted difficulty roll (weights NOT renormalized by anchors)
+ *   → themes that support that difficulty (maximumDifficulty + pools)
+ *   → anti-repeat → weighted theme roll
+ *
+ * mobCount is always anchorCount (caller fills all anchors).
  */
 export class RandomPresetSelector {
   constructor(private readonly options: RandomPresetSelectorOptions) {
@@ -57,33 +93,36 @@ export class RandomPresetSelector {
 
   select(anchorCount: number, lastPresetId?: string | null): PresetSelectionOutcome {
     const n = Math.floor(Number(anchorCount) || 0);
-    if (n < 1) {
-      return { ok: false, reason: "no_eligible_presets:anchorCount<1" };
+    if (n < DEFAULT_MIN_ANCHORS) {
+      return {
+        ok: false,
+        reason: `no_eligible_presets:anchorCount<${DEFAULT_MIN_ANCHORS}`,
+      };
     }
 
-    const enabled = this.options.presets.filter(
-      (p) => p.enabled !== false && p.weight > 0 && p.requiredAnchors > 0,
-    );
-    const byAnchors = enabled.filter((p) => p.requiredAnchors <= n);
-    if (byAnchors.length === 0) {
-      return { ok: false, reason: "no_eligible_presets" };
-    }
-
-    const eligibleDiffIds = new Set(byAnchors.map((p) => p.difficulty));
-    const eligibleDifficulties = this.options.difficulties.filter(
-      (d) => d.weight > 0 && eligibleDiffIds.has(d.id),
-    );
-    if (eligibleDifficulties.length === 0) {
+    const difficulties = this.options.difficulties.filter((d) => d.weight > 0);
+    if (difficulties.length === 0) {
       return { ok: false, reason: "no_eligible_presets:difficulty" };
     }
 
-    const difficulty = pickWeighted(eligibleDifficulties, this.options.random);
-    let pool = byAnchors.filter((p) => p.difficulty === difficulty.id);
-    if (pool.length === 0) {
-      // Should not happen after filter — fail closed.
-      return { ok: false, reason: "no_eligible_presets:empty_pool" };
+    const difficulty = pickWeighted(difficulties, this.options.random);
+
+    const enabled = this.options.presets.filter(
+      (p) =>
+        p.enabled !== false &&
+        p.weight > 0 &&
+        resolveMinAnchors(p) <= n &&
+        themeSupportsDifficulty(p, difficulty),
+    );
+
+    if (enabled.length === 0) {
+      return {
+        ok: false,
+        reason: `no_eligible_presets:difficulty_${difficulty.id}_no_theme`,
+      };
     }
 
+    let pool = enabled;
     if (lastPresetId && pool.length > 1) {
       const without = pool.filter((p) => p.id !== lastPresetId);
       if (without.length > 0) pool = without;
@@ -103,15 +142,27 @@ export function getDungeonCapacity(anchorCount: number): number {
   return Math.max(0, Math.floor(Number(anchorCount) || 0));
 }
 
-export type CapacityBand = "TINY" | "SMALL" | "MEDIUM" | "LARGE" | "HUGE";
+/** Physical layout buckets — informational only; NOT difficulty bands. */
+export type CapacityBand =
+  | "INVALID"
+  | "SMALL"
+  | "MEDIUM"
+  | "LARGE"
+  | "HUGE"
+  | "MASSIVE";
 
 export function classifyCapacity(anchorCount: number): CapacityBand {
   const n = getDungeonCapacity(anchorCount);
-  if (n <= 3) return "TINY";
-  if (n <= 6) return "SMALL";
-  if (n <= 9) return "MEDIUM";
-  if (n <= 12) return "LARGE";
-  return "HUGE";
+  if (n <= 1) return "INVALID";
+  if (n <= 5) return "SMALL";
+  if (n <= 11) return "MEDIUM";
+  if (n <= 19) return "LARGE";
+  if (n <= 29) return "HUGE";
+  return "MASSIVE";
+}
+
+export function isValidDungeonAnchorCount(anchorCount: number): boolean {
+  return getDungeonCapacity(anchorCount) >= DEFAULT_MIN_ANCHORS;
 }
 
 export function validateDifficulties(list: DifficultyDef[]): void {
@@ -124,7 +175,14 @@ export function validateDifficulties(list: DifficultyDef[]): void {
     if (ids.has(d.id)) throw new Error(`duplicate difficulty id: ${d.id}`);
     ids.add(d.id);
     if (!(d.weight > 0)) throw new Error(`difficulty ${d.id}: weight must be > 0`);
-    if (!(d.mobCount > 0)) throw new Error(`difficulty ${d.id}: mobCount must be > 0`);
+    const dist = d.rankDistribution || {};
+    const sum = Object.values(dist).reduce((s, v) => s + Number(v), 0);
+    if (!(sum > 0)) {
+      throw new Error(`difficulty ${d.id}: rankDistribution required`);
+    }
+    if (d.eliteRatio != null && !(d.eliteRatio >= 0 && d.eliteRatio <= 1)) {
+      throw new Error(`difficulty ${d.id}: eliteRatio must be 0..1`);
+    }
   }
 }
 
@@ -134,33 +192,47 @@ export function validatePresets(list: RandomDungeonPreset[]): void {
     if (!p.id) throw new Error("preset.id required");
     if (ids.has(p.id)) throw new Error(`duplicate preset id: ${p.id}`);
     ids.add(p.id);
-    if (![1, 2, 3, 4, 5].includes(p.difficulty)) {
-      throw new Error(`preset ${p.id}: invalid difficulty`);
-    }
     if (!(p.weight > 0)) throw new Error(`preset ${p.id}: weight must be > 0`);
-    if (!(p.requiredAnchors > 0)) {
-      throw new Error(`preset ${p.id}: requiredAnchors must be > 0`);
+    const minA = resolveMinAnchors(p);
+    if (!(minA > 0)) {
+      throw new Error(`preset ${p.id}: minAnchors must be > 0`);
     }
-    const groups = p.groups?.length ? p.groups : p.composition;
-    if (!groups?.length) throw new Error(`preset ${p.id}: groups required`);
-    const total = groups.reduce((s, g) => s + Number(g.count), 0);
-    if (total !== p.requiredAnchors) {
-      throw new Error(
-        `preset ${p.id}: composition count ${total} != requiredAnchors ${p.requiredAnchors}`,
-      );
+    if (!p.pools || !Object.keys(p.pools).length) {
+      throw new Error(`preset ${p.id}: pools required`);
     }
+    validateThemePresetPools(p);
   }
 }
 
-/** Normalize RandomDungeonPreset → DungeonPreset groups used by spawn. */
+/** Normalize theme preset for registry / spawn. */
 export function toSpawnPreset(p: RandomDungeonPreset): DungeonPreset {
-  const groups = (p.groups?.length ? p.groups : p.composition) || [];
   return {
     id: p.id,
-    groups: groups.map((g) => ({
-      templateId: g.templateId,
-      count: Number(g.count),
-      tier: g.tier,
-    })),
+    theme: p.theme,
+    weight: p.weight,
+    pools: p.pools,
+    minAnchors: resolveMinAnchors(p),
+    maximumDifficulty: p.maximumDifficulty,
+    maxSameTemplateRatio: p.maxSameTemplateRatio,
+    enabled: p.enabled,
+    groups: p.groups,
   };
+}
+
+export function isThemePreset(
+  p: DungeonPreset | RandomDungeonPreset,
+): p is RandomDungeonPreset {
+  return !!p.pools && Object.keys(p.pools).length > 0;
+}
+
+export function listPoolTemplateIds(
+  pools: Record<string, DungeonMobPoolEntry[]>,
+): string[] {
+  const ids = new Set<string>();
+  for (const entries of Object.values(pools)) {
+    for (const e of entries || []) {
+      if (e.templateId) ids.add(e.templateId);
+    }
+  }
+  return [...ids];
 }

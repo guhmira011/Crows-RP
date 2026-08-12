@@ -1,0 +1,27 @@
+{
+  "id": "falmer",
+  "theme": "falmer",
+  "weight": 90,
+  "minAnchors": 2,
+  "maximumDifficulty": 5,
+  "maxSameTemplateRatio": 0.5,
+  "pools": {
+    "1": [
+      { "templateId": "falmer", "weight": 100 }
+    ],
+    "2": [
+      { "templateId": "falmer_skulker", "weight": 80 },
+      { "templateId": "chaurus", "weight": 20 }
+    ],
+    "3": [
+      { "templateId": "falmer_gloom", "weight": 70 },
+      { "templateId": "chaurus_reaper", "weight": 30 }
+    ],
+    "4": [
+      { "templateId": "falmer_night", "weight": 100 }
+    ],
+    "5": [
+      { "templateId": "falmer_shadow", "weight": 100, "maxPerRun": 3 }
+    ]
+  }
+}

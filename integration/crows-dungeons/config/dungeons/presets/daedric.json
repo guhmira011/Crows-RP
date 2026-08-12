@@ -1,0 +1,19 @@
+{
+  "id": "daedric",
+  "theme": "daedric",
+  "weight": 50,
+  "minAnchors": 2,
+  "maximumDifficulty": 4,
+  "maxSameTemplateRatio": 0.5,
+  "pools": {
+    "2": [
+      { "templateId": "atronach_flame", "weight": 100 }
+    ],
+    "3": [
+      { "templateId": "atronach_frost", "weight": 100 }
+    ],
+    "4": [
+      { "templateId": "atronach_storm", "weight": 100 }
+    ]
+  }
+}

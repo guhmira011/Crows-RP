@@ -301,7 +301,7 @@ describe("Preset dungeon runtime (generic_skeever ×6)", () => {
     assert.equal(anchors.size, 6);
   });
 
-  it("CELL with more than 6 → uses first 6 catalog-order", () => {
+  it("CELL with more than 6 → spawns 6 from shuffled catalog anchors (fixed groups)", () => {
     const mp = createFakeMp();
     const mgr = new GlobalDungeonManager({
       mp,
@@ -312,15 +312,17 @@ describe("Preset dungeon runtime (generic_skeever ×6)", () => {
     const rt = mgr.registerDungeon(presetConfig());
     assert.equal(rt.state, "ACTIVE");
     assert.equal(rt.runMobs.length, 6);
-    assert.deepEqual(
-      rt.selectedAnchorRefs,
-      makeAnchors(10)
-        .slice(0, 6)
-        .map((a) => a.referenceFormDesc.toLowerCase()),
+    assert.equal(rt.runPlan?.totalMobs, 6);
+    assert.equal(rt.selectedAnchorRefs?.length, 6);
+    const catalogRefs = new Set(
+      makeAnchors(10).map((a) => a.referenceFormDesc.toLowerCase()),
     );
+    for (const ref of rt.selectedAnchorRefs || []) {
+      assert.ok(catalogRefs.has(ref));
+    }
   });
 
-  it("CELL with fewer than 6 → INVALID", () => {
+  it("CELL with fewer anchors + fillAll → ACTIVE with mobCount===anchors", () => {
     const mp = createFakeMp();
     const mgr = new GlobalDungeonManager({
       mp,
@@ -328,9 +330,11 @@ describe("Preset dungeon runtime (generic_skeever ×6)", () => {
       presets: makePresets(),
       log: () => undefined,
     });
-    const rt = mgr.registerDungeon(presetConfig());
-    assert.equal(rt.state, "INVALID");
-    assert.match(rt.invalidReason || "", /insufficient_anchors/);
+    const rt = mgr.registerDungeon(presetConfig({ fillAllAnchors: true }));
+    assert.equal(rt.state, "ACTIVE");
+    assert.equal(rt.runMobs.length, 5);
+    assert.equal(rt.runPlan?.totalMobs, 5);
+    assert.equal(rt.runPlan?.anchorCount, 5);
   });
 
   it("spawns with pending suppression still ACTIVE", () => {
@@ -638,7 +642,7 @@ describe("fillAllAnchors + autoPreset", () => {
     assert.equal(result.skipped, 2); // Warmaidens + empty
   });
 
-  it("random selection: generation keeps preset; reset rolls new (anti-repeat)", () => {
+  it("random selection: pools fill all anchors; reset rolls new (anti-repeat)", () => {
     const catalog = new DungeonCatalog({
       version: 1,
       generatedAt: "t",
@@ -657,27 +661,30 @@ describe("fillAllAnchors + autoPreset", () => {
     presets.registerPreset({
       id: "rand_a",
       theme: "cave",
-      difficulty: 1,
       weight: 100,
-      requiredAnchors: 4,
-      groups: [{ templateId: "skeever", count: 4 }],
+      minAnchors: 2,
+      maximumDifficulty: 5,
+      pools: {
+        "1": [{ templateId: "skeever", weight: 100 }],
+      },
     });
     presets.registerPreset({
       id: "rand_b",
       theme: "cave",
-      difficulty: 1,
       weight: 100,
-      requiredAnchors: 4,
-      groups: [{ templateId: "skeever", count: 4 }],
+      minAnchors: 2,
+      maximumDifficulty: 5,
+      pools: {
+        "1": [{ templateId: "skeever", weight: 100 }],
+      },
     });
     const difficulties = [
       {
         id: 1 as const,
         name: "VERY_EASY",
-        mobCount: 4,
         weight: 100,
         rankDistribution: { "1": 1 },
-        eliteCount: 0,
+        eliteRatio: 0,
       },
     ];
     const mp = createFakeMp({
@@ -718,7 +725,9 @@ describe("fillAllAnchors + autoPreset", () => {
     assert.equal(rt.state, "ACTIVE");
     assert.ok(rt.presetId === "rand_a" || rt.presetId === "rand_b");
     const first = rt.presetId!;
-    assert.equal(rt.runMobs.length, 4);
+    // fill-all: mobCount === anchorCount (not difficulty.mobCount / groups.count)
+    assert.equal(rt.runMobs.length, 8);
+    assert.equal(rt.runPlan?.totalMobs, 8);
     assert.equal(rt.difficulty, 1);
 
     // Mid-run: deaths do not reroll
@@ -736,5 +745,6 @@ describe("fillAllAnchors + autoPreset", () => {
     assert.ok(rt.presetId === "rand_a" || rt.presetId === "rand_b");
     // With two equal options, anti-repeat should prefer the other
     assert.notEqual(rt.presetId, first);
+    assert.equal(rt.runMobs.length, 8);
   });
 });

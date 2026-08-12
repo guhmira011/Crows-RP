@@ -1,0 +1,31 @@
+{
+  "id": "cave",
+  "theme": "cave",
+  "weight": 100,
+  "minAnchors": 2,
+  "maximumDifficulty": 4,
+  "maxSameTemplateRatio": 0.5,
+  "pools": {
+    "1": [
+      { "templateId": "skeever", "weight": 60 },
+      { "templateId": "spider", "weight": 40 }
+    ],
+    "2": [
+      { "templateId": "spider", "weight": 35 },
+      { "templateId": "chaurus", "weight": 30 },
+      { "templateId": "bear", "weight": 20 },
+      { "templateId": "sabre_cat", "weight": 15 }
+    ],
+    "3": [
+      { "templateId": "chaurus", "weight": 30 },
+      { "templateId": "troll", "weight": 30 },
+      { "templateId": "sabre_cat", "weight": 20 },
+      { "templateId": "giant_spider", "weight": 20 }
+    ],
+    "4": [
+      { "templateId": "troll", "weight": 40 },
+      { "templateId": "frost_troll", "weight": 35 },
+      { "templateId": "chaurus_reaper", "weight": 25 }
+    ]
+  }
+}

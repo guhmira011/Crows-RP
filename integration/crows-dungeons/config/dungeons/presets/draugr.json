@@ -1,0 +1,25 @@
+{
+  "id": "draugr",
+  "theme": "draugr",
+  "weight": 100,
+  "minAnchors": 2,
+  "maximumDifficulty": 5,
+  "maxSameTemplateRatio": 0.5,
+  "pools": {
+    "1": [
+      { "templateId": "draugr", "weight": 100 }
+    ],
+    "2": [
+      { "templateId": "draugr_restless", "weight": 100 }
+    ],
+    "3": [
+      { "templateId": "draugr_wight", "weight": 100 }
+    ],
+    "4": [
+      { "templateId": "draugr_scourge", "weight": 100 }
+    ],
+    "5": [
+      { "templateId": "draugr_deathlord", "weight": 100, "maxPerRun": 4 }
+    ]
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "id": "wildlife",
+  "theme": "wildlife",
+  "weight": 100,
+  "minAnchors": 2,
+  "maximumDifficulty": 3,
+  "maxSameTemplateRatio": 0.5,
+  "pools": {
+    "1": [
+      { "templateId": "wolf", "weight": 70 },
+      { "templateId": "skeever", "weight": 30 }
+    ],
+    "2": [
+      { "templateId": "spider", "weight": 50 },
+      { "templateId": "ice_wolf", "weight": 30 },
+      { "templateId": "bear", "weight": 20 }
+    ],
+    "3": [
+      { "templateId": "bear", "weight": 40 },
+      { "templateId": "sabre_cat", "weight": 35 },
+      { "templateId": "cave_bear", "weight": 25 }
+    ]
+  }
+}

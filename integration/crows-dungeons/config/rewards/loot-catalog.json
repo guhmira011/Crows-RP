@@ -1,0 +1,568 @@
+{
+  "goldBaseFormDesc": "f:Skyrim.esm",
+  "items": [
+    {
+      "id": "lockpick",
+      "baseFormDesc": "a:Skyrim.esm",
+      "rarity": "COMMON",
+      "category": "MISC",
+      "weight": 20,
+      "minCount": 1,
+      "maxCount": 5
+    },
+    {
+      "id": "apple",
+      "baseFormDesc": "64b2f:Skyrim.esm",
+      "rarity": "COMMON",
+      "category": "CONSUMABLE",
+      "weight": 18,
+      "minCount": 1,
+      "maxCount": 3
+    },
+    {
+      "id": "bread",
+      "baseFormDesc": "65c9d:Skyrim.esm",
+      "rarity": "COMMON",
+      "category": "CONSUMABLE",
+      "weight": 16,
+      "minCount": 1,
+      "maxCount": 2
+    },
+    {
+      "id": "cheese_wheel",
+      "baseFormDesc": "64b31:Skyrim.esm",
+      "rarity": "COMMON",
+      "category": "CONSUMABLE",
+      "weight": 10,
+      "minCount": 1,
+      "maxCount": 1
+    },
+    {
+      "id": "leather_strips",
+      "baseFormDesc": "4b3af:Skyrim.esm",
+      "rarity": "COMMON",
+      "category": "MATERIAL",
+      "weight": 16,
+      "minCount": 1,
+      "maxCount": 4
+    },
+    {
+      "id": "leather",
+      "baseFormDesc": "800e4:Skyrim.esm",
+      "rarity": "COMMON",
+      "category": "MATERIAL",
+      "weight": 12,
+      "minCount": 1,
+      "maxCount": 2
+    },
+    {
+      "id": "iron_ingot",
+      "baseFormDesc": "5ace4:Skyrim.esm",
+      "rarity": "COMMON",
+      "category": "MATERIAL",
+      "weight": 14,
+      "minCount": 1,
+      "maxCount": 2
+    },
+    {
+      "id": "iron_arrow",
+      "baseFormDesc": "1397d:Skyrim.esm",
+      "rarity": "COMMON",
+      "category": "WEAPON",
+      "weight": 14,
+      "minCount": 10,
+      "maxCount": 30
+    },
+    {
+      "id": "potion_minor_healing",
+      "baseFormDesc": "3eadd:Skyrim.esm",
+      "rarity": "COMMON",
+      "category": "ALCHEMY",
+      "weight": 14,
+      "minCount": 1,
+      "maxCount": 2
+    },
+    {
+      "id": "potion_minor_magicka",
+      "baseFormDesc": "3eae0:Skyrim.esm",
+      "rarity": "COMMON",
+      "category": "ALCHEMY",
+      "weight": 10,
+      "minCount": 1,
+      "maxCount": 1
+    },
+    {
+      "id": "potion_minor_stamina",
+      "baseFormDesc": "3eae2:Skyrim.esm",
+      "rarity": "COMMON",
+      "category": "ALCHEMY",
+      "weight": 10,
+      "minCount": 1,
+      "maxCount": 1
+    },
+    {
+      "id": "iron_dagger",
+      "baseFormDesc": "1397e:Skyrim.esm",
+      "rarity": "COMMON",
+      "category": "WEAPON",
+      "weight": 8,
+      "minCount": 1,
+      "maxCount": 1
+    },
+    {
+      "id": "leather_boots",
+      "baseFormDesc": "13920:Skyrim.esm",
+      "rarity": "COMMON",
+      "category": "ARMOR",
+      "weight": 8,
+      "minCount": 1,
+      "maxCount": 1
+    },
+    {
+      "id": "leather_bracers",
+      "baseFormDesc": "13921:Skyrim.esm",
+      "rarity": "COMMON",
+      "category": "ARMOR",
+      "weight": 8,
+      "minCount": 1,
+      "maxCount": 1
+    },
+
+    {
+      "id": "steel_ingot",
+      "baseFormDesc": "5ace5:Skyrim.esm",
+      "rarity": "UNCOMMON",
+      "category": "MATERIAL",
+      "weight": 16,
+      "minCount": 1,
+      "maxCount": 2
+    },
+    {
+      "id": "steel_arrow",
+      "baseFormDesc": "1397f:Skyrim.esm",
+      "rarity": "UNCOMMON",
+      "category": "WEAPON",
+      "weight": 12,
+      "minCount": 12,
+      "maxCount": 30
+    },
+    {
+      "id": "potion_healing",
+      "baseFormDesc": "3eade:Skyrim.esm",
+      "rarity": "UNCOMMON",
+      "category": "ALCHEMY",
+      "weight": 14,
+      "minCount": 1,
+      "maxCount": 2
+    },
+    {
+      "id": "potion_magicka",
+      "baseFormDesc": "3eae1:Skyrim.esm",
+      "rarity": "UNCOMMON",
+      "category": "ALCHEMY",
+      "weight": 12,
+      "minCount": 1,
+      "maxCount": 1
+    },
+    {
+      "id": "potion_stamina",
+      "baseFormDesc": "3eae4:Skyrim.esm",
+      "rarity": "UNCOMMON",
+      "category": "ALCHEMY",
+      "weight": 12,
+      "minCount": 1,
+      "maxCount": 1
+    },
+    {
+      "id": "petty_soul_gem",
+      "baseFormDesc": "2e4e2:Skyrim.esm",
+      "rarity": "UNCOMMON",
+      "category": "MAGIC",
+      "weight": 12,
+      "minCount": 1,
+      "maxCount": 2
+    },
+    {
+      "id": "lesser_soul_gem",
+      "baseFormDesc": "2e4e4:Skyrim.esm",
+      "rarity": "UNCOMMON",
+      "category": "MAGIC",
+      "weight": 10,
+      "minCount": 1,
+      "maxCount": 1
+    },
+    {
+      "id": "steel_sword",
+      "baseFormDesc": "13989:Skyrim.esm",
+      "rarity": "UNCOMMON",
+      "category": "WEAPON",
+      "weight": 10,
+      "minCount": 1,
+      "maxCount": 1
+    },
+    {
+      "id": "steel_dagger",
+      "baseFormDesc": "13986:Skyrim.esm",
+      "rarity": "UNCOMMON",
+      "category": "WEAPON",
+      "weight": 10,
+      "minCount": 1,
+      "maxCount": 1
+    },
+    {
+      "id": "iron_sword",
+      "baseFormDesc": "12eb7:Skyrim.esm",
+      "rarity": "UNCOMMON",
+      "category": "WEAPON",
+      "weight": 10,
+      "minCount": 1,
+      "maxCount": 1
+    },
+    {
+      "id": "iron_armor",
+      "baseFormDesc": "12e49:Skyrim.esm",
+      "rarity": "UNCOMMON",
+      "category": "ARMOR",
+      "weight": 9,
+      "minCount": 1,
+      "maxCount": 1
+    },
+    {
+      "id": "iron_helmet",
+      "baseFormDesc": "12e46:Skyrim.esm",
+      "rarity": "UNCOMMON",
+      "category": "ARMOR",
+      "weight": 9,
+      "minCount": 1,
+      "maxCount": 1
+    },
+    {
+      "id": "leather_armor",
+      "baseFormDesc": "3619c:Skyrim.esm",
+      "rarity": "UNCOMMON",
+      "category": "ARMOR",
+      "weight": 10,
+      "minCount": 1,
+      "maxCount": 1
+    },
+    {
+      "id": "leather_helmet",
+      "baseFormDesc": "3619e:Skyrim.esm",
+      "rarity": "UNCOMMON",
+      "category": "ARMOR",
+      "weight": 9,
+      "minCount": 1,
+      "maxCount": 1
+    },
+
+    {
+      "id": "potion_plentiful_healing",
+      "baseFormDesc": "3eadf:Skyrim.esm",
+      "rarity": "RARE",
+      "category": "ALCHEMY",
+      "weight": 14,
+      "minCount": 1,
+      "maxCount": 2
+    },
+    {
+      "id": "common_soul_gem",
+      "baseFormDesc": "2e4e6:Skyrim.esm",
+      "rarity": "RARE",
+      "category": "MAGIC",
+      "weight": 12,
+      "minCount": 1,
+      "maxCount": 1
+    },
+    {
+      "id": "greater_soul_gem",
+      "baseFormDesc": "2e4f3:Skyrim.esm",
+      "rarity": "RARE",
+      "category": "MAGIC",
+      "weight": 8,
+      "minCount": 1,
+      "maxCount": 1
+    },
+    {
+      "id": "frost_salts",
+      "baseFormDesc": "3ad5e:Skyrim.esm",
+      "rarity": "RARE",
+      "category": "ALCHEMY",
+      "weight": 10,
+      "minCount": 1,
+      "maxCount": 2
+    },
+    {
+      "id": "fire_salts",
+      "baseFormDesc": "3ad5b:Skyrim.esm",
+      "rarity": "RARE",
+      "category": "ALCHEMY",
+      "weight": 10,
+      "minCount": 1,
+      "maxCount": 2
+    },
+    {
+      "id": "steel_armor",
+      "baseFormDesc": "13952:Skyrim.esm",
+      "rarity": "RARE",
+      "category": "ARMOR",
+      "weight": 10,
+      "minCount": 1,
+      "maxCount": 1
+    },
+    {
+      "id": "steel_helmet",
+      "baseFormDesc": "13954:Skyrim.esm",
+      "rarity": "RARE",
+      "category": "ARMOR",
+      "weight": 9,
+      "minCount": 1,
+      "maxCount": 1
+    },
+    {
+      "id": "steel_shield",
+      "baseFormDesc": "13950:Skyrim.esm",
+      "rarity": "RARE",
+      "category": "ARMOR",
+      "weight": 9,
+      "minCount": 1,
+      "maxCount": 1
+    },
+    {
+      "id": "steel_greatsword",
+      "baseFormDesc": "f46cc:Skyrim.esm",
+      "rarity": "RARE",
+      "category": "WEAPON",
+      "weight": 10,
+      "minCount": 1,
+      "maxCount": 1
+    },
+    {
+      "id": "steel_warhammer",
+      "baseFormDesc": "1398c:Skyrim.esm",
+      "rarity": "RARE",
+      "category": "WEAPON",
+      "weight": 9,
+      "minCount": 1,
+      "maxCount": 1
+    },
+    {
+      "id": "orcish_sword",
+      "baseFormDesc": "139b1:Skyrim.esm",
+      "rarity": "RARE",
+      "category": "WEAPON",
+      "weight": 8,
+      "minCount": 1,
+      "maxCount": 1
+    },
+    {
+      "id": "gold_ingot",
+      "baseFormDesc": "5ad9e:Skyrim.esm",
+      "rarity": "RARE",
+      "category": "TREASURE",
+      "weight": 8,
+      "minCount": 1,
+      "maxCount": 1
+    },
+
+    {
+      "id": "potion_extreme_healing",
+      "baseFormDesc": "39be4:Skyrim.esm",
+      "rarity": "EPIC",
+      "category": "ALCHEMY",
+      "weight": 12,
+      "minCount": 1,
+      "maxCount": 1
+    },
+    {
+      "id": "void_salts",
+      "baseFormDesc": "3ad60:Skyrim.esm",
+      "rarity": "EPIC",
+      "category": "ALCHEMY",
+      "weight": 10,
+      "minCount": 1,
+      "maxCount": 2
+    },
+    {
+      "id": "grand_soul_gem",
+      "baseFormDesc": "2e4fc:Skyrim.esm",
+      "rarity": "EPIC",
+      "category": "MAGIC",
+      "weight": 12,
+      "minCount": 1,
+      "maxCount": 1
+    },
+    {
+      "id": "ebony_ingot",
+      "baseFormDesc": "5ad9d:Skyrim.esm",
+      "rarity": "EPIC",
+      "category": "MATERIAL",
+      "weight": 10,
+      "minCount": 1,
+      "maxCount": 1
+    },
+    {
+      "id": "orcish_greatsword",
+      "baseFormDesc": "1398f:Skyrim.esm",
+      "rarity": "EPIC",
+      "category": "WEAPON",
+      "weight": 10,
+      "minCount": 1,
+      "maxCount": 1
+    },
+    {
+      "id": "orcish_bow",
+      "baseFormDesc": "1398d:Skyrim.esm",
+      "rarity": "EPIC",
+      "category": "WEAPON",
+      "weight": 10,
+      "minCount": 1,
+      "maxCount": 1
+    },
+    {
+      "id": "orcish_arrow",
+      "baseFormDesc": "139bb:Skyrim.esm",
+      "rarity": "EPIC",
+      "category": "WEAPON",
+      "weight": 8,
+      "minCount": 15,
+      "maxCount": 35
+    },
+    {
+      "id": "skyforge_steel_sword",
+      "baseFormDesc": "9f25c:Skyrim.esm",
+      "rarity": "EPIC",
+      "category": "WEAPON",
+      "weight": 8,
+      "minCount": 1,
+      "maxCount": 1
+    },
+    {
+      "id": "steel_nordic_gauntlets",
+      "baseFormDesc": "13953:Skyrim.esm",
+      "rarity": "EPIC",
+      "category": "ARMOR",
+      "weight": 9,
+      "minCount": 1,
+      "maxCount": 1
+    },
+    {
+      "id": "steel_cuffed_boots",
+      "baseFormDesc": "13955:Skyrim.esm",
+      "rarity": "EPIC",
+      "category": "ARMOR",
+      "weight": 9,
+      "minCount": 1,
+      "maxCount": 1
+    },
+
+    {
+      "id": "potion_ultimate_healing",
+      "baseFormDesc": "39be5:Skyrim.esm",
+      "rarity": "LEGENDARY",
+      "category": "ALCHEMY",
+      "weight": 12,
+      "minCount": 1,
+      "maxCount": 1
+    },
+    {
+      "id": "black_soul_gem",
+      "baseFormDesc": "2e500:Skyrim.esm",
+      "rarity": "LEGENDARY",
+      "category": "MAGIC",
+      "weight": 10,
+      "minCount": 1,
+      "maxCount": 1
+    },
+    {
+      "id": "daedric_sword",
+      "baseFormDesc": "139b9:Skyrim.esm",
+      "rarity": "LEGENDARY",
+      "category": "WEAPON",
+      "weight": 8,
+      "minCount": 1,
+      "maxCount": 1
+    },
+    {
+      "id": "daedric_dagger",
+      "baseFormDesc": "139b6:Skyrim.esm",
+      "rarity": "LEGENDARY",
+      "category": "WEAPON",
+      "weight": 8,
+      "minCount": 1,
+      "maxCount": 1
+    },
+    {
+      "id": "daedric_armor",
+      "baseFormDesc": "1396b:Skyrim.esm",
+      "rarity": "LEGENDARY",
+      "category": "ARMOR",
+      "weight": 7,
+      "minCount": 1,
+      "maxCount": 1
+    },
+    {
+      "id": "daedric_helmet",
+      "baseFormDesc": "1396d:Skyrim.esm",
+      "rarity": "LEGENDARY",
+      "category": "ARMOR",
+      "weight": 7,
+      "minCount": 1,
+      "maxCount": 1
+    },
+    {
+      "id": "skyforge_steel_greatsword",
+      "baseFormDesc": "9f25f:Skyrim.esm",
+      "rarity": "LEGENDARY",
+      "category": "WEAPON",
+      "weight": 9,
+      "minCount": 1,
+      "maxCount": 1
+    },
+    {
+      "id": "skyforge_steel_battleaxe",
+      "baseFormDesc": "9f260:Skyrim.esm",
+      "rarity": "LEGENDARY",
+      "category": "WEAPON",
+      "weight": 8,
+      "minCount": 1,
+      "maxCount": 1
+    },
+
+    {
+      "id": "daedric_bow",
+      "baseFormDesc": "139b5:Skyrim.esm",
+      "rarity": "RELIC",
+      "category": "WEAPON",
+      "weight": 10,
+      "minCount": 1,
+      "maxCount": 1
+    },
+    {
+      "id": "daedric_warhammer",
+      "baseFormDesc": "139ba:Skyrim.esm",
+      "rarity": "RELIC",
+      "category": "WEAPON",
+      "weight": 8,
+      "minCount": 1,
+      "maxCount": 1
+    },
+    {
+      "id": "daedric_shield",
+      "baseFormDesc": "1396e:Skyrim.esm",
+      "rarity": "RELIC",
+      "category": "ARMOR",
+      "weight": 8,
+      "minCount": 1,
+      "maxCount": 1
+    },
+    {
+      "id": "daedric_arrow",
+      "baseFormDesc": "139c0:Skyrim.esm",
+      "rarity": "RELIC",
+      "category": "WEAPON",
+      "weight": 6,
+      "minCount": 10,
+      "maxCount": 25
+    }
+  ]
+}

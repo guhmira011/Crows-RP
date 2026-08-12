@@ -39,21 +39,58 @@ export interface DungeonCatalogRoot {
   cells: CatalogCell[];
 }
 
+/** Legacy fixed-count group (generic_skeever / fixed mode only). */
 export interface DungeonPresetGroup {
   templateId: string;
   count: number;
   tier?: "NORMAL" | "ELITE" | "BOSS";
 }
 
+export interface DungeonMobPoolEntry {
+  templateId: string;
+  weight: number;
+  maxPerRun?: number;
+}
+
+/** Theme preset: pools by rank; quantity = anchorCount. */
+export interface DungeonThemePreset {
+  id: string;
+  theme: string;
+  weight: number;
+  pools: Record<string, DungeonMobPoolEntry[]>;
+  minAnchors?: number;
+  /** Highest difficulty id this theme may receive (default 5). */
+  maximumDifficulty?: 1 | 2 | 3 | 4 | 5;
+  /** Soft cap: max fraction of run that may share one templateId. */
+  maxSameTemplateRatio?: number;
+  enabled?: boolean;
+}
+
+export interface ExpandedDungeonMob {
+  templateId: string;
+  rank?: number;
+  tier?: "NORMAL" | "ELITE" | "BOSS";
+}
+
 export interface DungeonPreset {
   id: string;
-  groups: DungeonPresetGroup[];
-  /** Present on random-pool presets. */
+  /** Legacy groups — used only when pools absent (fixed fill-all). */
+  groups?: DungeonPresetGroup[];
+  pools?: Record<string, DungeonMobPoolEntry[]>;
   theme?: string;
-  difficulty?: 1 | 2 | 3 | 4 | 5;
   weight?: number;
-  requiredAnchors?: number;
+  minAnchors?: number;
+  maximumDifficulty?: 1 | 2 | 3 | 4 | 5;
+  maxSameTemplateRatio?: number;
   enabled?: boolean;
+  /**
+   * @deprecated Ignored for eligibility.
+   */
+  requiredAnchors?: number;
+  /**
+   * @deprecated Difficulty is rolled globally; theme presets use maximumDifficulty.
+   */
+  difficulty?: 1 | 2 | 3 | 4 | 5;
 }
 
 export interface AnchorSelectionConfig {
@@ -70,6 +107,8 @@ export interface MonsterTemplateRef {
   displayName?: string;
   baseXp?: number;
   xpPerLevel?: number;
+  rank?: number;
+  family?: string;
 }
 
 export interface DungeonCombatApi {

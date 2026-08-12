@@ -25,63 +25,50 @@ Saídas (artefato de deploy):
 
 Runtime: só lê o JSON. Sem Mutagen, sem .NET, sem `SKYRIM_DATA_PATH`. Catálogo ausente + `mode=preset` → dungeon `INVALID` (servidor não crasha).
 
-### Summary (escolher CELL sem abrir JSON enorme)
+## Fill-all (sem waves)
 
 ```text
-EmbershardMine01
-  cell: b6be6:Skyrim.esm
-  anchors: 6
+CELL → anchorCount
+  → roll difficulty (20/30/30/15/5) — independente de anchors
+  → theme preset (pools por rank)
+  → DungeonMobSelector → exatamente anchorCount mobs
+  → shuffle anchors → 1 mob / anchor → spawn todos
+  → onDeath / XP
+  → todos mortos → DungeonRewardService → CLEARED
 ```
 
-Scaffold:
+**Regra:** `mobCount = anchorCount`. Difficulty controla só rank/composição (força), não quantidade.
 
-```bash
-npm run dungeon:create -- EmbershardMine01 wildlife_easy
-```
+Exemplos: `4 anchors + HARD → 4 mobs fortes`; `30 anchors + VERY_EASY → 30 mobs fracos`.
 
-## Config preset
+Reward V1: budget só por difficulty (não escala com mobCount).
 
-Piloto “todas as CELLs do catálogo cheias de skeever”:
+## Themes / pools
 
-`config/dungeons/all_catalog_generic_skeever.json` — `autoPreset` com `fillAllAnchors: true` (1 skeever por anchor; ignora `count` do preset) e `lazySpawn: true` (só spawna quando há player na CELL).
+Presets em `config/dungeons/presets/` usam `pools` por rank (1–5), não `groups` com count fixo.
 
-```json
-{
-  "dungeonId": "embershard_wildlife_easy",
-  "mode": "preset",
-  "cell": "b6be6:Skyrim.esm",
-  "preset": "generic_skeever",
-  "anchorSelection": { "mode": "catalog-order" },
-  "blockAllContainersInCell": true,
-  "stashes": [],
-  "reset": { "delaySeconds": 120, "requireEmptyCell": true }
-}
-```
+Difficulty em `config/dungeons/difficulties.json` define `rankDistribution` + `eliteRatio` (ELITE = metadata).
 
-V1 de validação: preset `generic_skeever` = **6× skeever** (template em crows-monsters). CELL precisa de ≥6 anchors.
-
-## Layout vs vanilla suppression
-
-| Conceito | Fonte | Obrigatório? |
-|----------|-------|--------------|
-| Pose (pos/rot/cell) | catálogo | sim |
-| Disable ACHR vanilla | `mp.set(isDisabled)` | best-effort |
-
-Se o ACHR ainda não estiver attached → `pending` + log `dungeon_anchor_suppression_pending`. **Não** invalida a dungeon. Spawn usa a pose do catálogo.
-
-Limitação: o NPC vanilla pode dar **pop-in breve** até a suppression resolver (tick quando há player na CELL).
-
-Enquanto `mode=preset`, anchors vanilla **não** são reativados no reset.
+CELL ≥2 anchors pode receber qualquer difficulty (themes com `maximumDifficulty` filtrados).
 
 ## Lifecycle (preset)
 
 ```text
-ACTIVE → todos mobs mortos → CLEARED → delay + cell vazia
-  → RESETTING → disable mobs antigos → reset stashes → generation++
-  → spawn novamente → ACTIVE
+ACTIVE → todos runMobs mortos
+  → rewards (containers ainda locked) → CLEARED
+  → delay + cell vazia → RESETTING
+  → disable mobs → reset stashes → generation++
+  → difficulty + theme + fill-all plan → spawn → ACTIVE
 ```
 
-Cleanup usa `isDisabled=true` (não `destroyActor`).
+Warning configurável: `highMobCountWarning` (default 20) → log `dungeon_high_mob_count` (não bloqueia).
+
+## Simulação
+
+```bash
+npm run dungeon:simulate -- --anchors 2,4,8,12,30 --runs 100000
+npm run dungeon:capacity-report
+```
 
 ## Legacy
 
@@ -92,32 +79,17 @@ Cleanup usa `isDisabled=true` (não `destroyActor`).
 }
 ```
 
-Coletar FormDescs legado: `mp.getDescFromId(formId)`.
+## Checklist in-game
 
-Para voltar anchors vanilla após ter usado preset: documentar restore manual / CK — V1 não auto-reativa.
+1. CELL pequena (~4 anchors): limpar → todos mobs juntos → último → reward
+2. CELL grande (~30): fill-all sem waves; observar CPU/sync
+3. Containers liberam só após CLEAR + reward
 
-## Checklist in-game (preset)
-
-1. `npm run dungeon:catalog` (se load order mudou)
-2. Escolher CELL no summary
-3. `dungeon:create` ou copiar `cell` + `preset`
-4. Deploy com `generated/dungeon-catalog.json`
-5. Entrar na dungeon
-6. Mobs Crows nas poses; vanilla suppress quando attached
-7. Matar todos → CLEARED → containers liberados
-8. Sair → reset → nova generation
-
-## Rollback
-
-- `mode: "legacy"` na config, ou
-- `"enabled": false`
-
-## Auditoria reset / presence / inventory
+## Auditoria reset / rewards
 
 | Tópico | Achado |
 |--------|--------|
-| Force-respawn vanilla | Sem API documentada (`mp.respawn` opcional). |
-| Respawn nativo | `onDeath !== false` → ~25s. Hold = `false`. |
 | Presence | `onlinePlayers` + `worldOrCellDesc` vs `cell`. |
-| CONT inventory | `mp.get/set(id,"inventory")` deep clone. |
-| Baseline | Stashes explícitos em `state/stash-baselines.json`. |
+| CONT inventory | REPLACE no CLEAR; RESET restaura baseline. |
+| Reward containers | stashes / baselines / spatial `neighbors` / Activate. |
+| CLEAR sem CONT | `awaitingRewardContainers` até discovery. |

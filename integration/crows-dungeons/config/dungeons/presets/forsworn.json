@@ -1,0 +1,17 @@
+{
+  "id": "forsworn",
+  "theme": "forsworn",
+  "weight": 70,
+  "minAnchors": 2,
+  "maximumDifficulty": 2,
+  "maxSameTemplateRatio": 0.6,
+  "pools": {
+    "1": [
+      { "templateId": "forsworn", "weight": 100 }
+    ],
+    "2": [
+      { "templateId": "forsworn", "weight": 70 },
+      { "templateId": "spriggan", "weight": 30 }
+    ]
+  }
+}

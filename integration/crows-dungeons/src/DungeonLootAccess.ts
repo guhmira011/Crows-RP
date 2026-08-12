@@ -5,6 +5,8 @@ import type {
 } from "./types";
 
 const MSG_ACTIVE = "Complete a dungeon para acessar este baú.";
+const MSG_AWAITING_REWARDS =
+  "Loot sendo preparado — tente o baú novamente.";
 const MSG_RESETTING = "A dungeon está sendo reiniciada.";
 const MSG_INVALID = "Este baú de dungeon está indisponível.";
 
@@ -72,6 +74,24 @@ export class DungeonLootAccess implements DungeonLootAccessApi {
     for (const id of referenceIds) {
       this.stashByRef.set(Number(id), dungeonId);
     }
+  }
+
+  /** Explicit stash reference ids for a dungeon. */
+  listStashIds(dungeonId: string): number[] {
+    const out: number[] = [];
+    for (const [id, did] of this.stashByRef) {
+      if (did === dungeonId) out.push(id);
+    }
+    return out;
+  }
+
+  /** Lazy-discovered cell CONT ids for a dungeon. */
+  listCellContainerIds(dungeonId: string): number[] {
+    const out: number[] = [];
+    for (const [id, did] of this.cellContainers) {
+      if (did === dungeonId) out.push(id);
+    }
+    return out;
   }
 
   resolveDungeonId(
@@ -189,6 +209,9 @@ export class DungeonLootAccess implements DungeonLootAccessApi {
     if (!dungeonId) return undefined;
     const rt = this.getRuntime(dungeonId);
     if (!rt) return MSG_INVALID;
+    if (rt.state === "ACTIVE" && rt.awaitingRewardContainers) {
+      return MSG_AWAITING_REWARDS;
+    }
     return messageForState(rt.state);
   }
 

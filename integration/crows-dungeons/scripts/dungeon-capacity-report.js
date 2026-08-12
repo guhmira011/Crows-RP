@@ -1,6 +1,9 @@
 /**
  * Capacity report for dungeon-catalog cells (wilderness filter).
  * Usage: npm run dungeon:capacity-report
+ *
+ * Physical buckets are informational only — NOT difficulty bands.
+ * Valid CELLs: 2+ anchors. Fill-all: average mobs/run = average anchors.
  */
 const fs = require("fs");
 const path = require("path");
@@ -12,6 +15,7 @@ const catalogPath = path.join(
   "dungeon-catalog.json",
 );
 const { isWildernessDungeonCell } = require("../dist/src/dungeonCellFilter");
+const { DEFAULT_MIN_ANCHORS } = require("../dist/src/RandomPresetSelector");
 
 const catalog = JSON.parse(fs.readFileSync(catalogPath, "utf8"));
 const cells = (catalog.cells || []).filter((c) =>
@@ -24,57 +28,66 @@ const buckets = {
   "4-5": 0,
   "6-7": 0,
   "8-9": 0,
-  "10-11": 0,
-  "12+": 0,
+  "10-19": 0,
+  "20-29": 0,
+  "30+": 0,
 };
 
-const support = {
-  TINY: 0,
-  VERY_EASY: 0,
-  EASY: 0,
-  MEDIUM: 0,
-  HARD: 0,
-  VERY_HARD: 0,
-};
+let invalid = 0;
+let valid = 0;
+let validAnchorSum = 0;
 
 for (const cell of cells) {
   const n = (cell.anchors || []).length;
-  if (n <= 1) buckets["0-1"] += 1;
-  else if (n <= 3) buckets["2-3"] += 1;
-  else if (n <= 5) buckets["4-5"] += 1;
-  else if (n <= 7) buckets["6-7"] += 1;
-  else if (n <= 9) buckets["8-9"] += 1;
-  else if (n <= 11) buckets["10-11"] += 1;
-  else buckets["12+"] += 1;
-
-  if (n >= 2) support.TINY += 1;
-  if (n >= 4) support.VERY_EASY += 1;
-  if (n >= 6) support.EASY += 1;
-  if (n >= 8) support.MEDIUM += 1;
-  if (n >= 10) support.HARD += 1;
-  if (n >= 12) support.VERY_HARD += 1;
+  if (n <= 1) {
+    buckets["0-1"] += 1;
+    invalid += 1;
+  } else if (n <= 3) {
+    buckets["2-3"] += 1;
+    valid += 1;
+    validAnchorSum += n;
+  } else if (n <= 5) {
+    buckets["4-5"] += 1;
+    valid += 1;
+    validAnchorSum += n;
+  } else if (n <= 7) {
+    buckets["6-7"] += 1;
+    valid += 1;
+    validAnchorSum += n;
+  } else if (n <= 9) {
+    buckets["8-9"] += 1;
+    valid += 1;
+    validAnchorSum += n;
+  } else if (n <= 19) {
+    buckets["10-19"] += 1;
+    valid += 1;
+    validAnchorSum += n;
+  } else if (n <= 29) {
+    buckets["20-29"] += 1;
+    valid += 1;
+    validAnchorSum += n;
+  } else {
+    buckets["30+"] += 1;
+    valid += 1;
+    validAnchorSum += n;
+  }
 }
 
+const avgAnchors = valid ? validAnchorSum / valid : 0;
+
 console.log(`Wilderness dungeon cells: ${cells.length}`);
-console.log("Anchor buckets:");
+console.log(`\nCELLs inválidas (0–1 anchors): ${invalid}`);
+console.log(`CELLs válidas (${DEFAULT_MIN_ANCHORS}+ anchors): ${valid}`);
+console.log(
+  `Average anchors (valid): ${avgAnchors.toFixed(2)} → average mobs/run = ${avgAnchors.toFixed(2)} (fill-all)`,
+);
+console.log(
+  `\n(Difficulty weights are global 20/30/30/15/5 — independent of bucket.)`,
+);
+console.log("\nPhysical anchor buckets (informational only):");
 for (const [k, v] of Object.entries(buckets)) {
   const pct = cells.length ? ((v / cells.length) * 100).toFixed(1) : "0.0";
   console.log(`  ${k.padEnd(8)} ${v} (${pct}%)`);
-}
-console.log("\nCells supporting capacity/difficulty (by min anchors):");
-const mins = {
-  TINY: 2,
-  VERY_EASY: 4,
-  EASY: 6,
-  MEDIUM: 8,
-  HARD: 10,
-  VERY_HARD: 12,
-};
-for (const [k, v] of Object.entries(support)) {
-  const pct = cells.length ? ((v / cells.length) * 100).toFixed(1) : "0.0";
-  console.log(
-    `  ${k.padEnd(10)} >=${String(mins[k]).padStart(2)}  ${v} (${pct}%)`,
-  );
 }
 
 const out = path.join(
@@ -89,9 +102,13 @@ fs.writeFileSync(
     {
       generatedAt: new Date().toISOString(),
       cells: cells.length,
+      invalidCells: invalid,
+      validCells: valid,
+      minAnchorsForValid: DEFAULT_MIN_ANCHORS,
+      averageAnchorsValid: avgAnchors,
+      averageMobsPerRun: avgAnchors,
+      note: "Buckets are physical layout only; difficulty is independent of anchor count. Fill-all: mobs/run = anchors.",
       buckets,
-      support,
-      mins,
     },
     null,
     2,

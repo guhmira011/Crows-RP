@@ -1,8 +1,0 @@
-{
-  "id": "tiny_wolf",
-  "theme": "wildlife",
-  "difficulty": 1,
-  "weight": 80,
-  "requiredAnchors": 2,
-  "groups": [{ "templateId": "wolf", "count": 2 }]
-}

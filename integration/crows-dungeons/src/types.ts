@@ -53,11 +53,12 @@ export interface AutoPresetConfig {
   /** Selection mode for each CELL / generation. Default fixed when preset set. */
   presetSelection?: PresetSelectionConfig;
   /**
-   * Ignore preset group counts: place the primary template on every catalog
-   * anchor of the CELL (max capacity). Default false for random; true for fixed legacy.
+   * Ignore preset group counts: place one mob on every catalog anchor.
+   * Random/theme mode always fills all anchors; this flag mainly affects
+   * legacy fixed presets with groups.
    */
   fillAllAnchors?: boolean;
-  /** Minimum catalog anchors required. Default 4 for random, 1 when fillAllAnchors. */
+  /** Minimum catalog anchors required. Default 2 for random, 1 when fillAllAnchors. */
   minAnchors?: number;
   blockAllContainersInCell?: boolean;
   holdNativeRespawn?: boolean;
@@ -141,6 +142,20 @@ export interface DungeonRunMobState {
   dead: boolean;
   baseFormDesc?: string;
   tier?: "NORMAL" | "ELITE" | "BOSS";
+  rank?: number;
+}
+
+/** Planned fill-all composition for current generation (1 mob per anchor). */
+export interface DungeonRunPlanState {
+  totalMobs: number;
+  anchorCount: number;
+  mobs: Array<{
+    templateId: string;
+    tier?: "NORMAL" | "ELITE" | "BOSS";
+    rank?: number;
+    anchorReference: string;
+    anchorSlot: number;
+  }>;
 }
 
 export interface GlobalDungeonRuntime {
@@ -165,10 +180,24 @@ export interface GlobalDungeonRuntime {
   lastPresetId?: string;
   /** DEBUG seed used for current selection (server-side). */
   selectionSeed?: number;
+  /** Seed used for dungeon reward generation (server-side). */
+  rewardSeed?: number;
+  /**
+   * Generation for which rewards were already generated.
+   * Runtime idempotency only — NOT restart-safe without extra persistence.
+   */
+  rewardGeneratedGeneration?: number;
+  /**
+   * All mobs cleared but no CONT known yet — stay ACTIVE (locked) until
+   * spatial/Activate discovery finds containers, then generate + CLEARED.
+   */
+  awaitingRewardContainers?: boolean;
   presetSelectionMode?: PresetSelectionMode;
-  /** Catalog anchors selected for current/next spawn (preset). */
+  /** Catalog anchors selected for current spawn (preset). */
   selectedAnchorRefs?: string[];
-  /** Dynamic Crows mobs for preset mode. */
+  /** Fill-all mob plan for current generation. */
+  runPlan?: DungeonRunPlanState;
+  /** Dynamic Crows mobs for preset mode (current generation). */
   runMobs: DungeonRunMobState[];
   /** Closed generations (ignore late deaths). */
   closedGenerations: number[];

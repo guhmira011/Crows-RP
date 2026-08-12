@@ -1,0 +1,26 @@
+{
+  "id": "dwemer",
+  "theme": "dwemer",
+  "weight": 80,
+  "minAnchors": 2,
+  "maximumDifficulty": 5,
+  "maxSameTemplateRatio": 0.5,
+  "pools": {
+    "1": [
+      { "templateId": "dwarven_spider_worker", "weight": 100 }
+    ],
+    "2": [
+      { "templateId": "dwarven_spider", "weight": 100 }
+    ],
+    "3": [
+      { "templateId": "dwarven_spider_guardian", "weight": 40 },
+      { "templateId": "dwarven_sphere", "weight": 60 }
+    ],
+    "4": [
+      { "templateId": "dwarven_sphere_guardian", "weight": 100 }
+    ],
+    "5": [
+      { "templateId": "dwarven_centurion", "weight": 100, "maxPerRun": 3 }
+    ]
+  }
+}

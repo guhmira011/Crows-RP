@@ -1,0 +1,87 @@
+{
+  "VERY_EASY": {
+    "rarityWeights": {
+      "COMMON": 75,
+      "UNCOMMON": 22,
+      "RARE": 3,
+      "EPIC": 0,
+      "LEGENDARY": 0,
+      "RELIC": 0
+    },
+    "itemRolls": { "min": 5, "max": 8 },
+    "gold": { "min": 10, "max": 35 },
+    "rarityCaps": {
+      "RARE": 1,
+      "EPIC": 0,
+      "LEGENDARY": 0,
+      "RELIC": 0
+    }
+  },
+  "EASY": {
+    "rarityWeights": {
+      "COMMON": 55,
+      "UNCOMMON": 35,
+      "RARE": 9,
+      "EPIC": 1,
+      "LEGENDARY": 0,
+      "RELIC": 0
+    },
+    "itemRolls": { "min": 8, "max": 12 },
+    "gold": { "min": 25, "max": 70 },
+    "rarityCaps": {
+      "RARE": 2,
+      "EPIC": 1,
+      "LEGENDARY": 0,
+      "RELIC": 0
+    }
+  },
+  "MEDIUM": {
+    "rarityWeights": {
+      "COMMON": 35,
+      "UNCOMMON": 40,
+      "RARE": 20,
+      "EPIC": 4.5,
+      "LEGENDARY": 0.5,
+      "RELIC": 0
+    },
+    "itemRolls": { "min": 12, "max": 18 },
+    "gold": { "min": 50, "max": 130 },
+    "rarityCaps": {
+      "EPIC": 2,
+      "LEGENDARY": 1,
+      "RELIC": 0
+    }
+  },
+  "HARD": {
+    "rarityWeights": {
+      "COMMON": 20,
+      "UNCOMMON": 35,
+      "RARE": 30,
+      "EPIC": 12,
+      "LEGENDARY": 2.8,
+      "RELIC": 0.2
+    },
+    "itemRolls": { "min": 18, "max": 25 },
+    "gold": { "min": 100, "max": 250 },
+    "rarityCaps": {
+      "LEGENDARY": 1,
+      "RELIC": 1
+    }
+  },
+  "VERY_HARD": {
+    "rarityWeights": {
+      "COMMON": 10,
+      "UNCOMMON": 25,
+      "RARE": 35,
+      "EPIC": 20,
+      "LEGENDARY": 8,
+      "RELIC": 2
+    },
+    "itemRolls": { "min": 25, "max": 35 },
+    "gold": { "min": 180, "max": 450 },
+    "rarityCaps": {
+      "LEGENDARY": 2,
+      "RELIC": 1
+    }
+  }
+}

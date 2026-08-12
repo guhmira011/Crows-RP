@@ -1,0 +1,23 @@
+{
+  "id": "nature",
+  "theme": "nature",
+  "weight": 60,
+  "minAnchors": 2,
+  "maximumDifficulty": 3,
+  "maxSameTemplateRatio": 0.5,
+  "pools": {
+    "1": [
+      { "templateId": "wolf", "weight": 70 },
+      { "templateId": "spriggan", "weight": 30 }
+    ],
+    "2": [
+      { "templateId": "spriggan", "weight": 60 },
+      { "templateId": "bear", "weight": 40 }
+    ],
+    "3": [
+      { "templateId": "spriggan", "weight": 40 },
+      { "templateId": "bear", "weight": 35 },
+      { "templateId": "cave_bear", "weight": 25 }
+    ]
+  }
+}

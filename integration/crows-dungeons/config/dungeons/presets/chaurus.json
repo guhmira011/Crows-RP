@@ -1,0 +1,22 @@
+{
+  "id": "chaurus",
+  "theme": "chaurus",
+  "weight": 70,
+  "minAnchors": 2,
+  "maximumDifficulty": 3,
+  "maxSameTemplateRatio": 0.6,
+  "pools": {
+    "1": [
+      { "templateId": "skeever", "weight": 40 },
+      { "templateId": "spider", "weight": 60 }
+    ],
+    "2": [
+      { "templateId": "chaurus", "weight": 80 },
+      { "templateId": "spider", "weight": 20 }
+    ],
+    "3": [
+      { "templateId": "chaurus_reaper", "weight": 70 },
+      { "templateId": "chaurus", "weight": 30 }
+    ]
+  }
+}

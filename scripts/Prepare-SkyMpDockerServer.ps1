@@ -142,14 +142,18 @@ if ((Test-Path $dungeonsAttach) -and (Test-Path $dungeonsDist)) {
   $dungeonsOut = Join-Path $Out "crows-dungeons"
   New-Item -ItemType Directory -Force -Path (Join-Path $dungeonsOut "gamemode") | Out-Null
   New-Item -ItemType Directory -Force -Path (Join-Path $dungeonsOut "config\dungeons") | Out-Null
+  New-Item -ItemType Directory -Force -Path (Join-Path $dungeonsOut "config\rewards") | Out-Null
   New-Item -ItemType Directory -Force -Path (Join-Path $dungeonsOut "dist") | Out-Null
   New-Item -ItemType Directory -Force -Path (Join-Path $dungeonsOut "generated") | Out-Null
   Copy-Item $dungeonsAttach (Join-Path $dungeonsOut "gamemode\attach-crows-dungeons.js") -Force
   Copy-Item (Join-Path $dungeonsRoot "config\dungeons\*") (Join-Path $dungeonsOut "config\dungeons") -Force -Recurse
+  if (Test-Path (Join-Path $dungeonsRoot "config\rewards")) {
+    Copy-Item (Join-Path $dungeonsRoot "config\rewards\*") (Join-Path $dungeonsOut "config\rewards") -Force -Recurse
+  }
   Copy-Item (Join-Path $dungeonsRoot "dist\*") (Join-Path $dungeonsOut "dist") -Recurse -Force
   if (Test-Path $dungeonsCatalog) {
     Copy-Item (Join-Path $dungeonsRoot "generated\*") (Join-Path $dungeonsOut "generated") -Force -Recurse
-    Write-Host "OK: crows-dungeons + catalog gerado copiados"
+    Write-Host "OK: crows-dungeons + catalog + rewards copiados"
   } else {
     Write-Warning "crows-dungeons sem generated/dungeon-catalog.json — dungeons mode=preset ficarao INVALID. Rode: npm run dungeon:catalog"
     Write-Host "OK: crows-dungeons copiado (sem catalog)"

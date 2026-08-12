@@ -1,6 +1,10 @@
 {
-  "generatedAt": "2026-08-12T01:38:02.115Z",
+  "generatedAt": "2026-08-12T02:48:53.552Z",
   "cells": 223,
+  "invalidCells": 12,
+  "validCells": 211,
+  "minAnchorsForValid": 2,
+  "note": "Buckets are physical layout only; difficulty is independent of anchor count.",
   "buckets": {
     "0-1": 12,
     "2-3": 29,
@@ -8,22 +12,7 @@
     "6-7": 22,
     "8-9": 13,
     "10-11": 21,
-    "12+": 85
-  },
-  "support": {
-    "TINY": 211,
-    "VERY_EASY": 182,
-    "EASY": 141,
-    "MEDIUM": 119,
-    "HARD": 106,
-    "VERY_HARD": 85
-  },
-  "mins": {
-    "TINY": 2,
-    "VERY_EASY": 4,
-    "EASY": 6,
-    "MEDIUM": 8,
-    "HARD": 10,
-    "VERY_HARD": 12
+    "12-19": 51,
+    "20+": 34
   }
 }

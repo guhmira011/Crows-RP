@@ -163,13 +163,16 @@ fi
 # global dungeons (preset + catalog artifact)
 DUN_ROOT="${REPO_ROOT}/integration/crows-dungeons"
 if [[ -f "${DUN_ROOT}/gamemode/attach-crows-dungeons.js" && -f "${DUN_ROOT}/dist/src/index.js" ]]; then
-  mkdir -p "${WORK}/crows-dungeons/gamemode" "${WORK}/crows-dungeons/config/dungeons" "${WORK}/crows-dungeons/dist" "${WORK}/crows-dungeons/generated"
+  mkdir -p "${WORK}/crows-dungeons/gamemode" "${WORK}/crows-dungeons/config/dungeons" "${WORK}/crows-dungeons/config/rewards" "${WORK}/crows-dungeons/dist" "${WORK}/crows-dungeons/generated"
   cp -a "${DUN_ROOT}/gamemode/attach-crows-dungeons.js" "${WORK}/crows-dungeons/gamemode/attach-crows-dungeons.js"
   cp -a "${DUN_ROOT}/config/dungeons/." "${WORK}/crows-dungeons/config/dungeons/"
+  if [[ -d "${DUN_ROOT}/config/rewards" ]]; then
+    cp -a "${DUN_ROOT}/config/rewards/." "${WORK}/crows-dungeons/config/rewards/"
+  fi
   cp -a "${DUN_ROOT}/dist/." "${WORK}/crows-dungeons/dist/"
   if [[ -f "${DUN_ROOT}/generated/dungeon-catalog.json" ]]; then
     cp -a "${DUN_ROOT}/generated/." "${WORK}/crows-dungeons/generated/"
-    log "crows-dungeons + catalog gerado copiados"
+    log "crows-dungeons + catalog + rewards copiados"
   else
     warn "crows-dungeons sem generated/dungeon-catalog.json — mode=preset ficará INVALID"
     log "crows-dungeons copiado (sem catalog)"

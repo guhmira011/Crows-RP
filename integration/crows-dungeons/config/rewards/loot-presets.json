@@ -1,0 +1,16 @@
+{
+  "presets": [
+    {
+      "id": "dungeon_general",
+      "categories": {
+        "CONSUMABLE": 25,
+        "MATERIAL": 20,
+        "WEAPON": 15,
+        "ARMOR": 15,
+        "ALCHEMY": 10,
+        "MAGIC": 5,
+        "TREASURE": 10
+      }
+    }
+  ]
+}
