@@ -39,6 +39,25 @@ CELL → anchorCount
 
 **Regra:** `mobCount = anchorCount`. Difficulty controla só rank/composição (força), não quantidade.
 
+## Progressive spawn (piloto)
+
+Modo `spawnMode: "progressive"` — mesma população (`targetMobCount = anchorCount`), mas materializa no máximo `maxActiveMobs` de cada vez, priorizando anchors próximos dos players na CELL.
+
+Piloto atual: só `auto_swindlersden01` via `dungeonOverrides` em `config/dungeons/all_catalog_generic_skeever.json`.
+
+```bash
+npm run dungeon:progressive-simulate -- --anchors 29 --max-active 6
+```
+
+CLEAR exige: todos planned spawnados **e** todos mortos (`pending === 0`). Sem persistência cross-restart (runtime only).
+
+### Recovery (void + host)
+
+Em preset ACTIVE, o ticker:
+
+1. **Void** — se o mob caiu (`z` drop / drift): desabilita o form antigo e respawna no anchor mais próximo dos players (mesmo planned slot; não conta como morte).
+2. **Host stuck** — se players estão perto mas o mob **não** aparece em `actorNeighbors` (e sem `hoster` quando a prop existir): faz nudge de `locationalData` perto do player mais próximo para forçar re-subscription/host (SkyMP não expõe `setHoster` no gamemode).
+
 Exemplos: `4 anchors + HARD → 4 mobs fortes`; `30 anchors + VERY_EASY → 30 mobs fracos`.
 
 Reward V1: budget só por difficulty (não escala com mobCount).

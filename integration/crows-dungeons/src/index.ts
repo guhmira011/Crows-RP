@@ -205,6 +205,9 @@ export function attachCrowsDungeons(
   } else {
     try {
       const file = loadDungeonsFile(configPath);
+      if (file.dungeonOverrides) {
+        manager.setDungeonOverrides(file.dungeonOverrides);
+      }
       for (const dungeon of file.dungeons) {
         manager.registerDungeon(dungeon);
       }

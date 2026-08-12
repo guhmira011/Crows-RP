@@ -42,7 +42,7 @@ export class DungeonContainerBaselineRegistry {
     if (existing?.status === "OK" && existing.inventory) {
       return existing;
     }
-    const snap = cloneInventory(readInventory(mp.get, id));
+    const snap = cloneInventory(readInventory(mp, id));
     const rec: ContainerBaselineRecord = {
       containerId: id,
       dungeonId,
@@ -69,7 +69,7 @@ export class DungeonContainerBaselineRegistry {
   restore(mp: SkyMpDungeonApi, containerId: number): boolean {
     const rec = this.records.get(Number(containerId));
     if (!rec || rec.status !== "OK" || !rec.inventory) return false;
-    writeInventory(mp.set, Number(containerId), rec.inventory);
+    writeInventory(mp, Number(containerId), rec.inventory);
     return true;
   }
 

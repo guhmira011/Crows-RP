@@ -248,9 +248,44 @@ describe("PendingVanillaSuppression", () => {
     assert.equal(q.trySuppress("d1", "a00:Skyrim.esm"), true);
     assert.equal(q.isSuppressedFormId(0xa00), true);
 
-    // reinforce toggles enable→disable and keeps disabled
-    assert.equal(q.reinforce("d1") >= 1, true);
+    // reinforce is a no-op while already disabled (no enable→disable flicker)
+    assert.equal(q.reinforce("d1"), 0);
     assert.ok(mp.disabled.has(0xa00));
+
+    // If SkyMP re-enables, reinforce disables again without toggling first
+    mp.disabled.delete(0xa00);
+    assert.equal(q.reinforce("d1"), 1);
+    assert.ok(mp.disabled.has(0xa00));
+  });
+
+  it("ensureDisabled never re-enables an already-disabled actor", () => {
+    const enableEvents: Array<{ formId: number; value: boolean }> = [];
+    const disabled = new Set<number>([0xa00]);
+    const mp: SkyMpDungeonApi = {
+      getIdFromDesc(desc) {
+        if (String(desc).toLowerCase() === "a00:skyrim.esm") return 0xa00;
+        throw new Error(desc);
+      },
+      get(formId, prop) {
+        if (prop === "isDisabled") return disabled.has(formId);
+        return undefined;
+      },
+      set(formId, prop, value) {
+        if (prop !== "isDisabled") return;
+        enableEvents.push({ formId: Number(formId), value: value === true });
+        if (value === true) disabled.add(Number(formId));
+        else disabled.delete(Number(formId));
+      },
+    };
+    const q = new PendingVanillaSuppressionQueue(mp);
+    assert.equal(q.trySuppress("d1", "a00:Skyrim.esm"), true);
+    assert.equal(q.reinforce("d1"), 0);
+    assert.equal(
+      enableEvents.some((e) => e.value === false),
+      false,
+      "must never set isDisabled=false on reinforce/re-suppress",
+    );
+    assert.ok(disabled.has(0xa00));
   });
 });
 

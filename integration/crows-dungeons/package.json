@@ -7,11 +7,12 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "npm run build && node --test dist/tests/globalDungeon.test.js dist/tests/stashBaseline.test.js dist/tests/lootAccess.test.js dist/tests/presetDungeon.test.js dist/tests/dungeonCellFilter.test.js dist/tests/randomPresetSelector.test.js dist/tests/mobSelector.test.js dist/tests/fillAllLifecycle.test.js dist/tests/rewardConfig.test.js dist/tests/rewardGenerator.test.js dist/tests/rewardDistribute.test.js dist/tests/rewardLifecycle.test.js",
+    "test": "npm run build && node --test dist/tests/globalDungeon.test.js dist/tests/stashBaseline.test.js dist/tests/lootAccess.test.js dist/tests/presetDungeon.test.js dist/tests/dungeonCellFilter.test.js dist/tests/randomPresetSelector.test.js dist/tests/mobSelector.test.js dist/tests/fillAllLifecycle.test.js dist/tests/ghostAudit.test.js dist/tests/rewardConfig.test.js dist/tests/rewardGenerator.test.js dist/tests/rewardDistribute.test.js dist/tests/rewardLifecycle.test.js dist/tests/progressiveSpawn.test.js dist/tests/mobRecovery.test.js",
     "dungeon:catalog": "node scripts/dungeon-catalog.js",
     "dungeon:create": "node scripts/dungeon-create.js",
     "dungeon:cleaner-client": "node scripts/generate-dungeon-cleaner-client.js",
     "dungeon:simulate": "npm run build && node scripts/dungeon-simulate.js",
+    "dungeon:progressive-simulate": "npm run build && node scripts/dungeon-progressive-simulate.js",
     "dungeon:capacity-report": "npm run build && node scripts/dungeon-capacity-report.js",
     "dungeon:reward-simulate": "npm run build && node scripts/dungeon-reward-simulate.js"
   },

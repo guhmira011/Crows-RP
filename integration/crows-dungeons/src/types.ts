@@ -45,6 +45,49 @@ export interface PresetSelectionConfig {
   mode: PresetSelectionMode;
 }
 
+/** fill_all = materialize entire runPlan at once; progressive = capped concurrent. */
+export type SpawnMode = "fill_all" | "progressive";
+
+export interface ProgressiveSpawnConfig {
+  /** Max alive materialised mobs at once. Default 6. */
+  maxActiveMobs: number;
+  /** Prefer not spawning closer than this (game units). Default 800. */
+  minSpawnDistance: number;
+  /** Prefer not spawning farther than this until fallback. Default 5000. */
+  maxSpawnDistance: number;
+  /** Throttle progressive evaluation (ms). Default 750. */
+  spawnCheckMs: number;
+  /** Disable corpses after this many seconds. Default 10. */
+  corpseCleanupDelaySeconds: number;
+  /** Retries per planned anchor before FAIL CLOSED. Default 2. */
+  maxSpawnRetries: number;
+  /** Void + host recovery (see DungeonMobRecovery). */
+  recovery?: Partial<import("./DungeonMobRecovery").MobRecoveryConfig>;
+}
+
+export type PlannedMobStatus = "PENDING" | "SPAWNED" | "DONE" | "FAILED";
+
+/** Planned slot — not yet an MpActor until SPAWNED. */
+export interface PlannedDungeonMob {
+  slot: number;
+  templateId: string;
+  tier?: "NORMAL" | "ELITE" | "BOSS";
+  rank?: number;
+  anchorReference: string;
+  status: PlannedMobStatus;
+  spawnRetries: number;
+  formId?: number;
+  /** Wall-clock ms when corpse should be disabled (ticker-driven). */
+  cleanupAt?: number;
+}
+
+export interface ProgressiveRunState {
+  config: ProgressiveSpawnConfig;
+  planned: PlannedDungeonMob[];
+  lastEvalAt?: number;
+  lastSummaryKey?: string;
+}
+
 export interface AutoPresetConfig {
   /** Register every catalog CELL that has enough anchors. */
   enabled: boolean;
@@ -68,6 +111,9 @@ export interface AutoPresetConfig {
    * Default true when autoPreset is used.
    */
   lazySpawn?: boolean;
+  /** Default spawn mode for auto-registered dungeons. Default fill_all. */
+  spawnMode?: SpawnMode;
+  progressiveSpawn?: Partial<ProgressiveSpawnConfig>;
 }
 
 export interface DungeonConfig {
@@ -103,12 +149,37 @@ export interface DungeonConfig {
   lazySpawn?: boolean;
   /** Ignore preset counts — one mob per catalog anchor (primary template). */
   fillAllAnchors?: boolean;
+  /** fill_all (default) | progressive */
+  spawnMode?: SpawnMode;
+  progressiveSpawn?: Partial<ProgressiveSpawnConfig>;
+  /**
+   * Catalog ACHR refs excluded from spawn planning (still vanilla-suppressed).
+   * Use for quest/boss ACHRs that break progressive replication (e.g. MS08 Kematu).
+   */
+  excludeAnchorRefs?: string[];
 }
 
 export interface DungeonsFileConfig {
   dungeons: DungeonConfig[];
   /** Expand catalog cells into preset dungeons (all interiors with enough anchors). */
   autoPreset?: AutoPresetConfig;
+  /**
+   * Per-dungeonId overrides merged onto auto-registered configs
+   * (e.g. auto_swindlersden01 → progressive pilot).
+   */
+  dungeonOverrides?: Record<
+    string,
+    Partial<
+      Pick<
+        DungeonConfig,
+        | "spawnMode"
+        | "progressiveSpawn"
+        | "lazySpawn"
+        | "enabled"
+        | "excludeAnchorRefs"
+      >
+    >
+  >;
 }
 
 export interface DungeonObjectiveActor {
@@ -213,6 +284,10 @@ export interface GlobalDungeonRuntime {
    * enters the CELL (avoids spawning hundreds of packs at boot).
    */
   pendingSpawn?: boolean;
+  /** Materialization mode for this dungeon. Default fill_all. */
+  spawnMode?: SpawnMode;
+  /** Progressive materialization state (only when spawnMode=progressive). */
+  progressive?: ProgressiveRunState;
 }
 
 export interface DungeonLootAccessApi {

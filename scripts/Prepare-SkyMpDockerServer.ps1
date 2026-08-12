@@ -329,6 +329,30 @@ $gm = @'
     } catch (e) {
       console.warn("[CROWS_DUNGEON] nao carregado:", e && e.message);
     }
+
+    try {
+      const attachAdminTeleport = require("/work/admin-teleport-once.js");
+      global.__crowsAdminTp = attachAdminTeleport(mp);
+      console.log("[ADMIN_TP] anexado no gamemode");
+    } catch (e) {
+      console.warn("[ADMIN_TP] nao carregado:", e && e.message);
+    }
+
+    try {
+      const attachAdminDungeonForceClear = require("/work/admin-dungeon-force-clear.js");
+      global.__crowsAdminDungeonClear = attachAdminDungeonForceClear();
+      console.log("[ADMIN_DUNGEON_CLEAR] anexado no gamemode");
+    } catch (e) {
+      console.warn("[ADMIN_DUNGEON_CLEAR] nao carregado:", e && e.message);
+    }
+
+    try {
+      const attachAdminDungeonForceReset = require("/work/admin-dungeon-force-reset.js");
+      global.__crowsAdminDungeonReset = attachAdminDungeonForceReset();
+      console.log("[ADMIN_DUNGEON_RESET] anexado no gamemode");
+    } catch (e) {
+      console.warn("[ADMIN_DUNGEON_RESET] nao carregado:", e && e.message);
+    }
   } catch (e) {
     console.error("[skyrp] falha no gamemode:", e && e.stack ? e.stack : e);
   }

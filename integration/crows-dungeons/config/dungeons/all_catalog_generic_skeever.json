@@ -7,9 +7,42 @@
     "lazySpawn": true,
     "blockAllContainersInCell": true,
     "holdNativeRespawn": true,
+    "spawnMode": "fill_all",
     "reset": {
       "delaySeconds": 120,
       "requireEmptyCell": true
+    }
+  },
+  "dungeonOverrides": {
+    "auto_swindlersden01": {
+      "spawnMode": "progressive",
+      "excludeAnchorRefs": [
+        "41856:Skyrim.esm",
+        "42464:Skyrim.esm",
+        "4246d:Skyrim.esm",
+        "4246f:Skyrim.esm",
+        "42471:Skyrim.esm",
+        "42473:Skyrim.esm",
+        "42475:Skyrim.esm"
+      ],
+      "progressiveSpawn": {
+        "maxActiveMobs": 10,
+        "minSpawnDistance": 800,
+        "maxSpawnDistance": 2200,
+        "spawnCheckMs": 750,
+        "corpseCleanupDelaySeconds": 10,
+        "maxSpawnRetries": 2,
+        "recovery": {
+          "enabled": true,
+          "checkMs": 1000,
+          "voidZDropUnits": 800,
+          "voidMaxDriftUnits": 5000,
+          "maxVoidRecoveries": 3,
+          "hostNearbyDistance": 4000,
+          "hostMissingMs": 2500,
+          "hostNudgeCooldownMs": 4000
+        }
+      }
     }
   },
   "dungeons": []

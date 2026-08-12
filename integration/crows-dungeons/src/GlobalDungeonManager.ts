@@ -19,6 +19,23 @@ import {
   parseBaseFormId,
   PresetDungeonSpawner,
 } from "./PresetDungeonSpawner";
+import {
+  anyPlayerNearby,
+  defaultMobRecoveryConfig,
+  isVoidPosition,
+  pickHostNudgePos,
+  pickVoidRecoveryPos,
+  type MobRecoveryConfig,
+} from "./DungeonMobRecovery";
+import {
+  buildAnchorsByRef,
+  countActiveAlivePlanned,
+  defaultProgressiveSpawnConfig,
+  progressiveClearReady,
+  progressiveSummaryKey,
+  selectProgressiveSpawnSlots,
+} from "./ProgressiveSpawnScheduler";
+import { dist3, parsePos, type Vec3 } from "./spatial/distance";
 import type {
   Clock,
   DungeonConfig,
@@ -30,7 +47,10 @@ import type {
   DungeonStashBinding,
   AutoPresetConfig,
   GlobalDungeonRuntime,
+  PlannedDungeonMob,
+  ProgressiveSpawnConfig,
   SkyMpDungeonApi,
+  SpawnMode,
 } from "./types";
 import { dungeonIdFromCell } from "./configLoader";
 import type { DifficultyDef, RandomDungeonPreset } from "./RandomPresetSelector";
@@ -185,10 +205,38 @@ export class GlobalDungeonManager {
     string,
     Array<{ templateId: string; tier?: "NORMAL" | "ELITE" | "BOSS" }>
   >();
-  /** Fixed catalog anchors for the CELL (full list) — re-sliced per generation. */
+  /** Fixed catalog anchors for the CELL (spawn slice; may exclude quest ACHRs). */
   private readonly presetCellAnchors = new Map<string, CatalogAnchor[]>();
+  /** Full catalog anchors for vanilla ACHR suppression (includes excluded spawn refs). */
+  private readonly presetVanillaAnchors = new Map<string, CatalogAnchor[]>();
   /** Whether the dungeon was registered with fillAllAnchors. */
   private readonly fillAllByDungeon = new Map<string, boolean>();
+  private readonly spawnModeByDungeon = new Map<string, SpawnMode>();
+  private readonly progressiveCfgByDungeon = new Map<
+    string,
+    ProgressiveSpawnConfig
+  >();
+  private readonly lazySpawnByDungeon = new Map<string, boolean>();
+  private readonly excludeAnchorsByDungeon = new Map<string, Set<string>>();
+  /** Throttle ghost audits per dungeon (ms since epoch). */
+  private readonly lastGhostAuditAt = new Map<string, number>();
+  private readonly lastMobRecoveryAt = new Map<string, number>();
+  /** formId → host/void recovery tracking for ACTIVE run mobs. */
+  private readonly mobRecoveryTrack = new Map<
+    number,
+    {
+      dungeonId: string;
+      expected: Vec3;
+      voidRecoveries: number;
+      lastSeenInNeighborsAt?: number;
+      lastHostNudgeAt?: number;
+      missingHostSince?: number;
+    }
+  >();
+  private dungeonOverrides: NonNullable<
+    import("./types").DungeonsFileConfig["dungeonOverrides"]
+  > = {};
+  private readonly recoveryByDungeon = new Map<string, MobRecoveryConfig>();
 
   constructor(options: GlobalDungeonManagerOptions) {
     this.mp = options.mp;
@@ -270,8 +318,133 @@ export class GlobalDungeonManager {
   }
 
   /**
+   * Ops: mark every current-generation runMob dead and run CLEAR/rewards.
+   * Use when onDeath/isDead desync leaves the dungeon ACTIVE with chests locked.
+   * Also cancels pendingSpawn so a restart+force-clear can unlock without re-filling.
+   */
+  forceClearPresetDungeon(
+    dungeonId: string,
+    reason = "admin_force_clear",
+  ): { ok: boolean; markedDead: number; state?: string; error?: string } {
+    const rt = this.runtimes.get(dungeonId);
+    if (!rt) return { ok: false, markedDead: 0, error: "dungeon_not_found" };
+    if (rt.mode !== "preset") {
+      return { ok: false, markedDead: 0, error: "not_preset" };
+    }
+    if (rt.state !== "ACTIVE") {
+      return {
+        ok: false,
+        markedDead: 0,
+        state: rt.state,
+        error: "not_active",
+      };
+    }
+
+    if (rt.pendingSpawn) {
+      rt.pendingSpawn = false;
+      this.emit({
+        event: "dungeon_force_clear_skip_spawn",
+        level: "WARN",
+        dungeonId: rt.dungeonId,
+        generation: rt.generation,
+        reason,
+      });
+    }
+
+    let markedDead = 0;
+    for (const mob of rt.runMobs) {
+      if (mob.generation !== rt.generation || mob.dead) continue;
+      mob.dead = true;
+      rt.deathGeneration[mob.formId] = rt.generation;
+      rt.aliveFormIds = rt.aliveFormIds.filter((id) => id !== mob.formId);
+      markedDead += 1;
+      this.emit({
+        event: "dungeon_monster_death",
+        dungeonId: rt.dungeonId,
+        generation: rt.generation,
+        formId: mob.formId,
+        templateId: mob.templateId,
+        mode: "preset",
+        aliveRemaining: rt.aliveFormIds.length,
+        reason,
+      });
+    }
+
+    this.emit({
+      event: "dungeon_force_clear",
+      level: "WARN",
+      dungeonId: rt.dungeonId,
+      generation: rt.generation,
+      reason,
+      markedDead,
+    });
+
+    this.finishClearWithRewards(rt, { allowEmptyMobs: true });
+    return { ok: true, markedDead, state: rt.state };
+  }
+
+  /**
+   * Ops: immediately re-plan the dungeon (new generation) without waiting
+   * for reset delay / empty cell. Cleans current mobs; no reward if still ACTIVE.
+   */
+  forceResetPresetDungeon(
+    dungeonId: string,
+    reason = "admin_force_reset",
+  ): {
+    ok: boolean;
+    generation?: number;
+    state?: string;
+    error?: string;
+  } {
+    const rt = this.runtimes.get(dungeonId);
+    if (!rt) return { ok: false, error: "dungeon_not_found" };
+    if (rt.mode !== "preset") return { ok: false, error: "not_preset" };
+    if (rt.resettingStarted) {
+      return { ok: false, state: rt.state, error: "already_resetting" };
+    }
+
+    const previousGeneration = rt.generation;
+    rt.pendingSpawn = false;
+    rt.awaitingRewardContainers = false;
+    rt.resetAt = undefined;
+    rt.clearedAt = undefined;
+
+    // Disable current-generation actors without counting them as clear/rewards.
+    const oldIds = rt.runMobs
+      .filter((m) => m.generation === previousGeneration)
+      .map((m) => m.formId);
+    this.spawner.cleanupMobs(oldIds);
+    this.mobRegistry.clearDungeon(rt.dungeonId, previousGeneration);
+    for (const id of oldIds) {
+      this.mobRecoveryTrack.delete(id);
+    }
+
+    this.emit({
+      event: "dungeon_force_reset",
+      level: "WARN",
+      dungeonId: rt.dungeonId,
+      generation: previousGeneration,
+      reason,
+      cleanedMobs: oldIds.length,
+    });
+
+    rt.state = "RESETTING";
+    rt.resettingStarted = true;
+    this.beginPresetReset(rt, previousGeneration);
+    // beginPresetReset mutates state; re-read via Map to avoid TS narrowing.
+    const after = this.runtimes.get(dungeonId)!;
+    return {
+      ok: after.state !== "INVALID",
+      generation: after.generation,
+      state: after.state,
+      error: after.state === "INVALID" ? after.invalidReason : undefined,
+    };
+  }
+
+  /**
    * Disable a vanilla NPC discovered inside an ACTIVE/CLEARED preset dungeon cell.
    * Catalog anchors are suppressed at register; this catches leftovers / re-enabled ACHRs.
+   * Also disables unexpected dynamic actors that are not current-generation runMobs.
    */
   suppressVanillaInDungeonCell(
     formId: number,
@@ -281,27 +454,227 @@ export class GlobalDungeonManager {
     const want = normalizeFormDesc(cellDesc);
     const id = Number(formId);
     if (!want || !Number.isFinite(id) || id <= 0) return false;
-    if (this.mobRegistry.get(id)) return false;
 
     for (const rt of this.runtimes.values()) {
       if (rt.mode !== "preset") continue;
       if (rt.state !== "ACTIVE" && rt.state !== "CLEARED") continue;
       if (normalizeFormDesc(rt.cellDesc || "") !== want) continue;
-      const ok = this.pendingSuppression.suppressFormId(
+
+      // Expected Crows mob for this dungeon generation — never suppress.
+      const expected = rt.runMobs.find(
+        (m) => m.formId === id && m.generation === rt.generation,
+      );
+      if (expected) return false;
+      if (this.mobRegistry.get(id)?.dungeonId === rt.dungeonId) {
+        const ctx = this.mobRegistry.get(id)!;
+        if (ctx.generation === rt.generation) return false;
+      }
+
+      // Players must never be disabled.
+      if (this.isOnlinePlayerActor(id)) return false;
+
+      const result = this.pendingSuppression.suppressFormId(
         rt.dungeonId,
         id,
         referenceFormDesc,
       );
-      if (ok) {
+      if (result.ok && (result.newly || result.changed)) {
         this.emit({
-          event: "dungeon_extra_vanilla_suppressed",
+          event: "dungeon_ghost_suppressed",
           dungeonId: rt.dungeonId,
+          generation: rt.generation,
           formId: id,
-          reference: referenceFormDesc,
+          reference: referenceFormDesc ?? null,
           cell: rt.cellDesc,
+          kind: id >= 0xff000000 ? "dynamic_unexpected" : "vanilla_achr",
         });
       }
-      return ok;
+      return result.ok;
+    }
+    return false;
+  }
+
+  private isOnlinePlayerActor(formId: number): boolean {
+    try {
+      const online = (this.mp.get?.(0, "onlinePlayers") as number[]) || [];
+      return online.map(Number).includes(Number(formId));
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * Compare neighbors in the dungeon cell against expected runMobs + players.
+   * Suppress (isDisabled) every actor that should not be there — vanilla ACHR
+   * ghosts (e.g. dwarven spider left from pop-in) and stray dynamics.
+   */
+  private auditAndSuppressGhostActors(rt: GlobalDungeonRuntime): {
+    scanned: number;
+    expected: number;
+    suppressed: number;
+  } {
+    if (!rt.cellDesc || !this.mp.get) {
+      return { scanned: 0, expected: 0, suppressed: 0 };
+    }
+    const want = normalizeFormDesc(rt.cellDesc);
+    if (!want) return { scanned: 0, expected: 0, suppressed: 0 };
+
+    const expectedIds = new Set(
+      rt.runMobs
+        .filter((m) => m.generation === rt.generation)
+        .map((m) => m.formId),
+    );
+    const playerIds = new Set<number>();
+    let online: number[] = [];
+    try {
+      online = (this.mp.get(0, "onlinePlayers") as number[]) || [];
+    } catch {
+      return { scanned: 0, expected: expectedIds.size, suppressed: 0 };
+    }
+
+    const neighborActors = new Set<number>();
+    for (const actorIdRaw of online) {
+      const actorId = Number(actorIdRaw);
+      if (!Number.isFinite(actorId) || actorId <= 0) continue;
+      let playerCell = "";
+      try {
+        playerCell = normalizeFormDesc(
+          String(this.mp.get(actorId, "worldOrCellDesc") || ""),
+        );
+      } catch {
+        continue;
+      }
+      if (playerCell !== want) continue;
+      playerIds.add(actorId);
+
+      let neighbors: number[] = [];
+      try {
+        const raw =
+          (this.mp.get(actorId, "actorNeighbors") as number[] | undefined) ??
+          (this.mp.get(actorId, "neighbors") as number[] | undefined);
+        if (Array.isArray(raw)) neighbors = raw.map(Number);
+      } catch {
+        continue;
+      }
+      for (const formId of neighbors) {
+        if (!formId || formId === actorId) continue;
+        if (!this.isLikelyActorForm(formId)) continue;
+        // Only count actors that actually live in this dungeon CELL.
+        // actorNeighbors can include exterior/world leftovers near the door.
+        let formCell = "";
+        try {
+          formCell = normalizeFormDesc(
+            String(this.mp.get(formId, "worldOrCellDesc") || ""),
+          );
+        } catch {
+          formCell = "";
+        }
+        if (formCell && formCell !== want) continue;
+        neighborActors.add(formId);
+      }
+    }
+
+    // Always re-suppress every catalog ACHR for this CELL (incl. spawn-excluded).
+    const allAnchors =
+      this.presetVanillaAnchors.get(rt.dungeonId) ||
+      this.presetCellAnchors.get(rt.dungeonId) ||
+      [];
+    for (const a of allAnchors) {
+      this.pendingSuppression.trySuppress(rt.dungeonId, a.referenceFormDesc);
+    }
+
+    let suppressed = 0;
+    const ghosts: Array<{ formId: number; kind: string }> = [];
+    for (const formId of neighborActors) {
+      if (expectedIds.has(formId)) continue;
+      if (playerIds.has(formId)) continue;
+      // Already tracked + disabled: leave alone (no enable→disable flicker).
+      if (this.pendingSuppression.isSuppressedFormId(formId)) {
+        try {
+          if (this.mp.get?.(formId, "isDisabled") === true) continue;
+        } catch {
+          /* fall through and ensureDisabled */
+        }
+      }
+      // Container / non-actor already filtered; suppress the rest.
+      const kind = formId >= 0xff000000 ? "dynamic_unexpected" : "vanilla_achr";
+      let refHint: string | undefined;
+      try {
+        refHint = this.mp.getDescFromId?.(formId);
+      } catch {
+        refHint = undefined;
+      }
+      const result = this.pendingSuppression.suppressFormId(
+        rt.dungeonId,
+        formId,
+        refHint,
+      );
+      if (result.ok && (result.newly || result.changed)) {
+        suppressed += 1;
+        ghosts.push({ formId, kind });
+        this.emit({
+          event: "dungeon_ghost_suppressed",
+          dungeonId: rt.dungeonId,
+          generation: rt.generation,
+          formId,
+          reference: refHint ?? null,
+          cell: rt.cellDesc,
+          kind,
+        });
+      }
+    }
+
+    if (ghosts.length > 0) {
+      this.emit({
+        event: "dungeon_actor_audit",
+        dungeonId: rt.dungeonId,
+        generation: rt.generation,
+        expectedMobs: expectedIds.size,
+        scannedActors: neighborActors.size,
+        players: playerIds.size,
+        ghostsSuppressed: suppressed,
+        ghostFormIds: ghosts.map((g) => g.formId),
+      });
+    }
+
+    return {
+      scanned: neighborActors.size,
+      expected: expectedIds.size,
+      suppressed,
+    };
+  }
+
+  /** Prefer actorNeighbors; fall back to MpActor type / NPC_ / ACHR. */
+  private isLikelyActorForm(formId: number): boolean {
+    try {
+      const t = String(this.mp.get?.(formId, "type") || "");
+      if (t === "MpActor") return true;
+      if (t === "MpObjectReference") {
+        // Could be CONT — check ESPM
+        const recordType = this.resolveEspmBaseType(formId);
+        if (recordType === "CONT") return false;
+        if (recordType === "NPC_" || recordType === "ACHR") return true;
+        // Dynamic leftovers often lack ESPM — treat high formIds as actors
+        // only when isDead is readable (actors expose it).
+        try {
+          const dead = this.mp.get?.(formId, "isDead");
+          return typeof dead === "boolean";
+        } catch {
+          return formId >= 0xff000000;
+        }
+      }
+    } catch {
+      // fall through
+    }
+    const recordType = this.resolveEspmBaseType(formId);
+    if (recordType === "CONT") return false;
+    if (recordType === "NPC_" || recordType === "ACHR") return true;
+    if (formId >= 0xff000000) {
+      try {
+        return typeof this.mp.get?.(formId, "isDead") === "boolean";
+      } catch {
+        return false;
+      }
     }
     return false;
   }
@@ -392,6 +765,15 @@ export class GlobalDungeonManager {
    * Register every catalog interior CELL with enough anchors under one preset.
    * Uses lazy spawn so boot does not place thousands of actors.
    */
+  /** Apply per-dungeonId overrides from config (progressive pilot, etc.). */
+  setDungeonOverrides(
+    overrides:
+      | import("./types").DungeonsFileConfig["dungeonOverrides"]
+      | undefined,
+  ): void {
+    this.dungeonOverrides = overrides || {};
+  }
+
   registerAutoPresets(auto: AutoPresetConfig): {
     registered: number;
     skipped: number;
@@ -433,9 +815,10 @@ export class GlobalDungeonManager {
       }
       usedIds.add(dungeonId);
 
+      const override = this.dungeonOverrides[dungeonId];
       const cfg: DungeonConfig = {
         dungeonId,
-        enabled: true,
+        enabled: override?.enabled !== false,
         mode: "preset",
         objective: { type: "CLEAR_ALL" },
         cell: cell.cellFormDesc,
@@ -453,9 +836,22 @@ export class GlobalDungeonManager {
         },
         actors: [],
         stashes: [],
-        lazySpawn: auto.lazySpawn !== false,
+        lazySpawn:
+          override?.lazySpawn !== undefined
+            ? override.lazySpawn
+            : auto.lazySpawn !== false,
         fillAllAnchors: true,
+        spawnMode:
+          override?.spawnMode ??
+          (auto.spawnMode === "progressive" ? "progressive" : "fill_all"),
+        progressiveSpawn:
+          override?.progressiveSpawn ?? auto.progressiveSpawn,
+        excludeAnchorRefs: override?.excludeAnchorRefs,
       };
+      if (!cfg.enabled) {
+        skipped += 1;
+        continue;
+      }
       const rt = this.registerDungeon(cfg);
       if (rt.state !== "INVALID") registered += 1;
       else skipped += 1;
@@ -501,9 +897,27 @@ export class GlobalDungeonManager {
       if (rt.pendingSpawn && rt.state === "ACTIVE") {
         this.ensurePresetSpawned(rt);
       }
+      if (
+        rt.state === "ACTIVE" &&
+        rt.spawnMode === "progressive" &&
+        !rt.pendingSpawn
+      ) {
+        this.evaluateProgressiveSpawn(rt);
+        this.processProgressiveCorpseCleanup(rt);
+      }
+      if (rt.state === "ACTIVE" && !rt.pendingSpawn) {
+        this.recoverPresetMobs(rt);
+      }
       this.pendingSuppression.flushPending(rt.dungeonId);
       if (rt.state === "ACTIVE" || rt.state === "CLEARED") {
         this.pendingSuppression.reinforce(rt.dungeonId);
+        // Validate actors in cell vs expected runMobs — disable vanilla/dynamic ghosts.
+        const nowAudit = this.clock.now();
+        const last = this.lastGhostAuditAt.get(rt.dungeonId) ?? 0;
+        if (nowAudit - last >= 2000) {
+          this.lastGhostAuditAt.set(rt.dungeonId, nowAudit);
+          this.auditAndSuppressGhostActors(rt);
+        }
       }
       // Spatial CONT discovery while ACTIVE — register/baseline as players explore.
       if (rt.state === "ACTIVE") {
@@ -516,6 +930,10 @@ export class GlobalDungeonManager {
       if (rt.mode !== "preset") continue;
       if (rt.state !== "ACTIVE") continue;
       this.reconcilePresetDeaths(rt);
+      // Corpse cleanup even if players left (generation still ACTIVE).
+      if (rt.spawnMode === "progressive") {
+        this.processProgressiveCorpseCleanup(rt);
+      }
     }
 
     // Legacy / any dungeon with blockAllContainersInCell + players.
@@ -566,9 +984,31 @@ export class GlobalDungeonManager {
     if (rt.state !== "ACTIVE") return;
 
     // Suppress anchors first (best-effort), then place.
+    const allCellAnchors = this.presetCellAnchors.get(rt.dungeonId) || [];
+    for (const a of allCellAnchors) {
+      this.pendingSuppression.trySuppress(rt.dungeonId, a.referenceFormDesc);
+    }
     const anchors = this.presetAnchors.get(rt.dungeonId) || [];
     for (const a of anchors) {
       this.pendingSuppression.trySuppress(rt.dungeonId, a.referenceFormDesc);
+    }
+
+    if (rt.spawnMode === "progressive") {
+      rt.pendingSpawn = false;
+      this.evaluateProgressiveSpawn(rt, { force: true });
+      this.emit({
+        event: "dungeon_active",
+        dungeonId: rt.dungeonId,
+        generation: rt.generation,
+        mode: "preset",
+        spawnMode: "progressive",
+        cell: rt.cellDesc,
+        preset: rt.presetId,
+        mobs: rt.runMobs.length,
+        targetMobCount: rt.runPlan?.totalMobs ?? null,
+        lazySpawn: true,
+      });
+      return;
     }
 
     const spawned = this.spawnPresetGeneration(rt);
@@ -585,11 +1025,13 @@ export class GlobalDungeonManager {
       return;
     }
     rt.pendingSpawn = false;
+    this.auditAndSuppressGhostActors(rt);
     this.emit({
       event: "dungeon_active",
       dungeonId: rt.dungeonId,
       generation: rt.generation,
       mode: "preset",
+      spawnMode: "fill_all",
       cell: rt.cellDesc,
       preset: rt.presetId,
       mobs: rt.runMobs.length,
@@ -737,8 +1179,8 @@ export class GlobalDungeonManager {
 
     const selectionMode =
       config.presetSelection?.mode === "random" ? "random" : "fixed";
-    const allAnchors = catalogCell.anchors || [];
-    if (allAnchors.length < 1) {
+    const catalogAnchors = catalogCell.anchors || [];
+    if (catalogAnchors.length < 1) {
       return this.failClosed(
         config.dungeonId,
         "no_catalog_anchors",
@@ -746,6 +1188,35 @@ export class GlobalDungeonManager {
         stashes,
         { cellDesc, blockAll, holdNativeRespawn, reset, mode: "preset" },
       );
+    }
+
+    const excludeSet = new Set(
+      (config.excludeAnchorRefs || []).map((r) => normalizeFormDesc(r)),
+    );
+    this.excludeAnchorsByDungeon.set(config.dungeonId, excludeSet);
+    const allAnchors =
+      excludeSet.size > 0
+        ? catalogAnchors.filter(
+            (a) => !excludeSet.has(normalizeFormDesc(a.referenceFormDesc)),
+          )
+        : catalogAnchors;
+    if (allAnchors.length < 1) {
+      return this.failClosed(
+        config.dungeonId,
+        "no_spawn_anchors_after_exclude",
+        [],
+        stashes,
+        { cellDesc, blockAll, holdNativeRespawn, reset, mode: "preset" },
+      );
+    }
+    if (excludeSet.size > 0) {
+      this.emit({
+        event: "dungeon_anchors_excluded",
+        dungeonId: config.dungeonId,
+        excluded: excludeSet.size,
+        spawnAnchors: allAnchors.length,
+        catalogAnchors: catalogAnchors.length,
+      });
     }
 
     const planned = this.planPresetGeneration({
@@ -799,9 +1270,30 @@ export class GlobalDungeonManager {
 
     const lazy = config.lazySpawn === true;
     const fillAll = true;
+    const spawnMode: SpawnMode =
+      config.spawnMode === "progressive" ? "progressive" : "fill_all";
+    const progressiveCfg =
+      spawnMode === "progressive"
+        ? defaultProgressiveSpawnConfig(config.progressiveSpawn)
+        : undefined;
 
     this.presetCellAnchors.set(config.dungeonId, allAnchors);
+    this.presetVanillaAnchors.set(config.dungeonId, catalogAnchors);
     this.fillAllByDungeon.set(config.dungeonId, fillAll);
+    this.spawnModeByDungeon.set(config.dungeonId, spawnMode);
+    this.lazySpawnByDungeon.set(config.dungeonId, lazy);
+    if (progressiveCfg) {
+      this.progressiveCfgByDungeon.set(config.dungeonId, progressiveCfg);
+      this.recoveryByDungeon.set(
+        config.dungeonId,
+        defaultMobRecoveryConfig(progressiveCfg.recovery),
+      );
+    } else {
+      this.recoveryByDungeon.set(
+        config.dungeonId,
+        defaultMobRecoveryConfig(config.progressiveSpawn?.recovery),
+      );
+    }
     this.presetAnchors.set(config.dungeonId, selectedAnchors);
     this.presetTemplateSeq.set(
       config.dungeonId,
@@ -810,7 +1302,8 @@ export class GlobalDungeonManager {
     this.presetMobPlan.set(config.dungeonId, plan);
 
     // Best-effort vanilla suppression at register (also re-tried on lazy spawn).
-    for (const a of selectedAnchors) {
+    // Suppress ALL catalog anchors for the CELL, not only the spawn slice.
+    for (const a of catalogAnchors) {
       this.pendingSuppression.trySuppress(config.dungeonId, a.referenceFormDesc);
     }
 
@@ -841,7 +1334,28 @@ export class GlobalDungeonManager {
       aliveFormIds: [],
       deathGeneration: {},
       pendingSpawn: lazy,
+      spawnMode,
+      progressive:
+        spawnMode === "progressive" && progressiveCfg
+          ? {
+              config: progressiveCfg,
+              planned: this.buildPlannedMobs(runPlan),
+            }
+          : undefined,
     };
+
+    if (rt.progressive) {
+      this.emit({
+        event: "dungeon_progressive_plan",
+        dungeonId: rt.dungeonId,
+        generation: rt.generation,
+        difficulty: rt.difficulty ?? null,
+        presetId: rt.presetId,
+        anchorCount: runPlan.anchorCount,
+        targetMobCount: runPlan.totalMobs,
+        maxActiveMobs: progressiveCfg!.maxActiveMobs,
+      });
+    }
 
     this.runtimes.set(config.dungeonId, rt);
     this.lootAccess.configureDungeon(config.dungeonId, {
@@ -859,7 +1373,31 @@ export class GlobalDungeonManager {
         difficulty,
         anchors: selectedAnchors.length,
         fillAllAnchors: fillAll,
+        spawnMode,
         blockAllContainersInCell: blockAll,
+        presetSelection: selectionMode,
+      });
+      return rt;
+    }
+
+    if (spawnMode === "progressive") {
+      this.evaluateProgressiveSpawn(rt, { force: true });
+      if (rt.state === "INVALID") return rt;
+      this.emit({
+        event: "dungeon_active",
+        dungeonId: config.dungeonId,
+        generation: rt.generation,
+        mode: "preset",
+        spawnMode,
+        cell: cellDesc,
+        preset: preset.id,
+        difficulty,
+        mobs: rt.runMobs.length,
+        targetMobCount: runPlan.totalMobs,
+        fillAllAnchors: fillAll,
+        blockAllContainersInCell: blockAll,
+        requireEmptyCell: reset.requireEmptyCell,
+        delaySeconds: reset.delaySeconds,
         presetSelection: selectionMode,
       });
       return rt;
@@ -883,6 +1421,7 @@ export class GlobalDungeonManager {
       dungeonId: config.dungeonId,
       generation: rt.generation,
       mode: "preset",
+      spawnMode: "fill_all",
       cell: cellDesc,
       preset: preset.id,
       difficulty,
@@ -1129,6 +1668,680 @@ export class GlobalDungeonManager {
     return this.difficulties.find((d) => d.id === difficulty);
   }
 
+  private buildPlannedMobs(runPlan: DungeonRunPlanState): PlannedDungeonMob[] {
+    return runPlan.mobs.map((m, i) => ({
+      slot: m.anchorSlot ?? i,
+      templateId: m.templateId,
+      tier: m.tier,
+      rank: m.rank,
+      anchorReference: normalizeFormDesc(m.anchorReference),
+      status: "PENDING" as const,
+      spawnRetries: 0,
+    }));
+  }
+
+  private listPlayerPositionsInCell(cellDesc: string): Vec3[] {
+    const want = normalizeFormDesc(cellDesc);
+    if (!want) return [];
+    const out: Vec3[] = [];
+    try {
+      const online = (this.mp.get?.(0, "onlinePlayers") as number[]) || [];
+      for (const actorId of online) {
+        try {
+          const cell = normalizeFormDesc(
+            String(this.mp.get?.(Number(actorId), "worldOrCellDesc") || ""),
+          );
+          if (cell !== want) continue;
+          const loc = this.mp.get?.(Number(actorId), "locationalData");
+          const pos = parsePos(loc);
+          if (pos) out.push(pos);
+        } catch {
+          /* ignore */
+        }
+      }
+    } catch {
+      return out;
+    }
+    return out;
+  }
+
+  private listPlayersInCellDetailed(cellDesc: string): Array<{
+    actorId: number;
+    pos: Vec3;
+  }> {
+    const want = normalizeFormDesc(cellDesc);
+    if (!want) return [];
+    const out: Array<{ actorId: number; pos: Vec3 }> = [];
+    try {
+      const online = (this.mp.get?.(0, "onlinePlayers") as number[]) || [];
+      for (const actorId of online) {
+        try {
+          const id = Number(actorId);
+          const cell = normalizeFormDesc(
+            String(this.mp.get?.(id, "worldOrCellDesc") || ""),
+          );
+          if (cell !== want) continue;
+          const loc = this.mp.get?.(id, "locationalData");
+          const pos = parsePos(loc);
+          if (pos) out.push({ actorId: id, pos });
+        } catch {
+          /* ignore */
+        }
+      }
+    } catch {
+      return out;
+    }
+    return out;
+  }
+
+  private readActorPos(formId: number): Vec3 | null {
+    try {
+      const loc = this.mp.get?.(formId, "locationalData");
+      const fromLoc = parsePos(loc);
+      if (fromLoc) return fromLoc;
+    } catch {
+      /* ignore */
+    }
+    try {
+      const pos = this.mp.get?.(formId, "pos");
+      if (Array.isArray(pos) && pos.length >= 3) {
+        const x = Number(pos[0]);
+        const y = Number(pos[1]);
+        const z = Number(pos[2]);
+        if ([x, y, z].every((n) => Number.isFinite(n))) return { x, y, z };
+      }
+    } catch {
+      /* ignore */
+    }
+    return null;
+  }
+
+  private readHosterId(formId: number): number | null {
+    try {
+      const h = this.mp.get?.(formId, "hoster");
+      if (typeof h === "number" && Number.isFinite(h) && h > 0) return h;
+      if (typeof h === "string" && h.trim()) {
+        const n = Number(h);
+        if (Number.isFinite(n) && n > 0) return n;
+      }
+    } catch {
+      /* property may not exist */
+    }
+    return null;
+  }
+
+  private mobSeenByAnyPlayerNeighbors(
+    formId: number,
+    players: Array<{ actorId: number }>,
+  ): boolean {
+    for (const p of players) {
+      try {
+        const neigh =
+          (this.mp.get?.(p.actorId, "actorNeighbors") as number[] | undefined) ??
+          [];
+        if (neigh.some((n) => Number(n) === formId)) return true;
+      } catch {
+        /* ignore */
+      }
+    }
+    return false;
+  }
+
+  private expectedPosForMob(
+    rt: GlobalDungeonRuntime,
+    mob: DungeonRunMobState,
+  ): Vec3 | null {
+    const anchors = this.presetCellAnchors.get(rt.dungeonId) || [];
+    const hit = anchors.find(
+      (a) =>
+        normalizeFormDesc(a.referenceFormDesc) ===
+        normalizeFormDesc(mob.anchorReference),
+    );
+    if (hit) {
+      return {
+        x: hit.position.x,
+        y: hit.position.y,
+        z: hit.position.z,
+      };
+    }
+    return null;
+  }
+
+  private resolveRecoveryConfig(rt: GlobalDungeonRuntime): MobRecoveryConfig {
+    return (
+      this.recoveryByDungeon.get(rt.dungeonId) ||
+      defaultMobRecoveryConfig(rt.progressive?.config.recovery)
+    );
+  }
+
+  /**
+   * Void → disable fallen actor + respawn at nearest in-cell anchor to players.
+   * Host stuck → nudge locationalData near nearest player (SkyMP has no setHoster).
+   */
+  private recoverPresetMobs(rt: GlobalDungeonRuntime): void {
+    if (rt.state !== "ACTIVE" || rt.mode !== "preset") return;
+    if (rt.pendingSpawn) return;
+    if (!rt.cellDesc || !this.presets) return;
+
+    const cfg = this.resolveRecoveryConfig(rt);
+    if (!cfg.enabled) return;
+
+    const now = this.clock.now();
+    const last = this.lastMobRecoveryAt.get(rt.dungeonId) ?? 0;
+    if (now - last < cfg.checkMs) return;
+    this.lastMobRecoveryAt.set(rt.dungeonId, now);
+
+    const players = this.listPlayersInCellDetailed(rt.cellDesc);
+    if (!players.length) return;
+    const playerPositions = players.map((p) => p.pos);
+    const allAnchors = this.presetCellAnchors.get(rt.dungeonId) || [];
+    const anchorPositions = allAnchors.map((a) => ({
+      x: a.position.x,
+      y: a.position.y,
+      z: a.position.z,
+    }));
+
+    const alive = rt.runMobs.filter(
+      (m) => m.generation === rt.generation && !m.dead,
+    );
+
+    for (const mob of alive) {
+      const expected =
+        this.expectedPosForMob(rt, mob) ||
+        this.mobRecoveryTrack.get(mob.formId)?.expected;
+      if (!expected) continue;
+
+      let track = this.mobRecoveryTrack.get(mob.formId);
+      if (!track || track.dungeonId !== rt.dungeonId) {
+        track = {
+          dungeonId: rt.dungeonId,
+          expected,
+          voidRecoveries: 0,
+        };
+        this.mobRecoveryTrack.set(mob.formId, track);
+      }
+
+      const actual = this.readActorPos(mob.formId);
+      if (!actual) continue;
+
+      // --- VOID recovery ---
+      if (
+        isVoidPosition({ actual, expected, config: cfg }) &&
+        track.voidRecoveries < cfg.maxVoidRecoveries
+      ) {
+        const recovered = this.respawnMobFromVoid(rt, mob, {
+          expected,
+          players: playerPositions,
+          anchors: anchorPositions,
+          track,
+        });
+        if (recovered) continue;
+      }
+
+      // --- HOST / subscription recovery ---
+      const hoster = this.readHosterId(mob.formId);
+      const nearby = anyPlayerNearby(
+        actual,
+        playerPositions,
+        cfg.hostNearbyDistance,
+      );
+      if (!nearby) {
+        track.missingHostSince = undefined;
+        continue;
+      }
+
+      const seen = this.mobSeenByAnyPlayerNeighbors(mob.formId, players);
+      if (hoster || seen) {
+        track.lastSeenInNeighborsAt = now;
+        track.missingHostSince = undefined;
+        continue;
+      }
+
+      if (track.missingHostSince == null) {
+        track.missingHostSince = now;
+        this.emit({
+          event: "dungeon_mob_host_missing",
+          level: "WARN",
+          dungeonId: rt.dungeonId,
+          generation: rt.generation,
+          formId: mob.formId,
+          templateId: mob.templateId,
+          hoster: hoster,
+        });
+      }
+
+      if (now - (track.missingHostSince || now) < cfg.hostMissingMs) continue;
+      if (
+        track.lastHostNudgeAt != null &&
+        now - track.lastHostNudgeAt < cfg.hostNudgeCooldownMs
+      ) {
+        continue;
+      }
+
+      const nudge = pickHostNudgePos({
+        current: actual,
+        players: playerPositions,
+        floorZ: expected.z,
+      });
+      try {
+        this.mp.set?.(mob.formId, "locationalData", {
+          cellOrWorldDesc: rt.cellDesc,
+          pos: [nudge.x, nudge.y, nudge.z],
+          rot: [0, 0, 0],
+        });
+        track.lastHostNudgeAt = now;
+        track.missingHostSince = now; // require another miss window before next
+        // Prefer nearest player as intended host target (logged; engine assigns on stream).
+        const nearestPlayer = players.reduce((best, p) =>
+          dist3(p.pos, nudge) < dist3(best.pos, nudge) ? p : best,
+        );
+        this.emit({
+          event: "dungeon_mob_host_reassign",
+          level: "WARN",
+          dungeonId: rt.dungeonId,
+          generation: rt.generation,
+          formId: mob.formId,
+          templateId: mob.templateId,
+          targetPlayerActorId: nearestPlayer.actorId,
+          nudgePos: [nudge.x, nudge.y, nudge.z],
+          reason: "missing_from_actorNeighbors",
+        });
+      } catch (err) {
+        this.emit({
+          event: "dungeon_mob_host_reassign_failed",
+          level: "ERROR",
+          dungeonId: rt.dungeonId,
+          formId: mob.formId,
+          error: String(err),
+        });
+      }
+    }
+  }
+
+  private respawnMobFromVoid(
+    rt: GlobalDungeonRuntime,
+    mob: DungeonRunMobState,
+    args: {
+      expected: Vec3;
+      players: Vec3[];
+      anchors: Vec3[];
+      track: {
+        dungeonId: string;
+        expected: Vec3;
+        voidRecoveries: number;
+        lastSeenInNeighborsAt?: number;
+        lastHostNudgeAt?: number;
+        missingHostSince?: number;
+      };
+    },
+  ): boolean {
+    if (!rt.cellDesc || !this.presets) return false;
+    const allAnchors = this.presetCellAnchors.get(rt.dungeonId) || [];
+    const anchor =
+      allAnchors.find(
+        (a) =>
+          normalizeFormDesc(a.referenceFormDesc) ===
+          normalizeFormDesc(mob.anchorReference),
+      ) || allAnchors[0];
+    if (!anchor) return false;
+
+    const safePos = pickVoidRecoveryPos({
+      expected: args.expected,
+      players: args.players,
+      anchors: args.anchors,
+    });
+
+    const oldFormId = mob.formId;
+    const result = this.spawner.spawnOne({
+      dungeonId: rt.dungeonId,
+      cellFormDesc: rt.cellDesc,
+      generation: rt.generation,
+      templateId: mob.templateId,
+      anchor: {
+        ...anchor,
+        position: { x: safePos.x, y: safePos.y, z: safePos.z },
+      },
+      resolveTemplate: (id) => this.presets!.requireTemplate(id),
+      resolveBaseFormId: (t) => parseBaseFormId(t),
+      requireConfirm: true,
+    });
+
+    if (!result.ok) {
+      this.emit({
+        event: "dungeon_mob_void_recover_failed",
+        level: "WARN",
+        dungeonId: rt.dungeonId,
+        generation: rt.generation,
+        formId: oldFormId,
+        templateId: mob.templateId,
+        reason: result.reason,
+      });
+      args.track.voidRecoveries += 1;
+      return false;
+    }
+
+    // Swap identity before disabling old (avoid reconcile treating disable as death).
+    this.mobRegistry.delete(oldFormId);
+    mob.formId = result.mob.formId;
+    this.mobRegistry.register(mob.formId, {
+      dungeonId: rt.dungeonId,
+      generation: mob.generation,
+      templateId: mob.templateId,
+    });
+    rt.requiredFormIds = rt.runMobs.map((m) => m.formId);
+    rt.aliveFormIds = rt.runMobs.filter((m) => !m.dead).map((m) => m.formId);
+
+    if (rt.progressive) {
+      const planned = rt.progressive.planned.find((p) => p.formId === oldFormId);
+      if (planned) {
+        planned.formId = mob.formId;
+        planned.status = "SPAWNED";
+      }
+    }
+
+    this.mobRecoveryTrack.delete(oldFormId);
+    this.mobRecoveryTrack.set(mob.formId, {
+      dungeonId: rt.dungeonId,
+      expected: safePos,
+      voidRecoveries: args.track.voidRecoveries + 1,
+    });
+
+    try {
+      this.mp.set?.(oldFormId, "isDisabled", true);
+    } catch {
+      /* ignore */
+    }
+
+    this.emit({
+      event: "dungeon_mob_void_recovered",
+      level: "WARN",
+      dungeonId: rt.dungeonId,
+      generation: rt.generation,
+      oldFormId,
+      newFormId: mob.formId,
+      templateId: mob.templateId,
+      recoveryPos: [safePos.x, safePos.y, safePos.z],
+      voidRecoveries: args.track.voidRecoveries + 1,
+    });
+    return true;
+  }
+
+  private evaluateProgressiveSpawn(
+    rt: GlobalDungeonRuntime,
+    opts?: { force?: boolean },
+  ): void {
+    if (rt.state !== "ACTIVE" || rt.spawnMode !== "progressive") return;
+    if (!rt.progressive || !rt.runPlan || !rt.cellDesc) return;
+    if (!this.presets) return;
+
+    const now = this.clock.now();
+    const cfg = rt.progressive.config;
+    if (
+      !opts?.force &&
+      rt.progressive.lastEvalAt != null &&
+      now - rt.progressive.lastEvalAt < cfg.spawnCheckMs
+    ) {
+      return;
+    }
+    rt.progressive.lastEvalAt = now;
+
+    const isDisabled = (formId: number): boolean => {
+      try {
+        return this.mp.get?.(formId, "isDisabled") === true;
+      } catch {
+        return false;
+      }
+    };
+
+    const activeAlive = countActiveAlivePlanned(
+      rt.progressive.planned,
+      rt.runMobs,
+      isDisabled,
+    );
+    const playerPositions = this.listPlayerPositionsInCell(rt.cellDesc);
+    // Without player positions (tests/eager), treat as origin so nearest anchors win.
+    const positions =
+      playerPositions.length > 0 ? playerPositions : [{ x: 0, y: 0, z: 0 }];
+
+    const allAnchors = this.presetCellAnchors.get(rt.dungeonId) || [];
+    const anchorsByRef = buildAnchorsByRef(allAnchors);
+    const selection = selectProgressiveSpawnSlots({
+      planned: rt.progressive.planned,
+      anchorsByRef,
+      playerPositions: positions,
+      maxActiveMobs: cfg.maxActiveMobs,
+      activeAliveCount: activeAlive,
+      config: cfg,
+    });
+
+    if (selection.usedFallback) {
+      this.emit({
+        event: "dungeon_progressive_spawn_fallback",
+        level: "DEBUG",
+        dungeonId: rt.dungeonId,
+        generation: rt.generation,
+        slots: selection.slots,
+        activeAlive,
+        pending: rt.progressive.planned.filter((p) => p.status === "PENDING")
+          .length,
+      });
+    }
+
+    if (!selection.slots.length) {
+      this.emitProgressiveSummaryIfChanged(rt, activeAlive);
+      return;
+    }
+
+    let batchSpawned = 0;
+    for (const slot of selection.slots) {
+      const planned = rt.progressive.planned.find((p) => p.slot === slot);
+      if (!planned || planned.status !== "PENDING") continue;
+      const anchor = anchorsByRef.get(
+        normalizeFormDesc(planned.anchorReference),
+      );
+      if (!anchor) {
+        planned.spawnRetries += 1;
+        if (planned.spawnRetries > cfg.maxSpawnRetries) {
+          planned.status = "FAILED";
+          this.failProgressiveDungeon(rt, `anchor_missing:${planned.anchorReference}`);
+          return;
+        }
+        continue;
+      }
+
+      const nearestDist =
+        playerPositions.length > 0
+          ? Math.min(
+              ...playerPositions.map((p) =>
+                Math.hypot(
+                  p.x - anchor.position.x,
+                  p.y - anchor.position.y,
+                  p.z - anchor.position.z,
+                ),
+              ),
+            )
+          : null;
+
+      const result = this.spawner.spawnOne({
+        dungeonId: rt.dungeonId,
+        cellFormDesc: rt.cellDesc,
+        generation: rt.generation,
+        templateId: planned.templateId,
+        anchor,
+        resolveTemplate: (id) => this.presets!.requireTemplate(id),
+        resolveBaseFormId: (t) => parseBaseFormId(t),
+        requireConfirm: true,
+        distanceToNearestPlayer: nearestDist,
+      });
+
+      if (!result.ok) {
+        planned.spawnRetries += 1;
+        this.emit({
+          event: "dungeon_progressive_spawn_retry",
+          level: "WARN",
+          dungeonId: rt.dungeonId,
+          generation: rt.generation,
+          slot: planned.slot,
+          retries: planned.spawnRetries,
+          reason: result.reason,
+        });
+        if (planned.spawnRetries > cfg.maxSpawnRetries) {
+          planned.status = "FAILED";
+          this.failProgressiveDungeon(
+            rt,
+            `spawn_retries_exhausted:${planned.anchorReference}:${result.reason}`,
+          );
+          return;
+        }
+        continue;
+      }
+
+      planned.status = "SPAWNED";
+      planned.formId = result.mob.formId;
+      const mob: DungeonRunMobState = {
+        formId: result.mob.formId,
+        templateId: result.mob.templateId,
+        anchorReference: result.mob.anchorReference,
+        generation: rt.generation,
+        dead: false,
+        baseFormDesc: result.mob.baseFormDesc,
+        tier: planned.tier,
+        rank: planned.rank,
+      };
+      this.mobRegistry.register(mob.formId, {
+        dungeonId: rt.dungeonId,
+        generation: mob.generation,
+        templateId: mob.templateId,
+      });
+      rt.runMobs.push(mob);
+      rt.requiredFormIds = rt.runMobs.map((m) => m.formId);
+      rt.aliveFormIds = rt.runMobs.filter((m) => !m.dead).map((m) => m.formId);
+      batchSpawned += 1;
+    }
+
+    if (batchSpawned > 0) {
+      const pending = rt.progressive.planned.filter(
+        (p) => p.status === "PENDING",
+      ).length;
+      const totalSpawned = rt.progressive.planned.filter(
+        (p) => p.status === "SPAWNED" || p.status === "DONE",
+      ).length;
+      this.emit({
+        event: "dungeon_progressive_spawn_batch",
+        dungeonId: rt.dungeonId,
+        generation: rt.generation,
+        spawnedThisBatch: batchSpawned,
+        pending,
+        activeAlive: countActiveAlivePlanned(
+          rt.progressive.planned,
+          rt.runMobs,
+          isDisabled,
+        ),
+        totalSpawned,
+        targetMobCount: rt.runPlan.totalMobs,
+      });
+      this.auditAndSuppressGhostActors(rt);
+    }
+
+    this.emitProgressiveSummaryIfChanged(
+      rt,
+      countActiveAlivePlanned(rt.progressive.planned, rt.runMobs, isDisabled),
+    );
+  }
+
+  private emitProgressiveSummaryIfChanged(
+    rt: GlobalDungeonRuntime,
+    activeAlive: number,
+  ): void {
+    if (!rt.progressive || !rt.runPlan) return;
+    const planned = rt.progressive.planned;
+    const dead = rt.runMobs.filter(
+      (m) => m.generation === rt.generation && m.dead,
+    ).length;
+    const pending = planned.filter((p) => p.status === "PENDING").length;
+    const totalSpawned = planned.filter(
+      (p) => p.status === "SPAWNED" || p.status === "DONE",
+    ).length;
+    const disabledCorpses = planned.filter(
+      (p) => p.status === "DONE" || (p.cleanupAt != null && p.formId != null),
+    ).length;
+    const key = progressiveSummaryKey({
+      target: rt.runPlan.totalMobs,
+      spawned: totalSpawned,
+      alive: activeAlive,
+      dead,
+      pending,
+      disabledCorpses,
+    });
+    if (key === rt.progressive.lastSummaryKey) return;
+    rt.progressive.lastSummaryKey = key;
+    this.emit({
+      event: "dungeon_progressive_summary",
+      dungeonId: rt.dungeonId,
+      generation: rt.generation,
+      target: rt.runPlan.totalMobs,
+      spawned: totalSpawned,
+      alive: activeAlive,
+      dead,
+      pending,
+      disabledCorpses,
+    });
+  }
+
+  private failProgressiveDungeon(rt: GlobalDungeonRuntime, reason: string): void {
+    rt.state = "INVALID";
+    rt.invalidReason = reason;
+    this.emit({
+      event: "dungeon_invalid",
+      level: "ERROR",
+      dungeonId: rt.dungeonId,
+      generation: rt.generation,
+      reason,
+      spawnMode: "progressive",
+    });
+  }
+
+  private processProgressiveCorpseCleanup(rt: GlobalDungeonRuntime): void {
+    if (!rt.progressive || rt.state !== "ACTIVE") return;
+    const now = this.clock.now();
+    for (const p of rt.progressive.planned) {
+      if (p.status !== "SPAWNED" || p.cleanupAt == null || p.formId == null) {
+        continue;
+      }
+      if (now < p.cleanupAt) continue;
+      const mob = rt.runMobs.find((m) => m.formId === p.formId);
+      if (!mob?.dead) {
+        p.cleanupAt = undefined;
+        continue;
+      }
+      try {
+        this.mp.set?.(p.formId, "isDisabled", true);
+        p.status = "DONE";
+        p.cleanupAt = undefined;
+        this.emit({
+          event: "dungeon_progressive_corpse_cleanup",
+          dungeonId: rt.dungeonId,
+          generation: rt.generation,
+          formId: p.formId,
+        });
+      } catch {
+        /* ignore */
+      }
+    }
+  }
+
+  private scheduleProgressiveCorpseCleanup(
+    rt: GlobalDungeonRuntime,
+    formId: number,
+  ): void {
+    if (!rt.progressive) return;
+    const planned = rt.progressive.planned.find((p) => p.formId === formId);
+    if (!planned) return;
+    const delayMs =
+      rt.progressive.config.corpseCleanupDelaySeconds * 1000;
+    planned.cleanupAt = this.clock.now() + delayMs;
+  }
+
   /** Spawn all planned mobs for the generation (fill-all). */
   private spawnPresetGeneration(
     rt: GlobalDungeonRuntime,
@@ -1162,7 +2375,10 @@ export class GlobalDungeonManager {
       })),
     );
 
-    for (const a of anchors) {
+    // Suppress every catalog ACHR for the CELL before placing Crows mobs.
+    const vanillaAnchors =
+      this.presetVanillaAnchors.get(rt.dungeonId) || allAnchors;
+    for (const a of vanillaAnchors) {
       this.pendingSuppression.trySuppress(rt.dungeonId, a.referenceFormDesc);
     }
 
@@ -1210,6 +2426,8 @@ export class GlobalDungeonManager {
     rt.selectedAnchorRefs = anchors.map((a) =>
       normalizeFormDesc(a.referenceFormDesc),
     );
+
+    this.auditAndSuppressGhostActors(rt);
 
     this.emit({
       event: "dungeon_mobs_spawned",
@@ -1271,6 +2489,12 @@ export class GlobalDungeonManager {
 
     void this.reportPresetXp(rt, mob, killerId);
 
+    if (rt.spawnMode === "progressive") {
+      this.scheduleProgressiveCorpseCleanup(rt, formId);
+      // Refill slots immediately when capacity frees (still throttled unless force).
+      this.evaluateProgressiveSpawn(rt, { force: true });
+    }
+
     const current = rt.runMobs.filter((m) => m.generation === rt.generation);
     if (!current.length || !current.every((m) => m.dead)) {
       return;
@@ -1281,15 +2505,31 @@ export class GlobalDungeonManager {
 
   /**
    * Some placed actors die without a reliable onDeath callback.
-   * Poll isDead on ACTIVE run mobs so CLEAR is not stuck forever.
+   * Poll isDead / isDisabled on ACTIVE run mobs so CLEAR is not stuck forever.
+   * isDisabled on a runMob is treated as gone — runMobs must never be suppressed
+   * while ACTIVE; if they are, chests would stay locked forever.
    */
   private reconcilePresetDeaths(rt: GlobalDungeonRuntime): void {
     if (rt.state !== "ACTIVE" || rt.mode !== "preset") return;
     if (rt.pendingSpawn) return;
+    // Progressive: only spawned runMobs — never planned PENDING slots.
 
     for (const mob of rt.runMobs) {
       if (mob.generation !== rt.generation || mob.dead) continue;
-      if (!isActorDead(this.mp, mob.formId)) continue;
+
+      let reason: string | null = null;
+      if (isActorDead(this.mp, mob.formId)) {
+        reason = "isDead_without_onDeath";
+      } else {
+        try {
+          if (this.mp.get?.(mob.formId, "isDisabled") === true) {
+            reason = "isDisabled_without_onDeath";
+          }
+        } catch {
+          /* ignore */
+        }
+      }
+      if (!reason) continue;
 
       this.emit({
         event: "dungeon_death_reconciled",
@@ -1298,7 +2538,7 @@ export class GlobalDungeonManager {
         generation: rt.generation,
         formId: mob.formId,
         templateId: mob.templateId,
-        reason: "isDead_without_onDeath",
+        reason,
       });
       this.onPresetMobDeath(mob.formId, rt.dungeonId, 0);
     }
@@ -1578,7 +2818,7 @@ export class GlobalDungeonManager {
         if (kind === "stash") this.persistStashBaselines();
         // Late discovery after all mobs died — finish CLEAR + rewards.
         if (rt?.awaitingRewardContainers) {
-          this.clearDungeon(rt);
+          this.finishClearWithRewards(rt, { allowEmptyMobs: true });
         }
       }
       return;
@@ -1601,11 +2841,54 @@ export class GlobalDungeonManager {
     // Lazy dungeons with no spawn yet are not clearable.
     if (rt.pendingSpawn) return;
     if (rt.mode === "preset") {
-      const current = rt.runMobs.filter((m) => m.generation === rt.generation);
-      if (!current.length || !current.every((m) => m.dead)) return;
-      if (rt.runPlan && current.length < rt.runPlan.totalMobs) return;
+      if (rt.spawnMode === "progressive" && rt.progressive && rt.runPlan) {
+        if (
+          !progressiveClearReady({
+            targetMobCount: rt.runPlan.totalMobs,
+            planned: rt.progressive.planned,
+            runMobs: rt.runMobs,
+            generation: rt.generation,
+          })
+        ) {
+          return;
+        }
+      } else {
+        const current = rt.runMobs.filter((m) => m.generation === rt.generation);
+        if (!current.length || !current.every((m) => m.dead)) return;
+        if (rt.runPlan && current.length < rt.runPlan.totalMobs) return;
+      }
     } else if (rt.aliveFormIds.length !== 0) {
       return;
+    }
+
+    this.finishClearWithRewards(rt);
+  }
+
+  /** Apply rewards + transition ACTIVE → CLEARED (shared by normal clear and force-clear). */
+  private finishClearWithRewards(
+    rt: GlobalDungeonRuntime,
+    opts?: { allowEmptyMobs?: boolean },
+  ): void {
+    if (rt.state !== "ACTIVE") return;
+    if (rt.pendingSpawn) return;
+
+    if (!opts?.allowEmptyMobs && rt.mode === "preset") {
+      if (rt.spawnMode === "progressive" && rt.progressive && rt.runPlan) {
+        if (
+          !progressiveClearReady({
+            targetMobCount: rt.runPlan.totalMobs,
+            planned: rt.progressive.planned,
+            runMobs: rt.runMobs,
+            generation: rt.generation,
+          })
+        ) {
+          return;
+        }
+      } else {
+        const current = rt.runMobs.filter((m) => m.generation === rt.generation);
+        if (!current.length || !current.every((m) => m.dead)) return;
+        if (rt.runPlan && current.length < rt.runPlan.totalMobs) return;
+      }
     }
 
     // Rewards MUST be written while containers are still locked (ACTIVE).
@@ -1901,7 +3184,7 @@ export class GlobalDungeonManager {
 
       // REPLACE inventory with reward entries (baseline kept separately for RESET).
       for (const cr of generated.containerRewards) {
-        writeInventory(this.mp.set, cr.containerId, {
+        writeInventory(this.mp, cr.containerId, {
           entries: cr.entries.map((e) => ({
             baseId: e.baseId,
             count: e.count,
@@ -1989,6 +3272,9 @@ export class GlobalDungeonManager {
       .map((m) => m.formId);
     this.spawner.cleanupMobs(oldIds);
     this.mobRegistry.clearDungeon(rt.dungeonId, previousGeneration);
+    for (const id of oldIds) {
+      this.mobRecoveryTrack.delete(id);
+    }
 
     // Reset explicit stashes
     let containerFail = false;
@@ -2046,6 +3332,7 @@ export class GlobalDungeonManager {
     rt.aliveFormIds = [];
     rt.deathGeneration = {};
     rt.runPlan = undefined;
+    rt.progressive = undefined;
 
     // Random mode: roll a new theme for this generation (anti-repeat via lastPresetId).
     // Fixed mode: re-plan fill-all composition with same theme.
@@ -2101,6 +3388,82 @@ export class GlobalDungeonManager {
       for (const a of planned.selectedAnchors) {
         this.pendingSuppression.trySuppress(rt.dungeonId, a.referenceFormDesc);
       }
+
+      const spawnMode =
+        this.spawnModeByDungeon.get(rt.dungeonId) ?? "fill_all";
+      rt.spawnMode = spawnMode;
+      if (spawnMode === "progressive") {
+        const cfg =
+          this.progressiveCfgByDungeon.get(rt.dungeonId) ||
+          defaultProgressiveSpawnConfig();
+        this.recoveryByDungeon.set(
+          rt.dungeonId,
+          defaultMobRecoveryConfig(cfg.recovery),
+        );
+        rt.progressive = {
+          config: cfg,
+          planned: this.buildPlannedMobs(planned.runPlan),
+        };
+        this.emit({
+          event: "dungeon_progressive_plan",
+          dungeonId: rt.dungeonId,
+          generation: rt.generation,
+          difficulty: rt.difficulty ?? null,
+          presetId: rt.presetId,
+          anchorCount: planned.runPlan.anchorCount,
+          targetMobCount: planned.runPlan.totalMobs,
+          maxActiveMobs: cfg.maxActiveMobs,
+        });
+      }
+    }
+
+    const spawnMode = rt.spawnMode ?? "fill_all";
+    const lazy = this.lazySpawnByDungeon.get(rt.dungeonId) === true;
+
+    if (spawnMode === "progressive") {
+      if (lazy) {
+        rt.pendingSpawn = true;
+        rt.state = "ACTIVE";
+        rt.startedAt = this.clock.now();
+        this.emit({
+          event: "dungeon_reset_completed",
+          dungeonId: rt.dungeonId,
+          generation: rt.generation,
+          mode: "preset",
+          spawnMode,
+          presetId: rt.presetId,
+          difficulty: rt.difficulty,
+          mobCount: 0,
+          pendingSpawn: true,
+        });
+        return;
+      }
+      this.evaluateProgressiveSpawn(rt, { force: true });
+      if (rt.state === "INVALID") return;
+      rt.state = "ACTIVE";
+      rt.startedAt = this.clock.now();
+      this.emit({
+        event: "dungeon_reset_completed",
+        dungeonId: rt.dungeonId,
+        generation: rt.generation,
+        mode: "preset",
+        spawnMode,
+        presetId: rt.presetId,
+        difficulty: rt.difficulty,
+        mobCount: rt.runMobs.length,
+      });
+      this.emit({
+        event: "dungeon_active",
+        dungeonId: rt.dungeonId,
+        generation: rt.generation,
+        mode: "preset",
+        spawnMode,
+        preset: rt.presetId,
+        difficulty: rt.difficulty,
+        mobCount: rt.runMobs.length,
+        targetMobCount: rt.runPlan?.totalMobs ?? null,
+      });
+      return;
     }
 
     const spawned = this.spawnPresetGeneration(rt);

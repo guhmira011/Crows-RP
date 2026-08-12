@@ -4,11 +4,22 @@ import type { SkyMpDungeonApi } from "./types";
 
 export type SuppressionLogFn = (payload: Record<string, unknown>) => void;
 
+export type SuppressResult = {
+  /** Disable call succeeded (or actor already tracked as suppressed+disabled). */
+  ok: boolean;
+  /** isDisabled flipped false→true this call (new suppress or SkyMP re-enabled). */
+  changed: boolean;
+  /** First time this key entered the suppressed set. */
+  newly: boolean;
+};
+
 /**
  * Best-effort vanilla ACHR suppression. Pending refs do NOT invalidate dungeons.
  * Passes original FormDesc casing to SkyMP (load order is case-sensitive).
  *
- * SkyMP may re-enable refs after pop-in — reinforce() re-applies isDisabled.
+ * SkyMP may re-enable refs after pop-in — reinforce() re-applies isDisabled
+ * only when currently enabled (never toggle enable→disable in steady-state;
+ * that reintroduces ghosts into the MP sync grid and desyncs clients).
  */
 export class PendingVanillaSuppressionQueue {
   private readonly pending = new Map<string, PendingVanillaSuppression>();
@@ -29,9 +40,9 @@ export class PendingVanillaSuppressionQueue {
     const original = String(referenceFormDesc || "").trim();
     const k = this.key(dungeonId, original);
     if (this.suppressed.has(k)) {
-      // Re-apply in case SkyMP re-enabled the ACHR after discovery/pop-in.
+      // Re-apply only if SkyMP re-enabled the ACHR (no enable→disable toggle).
       const formId = this.suppressedFormIds.get(k);
-      if (formId != null) this.applyDisabled(formId);
+      if (formId != null) this.ensureDisabled(formId);
       return true;
     }
 
@@ -48,16 +59,19 @@ export class PendingVanillaSuppressionQueue {
       return false;
     }
 
-    return this.disable(dungeonId, original, formId);
+    return this.disable(dungeonId, original, formId).ok;
   }
 
-  /** Re-apply isDisabled for all resolved suppressions of a dungeon. */
+  /**
+   * Re-apply isDisabled for resolved suppressions that SkyMP re-enabled.
+   * Does not toggle already-disabled actors (avoids MP sync-grid desync).
+   */
   reinforce(dungeonId: string): number {
     let n = 0;
     const prefix = `${dungeonId}::`;
     for (const [k, formId] of this.suppressedFormIds) {
       if (!k.startsWith(prefix)) continue;
-      if (this.applyDisabled(formId)) n += 1;
+      if (this.ensureDisabled(formId).changed) n += 1;
     }
     return n;
   }
@@ -73,9 +87,15 @@ export class PendingVanillaSuppressionQueue {
   }
 
   /** Disable an arbitrary actor in a dungeon cell (extra vanilla not in catalog). */
-  suppressFormId(dungeonId: string, formId: number, referenceHint?: string): boolean {
+  suppressFormId(
+    dungeonId: string,
+    formId: number,
+    referenceHint?: string,
+  ): SuppressResult {
     const id = Number(formId);
-    if (!Number.isFinite(id) || id <= 0) return false;
+    if (!Number.isFinite(id) || id <= 0) {
+      return { ok: false, changed: false, newly: false };
+    }
     const hint = referenceHint || `formid:${id.toString(16)}`;
     const k = this.key(dungeonId, hint);
     return this.disable(dungeonId, hint, id, k);
@@ -88,7 +108,7 @@ export class PendingVanillaSuppressionQueue {
       if (filterDungeonId && item.dungeonId !== filterDungeonId) continue;
       const formId = this.resolve(item.referenceFormDesc);
       if (formId == null) continue;
-      if (this.disable(item.dungeonId, item.referenceFormDesc, formId)) {
+      if (this.disable(item.dungeonId, item.referenceFormDesc, formId).ok) {
         this.pending.delete(k);
         resolved += 1;
       }
@@ -126,23 +146,24 @@ export class PendingVanillaSuppressionQueue {
     }
   }
 
-  private applyDisabled(formId: number): boolean {
+  /**
+   * Steady-state disable: if already disabled, leave it alone.
+   * If enabled (or unknown), set isDisabled=true once — never re-enable first.
+   */
+  private ensureDisabled(formId: number): { ok: boolean; changed: boolean } {
     try {
-      if (!this.mp.set) return false;
-      // SkyMP Disable() early-returns when already disabled and skips
-      // RemoveFromGridAndUnsubscribeAll. Toggle enable→disable so pop-in /
-      // hoster AI actually drop the ACHR from the sync grid.
+      if (!this.mp.set) return { ok: false, changed: false };
+      let already = false;
       try {
-        if (this.mp.get?.(formId, "isDisabled") === true) {
-          this.mp.set(formId, "isDisabled", false);
-        }
+        already = this.mp.get?.(formId, "isDisabled") === true;
       } catch {
-        // best-effort toggle
+        already = false;
       }
+      if (already) return { ok: true, changed: false };
       this.mp.set(formId, "isDisabled", true);
-      return true;
+      return { ok: true, changed: true };
     } catch {
-      return false;
+      return { ok: false, changed: false };
     }
   }
 
@@ -151,11 +172,13 @@ export class PendingVanillaSuppressionQueue {
     reference: string,
     formId: number,
     keyOverride?: string,
-  ): boolean {
+  ): SuppressResult {
     const k = keyOverride || this.key(dungeonId, reference);
-    if (!this.applyDisabled(formId)) return false;
+    const newly = !this.suppressed.has(k);
+    const result = this.ensureDisabled(formId);
+    if (!result.ok) return { ok: false, changed: false, newly: false };
     this.suppressedFormIds.set(k, formId);
-    if (!this.suppressed.has(k)) {
+    if (newly) {
       this.suppressed.add(k);
       this.log({
         event: "dungeon_anchor_suppressed",
@@ -165,6 +188,6 @@ export class PendingVanillaSuppressionQueue {
       });
     }
     this.pending.delete(k);
-    return true;
+    return { ok: true, changed: result.changed, newly };
   }
 }

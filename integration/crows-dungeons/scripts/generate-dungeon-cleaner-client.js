@@ -157,11 +157,7 @@ const js = `/**
         try {
           if (typeof ac.blockActivation === "function") ac.blockActivation(true);
         } catch (_) {}
-        try {
-          if (typeof ac.delete === "function" && !(ac.isInDialogueWithPlayer && ac.isInDialogueWithPlayer())) {
-            ac.delete();
-          }
-        } catch (_) {}
+        // Do NOT ac.delete() — local-only delete desyncs multiplayer (A cleans, B still sees).
       }
       return true;
     } catch (_) {

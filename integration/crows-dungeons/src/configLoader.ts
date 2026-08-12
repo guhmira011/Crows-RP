@@ -5,7 +5,10 @@ import type {
   DungeonConfig,
   DungeonsFileConfig,
   DungeonMode,
+  SpawnMode,
+  ProgressiveSpawnConfig,
 } from "./types";
+import { defaultProgressiveSpawnConfig } from "./ProgressiveSpawnScheduler";
 
 export function defaultDungeonConfigPath(configRoot?: string): string {
   const root = configRoot || path.join(__dirname, "..", "..");
@@ -36,7 +39,39 @@ export function loadDungeonsFile(filePath: string): DungeonsFileConfig {
   return {
     dungeons: list,
     autoPreset: normalizeAutoPreset(obj.autoPreset),
+    dungeonOverrides: normalizeDungeonOverrides(obj.dungeonOverrides),
   };
+}
+
+function normalizeSpawnMode(raw: unknown): SpawnMode {
+  return raw === "progressive" ? "progressive" : "fill_all";
+}
+
+function normalizeProgressiveSpawn(
+  raw: Partial<ProgressiveSpawnConfig> | undefined,
+): ProgressiveSpawnConfig | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  return defaultProgressiveSpawnConfig(raw);
+}
+
+function normalizeDungeonOverrides(
+  raw: DungeonsFileConfig["dungeonOverrides"],
+): DungeonsFileConfig["dungeonOverrides"] | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const out: NonNullable<DungeonsFileConfig["dungeonOverrides"]> = {};
+  for (const [id, ov] of Object.entries(raw)) {
+    if (!ov || typeof ov !== "object") continue;
+    out[id] = {
+      spawnMode: ov.spawnMode ? normalizeSpawnMode(ov.spawnMode) : undefined,
+      progressiveSpawn: normalizeProgressiveSpawn(ov.progressiveSpawn),
+      lazySpawn: typeof ov.lazySpawn === "boolean" ? ov.lazySpawn : undefined,
+      enabled: typeof ov.enabled === "boolean" ? ov.enabled : undefined,
+      excludeAnchorRefs: Array.isArray(ov.excludeAnchorRefs)
+        ? ov.excludeAnchorRefs.filter((x): x is string => typeof x === "string")
+        : undefined,
+    };
+  }
+  return Object.keys(out).length ? out : undefined;
 }
 
 function normalizeAutoPreset(
@@ -65,6 +100,8 @@ function normalizeAutoPreset(
     blockAllContainersInCell: ap.blockAllContainersInCell !== false,
     holdNativeRespawn: ap.holdNativeRespawn !== false,
     lazySpawn: ap.lazySpawn !== false,
+    spawnMode: normalizeSpawnMode(ap.spawnMode),
+    progressiveSpawn: normalizeProgressiveSpawn(ap.progressiveSpawn),
     reset: {
       delaySeconds: ap.reset?.delaySeconds ?? 120,
       requireEmptyCell: ap.reset?.requireEmptyCell !== false,
@@ -127,6 +164,11 @@ export function normalizeDungeon(d: DungeonConfig): DungeonConfig {
       : undefined,
     lazySpawn: d.lazySpawn === true,
     fillAllAnchors: d.fillAllAnchors === true,
+    spawnMode: normalizeSpawnMode(d.spawnMode),
+    progressiveSpawn: normalizeProgressiveSpawn(d.progressiveSpawn),
+    excludeAnchorRefs: Array.isArray(d.excludeAnchorRefs)
+      ? d.excludeAnchorRefs.filter((x): x is string => typeof x === "string")
+      : undefined,
   };
 }
 

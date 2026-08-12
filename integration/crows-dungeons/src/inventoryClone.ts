@@ -30,22 +30,42 @@ export function cloneInventory(raw: unknown): InventorySnapshot {
 }
 
 export function readInventory(
-  get: ((formId: number, prop: string) => unknown) | undefined,
+  mpOrGet:
+    | { get?: (formId: number, propertyName: string) => unknown }
+    | ((formId: number, prop: string) => unknown)
+    | undefined,
   formId: number,
 ): InventorySnapshot {
   try {
-    const raw = get?.(formId, "inventory");
+    const raw =
+      typeof mpOrGet === "function"
+        ? mpOrGet(formId, "inventory")
+        : mpOrGet?.get?.(formId, "inventory");
     return cloneInventory(raw ?? { entries: [] });
   } catch {
     return { entries: [] };
   }
 }
 
+/**
+ * Write inventory via mp.set. Prefer passing the mp object (not mp.set)
+ * so native SkyMP bindings keep their receiver — unbound mp.set throws
+ * TypeError: Illegal invocation.
+ */
 export function writeInventory(
-  set: ((formId: number, prop: string, value: unknown) => void) | undefined,
+  mpOrSet:
+    | { set?: (formId: number, propertyName: string, value: unknown) => void }
+    | ((formId: number, prop: string, value: unknown) => void)
+    | undefined,
   formId: number,
   snapshot: InventorySnapshot,
 ): void {
-  if (!set) throw new Error("mp.set unavailable");
-  set(formId, "inventory", cloneInventory(snapshot));
+  const payload = cloneInventory(snapshot);
+  if (!mpOrSet) throw new Error("mp.set unavailable");
+  if (typeof mpOrSet === "function") {
+    mpOrSet(formId, "inventory", payload);
+    return;
+  }
+  if (!mpOrSet.set) throw new Error("mp.set unavailable");
+  mpOrSet.set(formId, "inventory", payload);
 }
