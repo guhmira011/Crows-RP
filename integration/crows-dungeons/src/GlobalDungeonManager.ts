@@ -511,6 +511,13 @@ export class GlobalDungeonManager {
       }
     }
 
+    // Reconcile missed onDeath even if the player briefly left the cell.
+    for (const rt of this.runtimes.values()) {
+      if (rt.mode !== "preset") continue;
+      if (rt.state !== "ACTIVE") continue;
+      this.reconcilePresetDeaths(rt);
+    }
+
     // Legacy / any dungeon with blockAllContainersInCell + players.
     for (const rt of this.runtimes.values()) {
       if (rt.mode === "preset") continue;
@@ -1270,6 +1277,31 @@ export class GlobalDungeonManager {
     }
 
     this.clearDungeon(rt);
+  }
+
+  /**
+   * Some placed actors die without a reliable onDeath callback.
+   * Poll isDead on ACTIVE run mobs so CLEAR is not stuck forever.
+   */
+  private reconcilePresetDeaths(rt: GlobalDungeonRuntime): void {
+    if (rt.state !== "ACTIVE" || rt.mode !== "preset") return;
+    if (rt.pendingSpawn) return;
+
+    for (const mob of rt.runMobs) {
+      if (mob.generation !== rt.generation || mob.dead) continue;
+      if (!isActorDead(this.mp, mob.formId)) continue;
+
+      this.emit({
+        event: "dungeon_death_reconciled",
+        level: "WARN",
+        dungeonId: rt.dungeonId,
+        generation: rt.generation,
+        formId: mob.formId,
+        templateId: mob.templateId,
+        reason: "isDead_without_onDeath",
+      });
+      this.onPresetMobDeath(mob.formId, rt.dungeonId, 0);
+    }
   }
 
   private async reportPresetXp(

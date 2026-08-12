@@ -72,6 +72,7 @@ function makePresets() {
 function createMp(): SkyMpDungeonApi & {
   disabled: Set<number>;
   placed: number[];
+  dead: Set<number>;
   inventories: Record<number, { entries: Array<Record<string, unknown>> }>;
 } {
   const ids: Record<string, number> = {
@@ -89,11 +90,13 @@ function createMp(): SkyMpDungeonApi & {
       0xc001: { entries: [{ baseId: 1, count: 1, name: "VanillaBaseline" }] },
     };
   const privateProps: Record<number, Record<string, unknown>> = {};
+  const dead = new Set<number>();
 
   return {
     disabled,
     placed,
     inventories,
+    dead,
     getIdFromDesc(desc: string) {
       const key = String(desc).toLowerCase();
       if (key in ids) return ids[key]!;
@@ -109,7 +112,7 @@ function createMp(): SkyMpDungeonApi & {
     },
     get(formId, prop) {
       if (formId === 0 && prop === "onlinePlayers") return [];
-      if (prop === "isDead") return false;
+      if (prop === "isDead") return dead.has(formId);
       if (prop === "isDisabled") return disabled.has(formId);
       if (prop === "inventory") return inventories[formId] ?? { entries: [] };
       if (prop === "worldOrCellDesc") return "b6be6:skyrim.esm";
@@ -120,6 +123,7 @@ function createMp(): SkyMpDungeonApi & {
     },
     set(formId, prop, value) {
       if (prop === "isDisabled" && value === true) disabled.add(Number(formId));
+      if (prop === "isDead" && value === true) dead.add(Number(formId));
       if (prop === "inventory") {
         inventories[formId] = value as (typeof inventories)[number];
       }
@@ -242,6 +246,24 @@ describe("fill-all lifecycle (no waves)", () => {
     assert.equal(manager.getLootAccess().canActivateStash(0xc001, 1), true);
     const inv = readInventory(mp.get, 0xc001);
     assert.notEqual(inv.entries[0]?.name, "VanillaBaseline");
+  });
+
+  it("missed onDeath is reconciled via isDead poll on tick", () => {
+    const { manager, rt, events, mp } = setupFillAll({ anchors: 4 });
+    const last = rt.runMobs[rt.runMobs.length - 1]!;
+    for (const m of rt.runMobs.slice(0, -1)) {
+      manager.onActorDeath(m.formId, 0xff000001);
+    }
+    assert.equal(rt.state, "ACTIVE");
+    assert.equal(rt.aliveFormIds.length, 1);
+
+    // World says dead, but onDeath never fired.
+    mp.dead.add(last.formId);
+    manager.tick();
+
+    assert.ok(events.some((e) => e.event === "dungeon_death_reconciled"));
+    assert.equal(rt.state, "CLEARED");
+    assert.equal(manager.getLootAccess().canActivateStash(0xc001, 1), true);
   });
 
   it("no wave state / timer fields", () => {
