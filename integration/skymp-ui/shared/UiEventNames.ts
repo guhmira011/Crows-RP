@@ -21,6 +21,36 @@ export const UiEventNames = {
   ProgressionAllocateVital: "progression:allocate:vital",
   ProgressionApply: "progression:apply",
   ProgressionRequest: "progression:request",
+  TradeUpdate: "trade:update",
+  TradeInvite: "trade:invite",
+  TradeError: "trade:error",
+  TradeRequest: "trade:request",
+  TradeAccept: "trade:accept",
+  TradeDecline: "trade:decline",
+  TradeAdd: "trade:add",
+  TradeRemove: "trade:remove",
+  TradeConfirm: "trade:confirm",
+  TradeCancel: "trade:cancel",
+  TradeGet: "trade:get",
+  TradeUiClosed: "trade:ui:closed",
+  TradeHotkey: "trade:hotkey",
+  /** Server → client: tocar IdleGive após settlement. */
+  TradePlayIdle: "trade:play-idle",
+  PlayerInteractOpen: "player:interact",
+  PlayerInteractClose: "player:interact:close",
+  PartyUpdate: "party:update",
+  PartyInvite: "party:invite",
+  PartyError: "party:error",
+  PartyRequest: "party:request",
+  PartyAccept: "party:accept",
+  PartyDecline: "party:decline",
+  PartyLeave: "party:leave",
+  PartyKick: "party:kick",
+  PartyPromote: "party:promote",
+  PartyDisband: "party:disband",
+  PartyGet: "party:get",
+  PartyToggle: "party:toggle",
+  PartyClose: "party:close",
 } as const;
 
 export type UiEventName = (typeof UiEventNames)[keyof typeof UiEventNames];
@@ -46,6 +76,10 @@ export const DEFAULT_UI_FEATURES = {
   latency: true,
   /** Painel de alocação pós-level-up. */
   progression: true,
+  /** Janela de troca entre jogadores. */
+  trade: true,
+  /** Painel social de grupo. */
+  party: true,
 } as const;
 
 export type UiFeatureFlags = {

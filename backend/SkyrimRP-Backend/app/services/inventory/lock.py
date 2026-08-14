@@ -90,6 +90,19 @@ class InventoryDistributedLock:
             delay = random.randint(self._retry_min_ms, self._retry_max_ms) / 1000.0
             await asyncio.sleep(delay)
 
+    async def acquire_many(self, character_ids: list[UUID]) -> list[InventoryLockHandle]:
+        """Adquire locks em ordem lexicográfica de characterId (preparação para trade)."""
+        ordered = sorted({cid for cid in character_ids}, key=lambda x: str(x))
+        handles: list[InventoryLockHandle] = []
+        try:
+            for cid in ordered:
+                handles.append(await self.acquire(cid))
+            return handles
+        except Exception:
+            for handle in reversed(handles):
+                await self.release(handle)
+            raise
+
     async def renew(self, handle: InventoryLockHandle) -> bool:
         ttl_ms = int(handle.ttl_seconds * 1000)
         try:

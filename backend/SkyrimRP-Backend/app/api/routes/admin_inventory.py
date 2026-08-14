@@ -67,6 +67,7 @@ router = APIRouter(prefix="/api/v1/admin", tags=["admin-inventory"])
 
 def _source_api(source: str) -> str:
     mapping = {
+        "AUTHORITATIVE": "BACKEND",
         "SKYMP_LIVE": "LIVE",
         "CACHED_SNAPSHOT": "SNAPSHOT",
         "FAKE": "LIVE",

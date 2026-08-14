@@ -1,0 +1,111 @@
+.crows-window {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  color: var(--crows-text);
+  background: var(--crows-bg-panel);
+  border: 1px solid var(--crows-line);
+  box-shadow:
+    inset 0 1px 0 rgba(232, 228, 217, 0.08),
+    0 18px 48px rgba(0, 0, 0, 0.35);
+  border-radius: var(--crows-radius);
+}
+
+.crows-window--screen {
+  width: min(94vw, 1680px);
+  height: min(90vh, 980px);
+  padding: var(--crows-space-lg) var(--crows-space-xl);
+  overflow: hidden;
+}
+
+.crows-window--compact {
+  width: min(28rem, 92vw);
+  max-height: min(82vh, 36rem);
+  padding: var(--crows-space-lg) var(--crows-space-xl);
+  overflow: hidden;
+}
+
+.crows-window__header {
+  flex-shrink: 0;
+  text-align: center;
+  margin-bottom: var(--crows-space-md);
+}
+
+.crows-window__body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.crows-divider {
+  display: flex;
+  align-items: center;
+  gap: var(--crows-space-sm);
+  margin: var(--crows-space-sm) 0 var(--crows-space-md);
+  color: var(--crows-gold-dim);
+}
+
+.crows-divider::before,
+.crows-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--crows-line), transparent);
+}
+
+.crows-divider__gem {
+  font-size: 0.65rem;
+  line-height: 1;
+}
+
+.crows-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 4.5rem;
+  color: var(--crows-text-muted);
+  font-size: 0.82rem;
+  letter-spacing: 0.04em;
+}
+
+.crows-notice {
+  margin: 0 0 var(--crows-space-sm);
+  font-size: 0.82rem;
+  color: var(--crows-gold);
+}
+
+.crows-notice--error {
+  color: var(--crows-danger);
+}
+
+.crows-notice--success {
+  color: var(--crows-success);
+}
+
+.crows-status {
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--crows-text-muted);
+}
+
+.crows-status.is-on {
+  color: var(--crows-success);
+}
+
+.crows-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(6, 7, 9, 0.35);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  font-size: 0.78rem;
+  color: var(--crows-text-muted);
+  pointer-events: none;
+}

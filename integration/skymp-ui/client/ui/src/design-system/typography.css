@@ -1,0 +1,48 @@
+body {
+  font-family: var(--crows-font-body);
+  color: var(--crows-text);
+  font-size: calc(14px * var(--ui-scale));
+  line-height: 1.35;
+  letter-spacing: 0.01em;
+}
+
+.crows-title {
+  margin: 0;
+  font-family: var(--crows-font-title);
+  font-weight: 500;
+  color: var(--crows-text);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  line-height: 1.15;
+}
+
+.crows-title--xl {
+  font-size: clamp(1.35rem, 2.1vw, 2rem);
+}
+
+.crows-title--lg {
+  font-size: clamp(1.05rem, 1.5vw, 1.45rem);
+  letter-spacing: 0.12em;
+}
+
+.crows-title--md {
+  font-size: 0.95rem;
+  letter-spacing: 0.14em;
+}
+
+.crows-eyebrow {
+  margin: 0;
+  font-family: var(--crows-font-body);
+  font-size: 0.68rem;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--crows-gold);
+}
+
+.crows-muted {
+  color: var(--crows-text-muted);
+}
+
+.crows-dim {
+  color: var(--crows-text-dim);
+}

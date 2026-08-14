@@ -1,0 +1,11 @@
+{
+  "Skyrim.esm:0000000F": {
+    "enabled": true,
+    "tradeable": true,
+    "droppable": true,
+    "sellable": true,
+    "buyable": true,
+    "stackable": true,
+    "name": "Gold"
+  }
+}

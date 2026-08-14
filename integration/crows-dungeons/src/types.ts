@@ -326,6 +326,10 @@ export interface DungeonLootAccessApi {
     worldOrCellDesc?: string | null,
     baseRecordType?: string | null,
   ): boolean;
+  getContainerContext?(
+    referenceId: number,
+    worldOrCellDesc?: string | null,
+  ): { dungeonId: string; generation: number; state: string } | null;
 }
 
 export interface SkyMpDungeonApi {

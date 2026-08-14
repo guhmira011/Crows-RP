@@ -11,8 +11,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.ids import new_uuid7
 from app.models import Account, Character
-from app.models.combat import CombatXpRewardRow
-from app.services.combat.combat_service import CombatService
+from app.models.combat import CombatXpRewardRow, DUNGEON_COMBAT_XP_REWARDS
+from app.services.combat.combat_service import CombatService, is_dungeon_kill
 from app.services.progression.experience_service import ExperienceService
 from app.models.progression import CharacterProgressionRow
 
@@ -60,10 +60,10 @@ async def test_register_spawn_and_kill_awards_xp(
         "/internal/v1/game/combat/spawn",
         headers={"X-Service-Key": "test-service-key"},
         json={
-            "spawnId": "mon_test_wolf_1",
+            "spawnId": "dungeon:test_wolf:anchor:g1",
             "templateId": "wolf",
             "level": 2,
-            "encounterId": "enc_1",
+            "encounterId": "dungeon_preset:wildlife:d0:tNORMAL",
             "zoneId": "whiterun_plains_01",
         },
     )
@@ -73,9 +73,9 @@ async def test_register_spawn_and_kill_awards_xp(
         "/internal/v1/game/combat/kill",
         headers={"X-Service-Key": "test-service-key"},
         json={
-            "spawnId": "mon_test_wolf_1",
+            "spawnId": "dungeon:test_wolf:anchor:g1",
             "killerCharacterId": str(cid),
-            "encounterId": "enc_1",
+            "encounterId": "dungeon_preset:wildlife:d0:tNORMAL",
         },
     )
     assert kill.status_code == 200, kill.text
@@ -90,7 +90,7 @@ async def test_register_spawn_and_kill_awards_xp(
         "/internal/v1/game/combat/kill",
         headers={"X-Service-Key": "test-service-key"},
         json={
-            "spawnId": "mon_test_wolf_1",
+            "spawnId": "dungeon:test_wolf:anchor:g1",
             "killerCharacterId": str(cid),
             "templateId": "wolf",
             "monsterLevel": 2,
@@ -114,14 +114,14 @@ async def test_kill_ignores_client_amount_field(
     await client.post(
         "/internal/v1/game/combat/spawn",
         headers={"X-Service-Key": "test-service-key"},
-        json={"spawnId": "mon_skeever_x", "templateId": "skeever", "level": 1},
+        json={"spawnId": "dungeon:test_skeever:anchor:g1", "templateId": "skeever", "level": 1},
     )
     # amount no body é ignorado pelo pydantic (campo extra)
     kill = await client.post(
         "/internal/v1/game/combat/kill",
         headers={"X-Service-Key": "test-service-key"},
         json={
-            "spawnId": "mon_skeever_x",
+            "spawnId": "dungeon:test_skeever:anchor:g1",
             "killerCharacterId": str(cid),
             "amount": 999999,
         },
@@ -141,8 +141,86 @@ async def test_unknown_template_rejected(client: AsyncClient):
 
 
 @pytest.mark.asyncio
+async def test_open_world_kill_ignored(client: AsyncClient, db_session: AsyncSession):
+    tok = await _register_login(client, "ow_u", "ow_u@example.com")
+    cid = await _create_character(client, tok["accessToken"], "OwHero")
+    await client.post(
+        "/internal/v1/game/combat/spawn",
+        headers={"X-Service-Key": "test-service-key"},
+        json={
+            "spawnId": "mon_test_wolf_ow",
+            "templateId": "wolf",
+            "level": 1,
+            "encounterId": "enc_open_1",
+        },
+    )
+    kill = await client.post(
+        "/internal/v1/game/combat/kill",
+        headers={"X-Service-Key": "test-service-key"},
+        json={
+            "spawnId": "mon_test_wolf_ow",
+            "killerCharacterId": str(cid),
+            "encounterId": "enc_open_1",
+        },
+    )
+    assert kill.status_code == 200, kill.text
+    body = kill.json()
+    assert body["awarded"] is False
+    assert body["amount"] == 0
+    assert body["reason"] == "open_world_ignored"
+    row = await db_session.get(CharacterProgressionRow, cid)
+    assert row is None or int(row.xp) == 0
+
+
+@pytest.mark.asyncio
+async def test_dungeon_atronach_awards_catalog_xp(client: AsyncClient, db_session: AsyncSession):
+    tok = await _register_login(client, "atr_u", "atr_u@example.com")
+    cid = await _create_character(client, tok["accessToken"], "AtrHero")
+    spawn = await client.post(
+        "/internal/v1/game/combat/spawn",
+        headers={"X-Service-Key": "test-service-key"},
+        json={
+            "spawnId": "dungeon:halted_stream:anchor:g1",
+            "templateId": "atronach_flame",
+            "level": 1,
+            "encounterId": "dungeon_preset:daedric:d0:tNORMAL",
+        },
+    )
+    assert spawn.status_code == 200, spawn.text
+    kill = await client.post(
+        "/internal/v1/game/combat/kill",
+        headers={"X-Service-Key": "test-service-key"},
+        json={
+            "spawnId": "dungeon:halted_stream:anchor:g1",
+            "killerCharacterId": str(cid),
+            "templateId": "atronach_flame",
+            "encounterId": "dungeon_preset:daedric:d0:tNORMAL",
+        },
+    )
+    assert kill.status_code == 200, kill.text
+    body = kill.json()
+    assert body["awarded"] is True
+    assert body["amount"] == 80
+    assert body["templateId"] == "atronach_flame"
+
+
+def test_is_dungeon_kill():
+    assert is_dungeon_kill("dungeon:halted:ref:g1", None) is True
+    assert is_dungeon_kill("mon_wolf_1", "dungeon_preset:daedric:d0:tNORMAL") is True
+    assert is_dungeon_kill("mon_wolf_1", "enc_1") is False
+    assert is_dungeon_kill("vanilla:10ebaf:skyrim.esm:g1", None) is False
+
+
+@pytest.mark.asyncio
 async def test_seeded_rewards_match_templates(db_session: AsyncSession):
     combat = CombatService(db_session, None)
     rewards = await combat.list_rewards()
     ids = {r.template_id for r in rewards}
-    assert ids == {"wolf", "skeever", "mudcrab", "spider"}
+    expected = {tid for tid, _name, _xp, _per in DUNGEON_COMBAT_XP_REWARDS}
+    assert expected.issubset(ids)
+    spider = next(r for r in rewards if r.template_id == "spider")
+    assert spider.base_xp == 45
+    assert spider.xp_per_level == 8
+    flame = next(r for r in rewards if r.template_id == "atronach_flame")
+    assert flame.base_xp == 80
+    assert flame.xp_per_level == 12

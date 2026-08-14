@@ -5,5 +5,6 @@
   "updateSource": "http://SEU_IP_PUBLICO:8090",
   "clientPackageFeed": "http://SEU_IP_PUBLICO:8090/client",
   "modlistFeed": "http://SEU_IP_PUBLICO:8090/mods",
-  "gameServerId": "skyrp-local-1"
+  "gameServerId": "skyrp-local-1",
+  "updateChannel": "stable"
 }

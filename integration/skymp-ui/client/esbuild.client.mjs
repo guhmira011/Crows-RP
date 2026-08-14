@@ -31,8 +31,9 @@ await esbuild.build({
 (function crowsUiBootstrap() {
   function say(msg) {
     try {
-      if (typeof skyrimPlatform !== "undefined" && skyrimPlatform && typeof skyrimPlatform.printConsole === "function") {
-        skyrimPlatform.printConsole(msg);
+      if (typeof skyrimPlatform !== "undefined" && skyrimPlatform) {
+        if (typeof skyrimPlatform.writeLogs === "function") skyrimPlatform.writeLogs("crows-ui", msg);
+        if (typeof skyrimPlatform.printConsole === "function") skyrimPlatform.printConsole(msg);
       }
     } catch (_) {}
     try { if (typeof printConsole === "function") printConsole(msg); } catch (_) {}

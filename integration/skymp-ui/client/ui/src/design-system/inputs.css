@@ -1,0 +1,41 @@
+.crows-input,
+.crows-input input {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--crows-line);
+  border-radius: var(--crows-radius);
+  color: var(--crows-text);
+  padding: 0.35rem 0.15rem;
+  font-size: 0.95rem;
+  pointer-events: auto;
+}
+
+.crows-input:focus,
+.crows-input input:focus {
+  outline: none;
+  border-bottom-color: var(--crows-gold);
+}
+
+.crows-qty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--crows-space-sm);
+  margin: var(--crows-space-md) 0;
+}
+
+.crows-qty input {
+  width: 4.8rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.crows-label {
+  display: block;
+  margin-bottom: var(--crows-space-xs);
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--crows-text-muted);
+}

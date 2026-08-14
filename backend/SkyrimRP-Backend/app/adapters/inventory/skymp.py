@@ -98,6 +98,59 @@ class SkyMpInventoryAdapter:
     async def remove_item(self, player_id: int, item: GameItemMutation) -> GameMutationResult:
         return await self._mutate(player_id, item, operation="REMOVE_ITEM")
 
+    async def replace_inventory(
+        self,
+        player_id: int,
+        entries: list[GameInventoryEntry],
+        metadata: dict[str, Any] | None = None,
+    ) -> GameMutationResult:
+        command_id = str((metadata or {}).get("commandId") or new_uuid7())
+        transaction_id = str((metadata or {}).get("transactionId") or "")
+        correlation_id = str((metadata or {}).get("correlationId") or "")
+        character_id = (metadata or {}).get("characterId")
+        payload = {
+            "commandId": command_id,
+            "transactionId": transaction_id,
+            "characterId": str(character_id) if character_id else None,
+            "profileId": int(player_id),
+            "operation": "REPLACE_INVENTORY",
+            "item": {},
+            "quantity": 0,
+            "entries": [
+                {
+                    "baseId": e.base_id,
+                    "count": e.count,
+                    "worn": e.worn,
+                    "wornLeft": e.worn_left,
+                    "health": e.health,
+                    "enchantmentId": e.enchantment_id,
+                    "name": e.name,
+                    **(e.extra or {}),
+                }
+                for e in entries
+            ],
+            "allowRemoveEquipped": False,
+            "expected": {},
+            "correlationId": correlation_id,
+            "source": str((metadata or {}).get("source") or ""),
+            "forceDirty": bool((metadata or {}).get("forceDirty", False)),
+            "createdAtMs": int(time.time() * 1000),
+        }
+        await self._redis.rpush(INVENTORY_MUTATE_QUEUE_KEY, json.dumps(payload))
+        try:
+            data = await self._await_result(
+                f"{INVENTORY_MUTATE_RESULT_PREFIX}{command_id}",
+                self._mutate_timeout,
+                label=f"inventory mutate REPLACE_INVENTORY profileId={player_id}",
+            )
+        except TimeoutError:
+            return GameMutationResult(
+                success=False,
+                error_code="TIMEOUT",
+                error_message="Timeout aguardando replace da projeção no gamemode",
+            )
+        return self._parse_mutation_result(data)
+
     async def _mutate(
         self,
         player_id: int,

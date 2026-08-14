@@ -5,6 +5,9 @@ from app.services.inventory.catalog import ItemCatalogService, format_unknown_it
 from app.services.inventory.entry_ops import add_item_to_entries, remove_item_from_entries
 from app.services.inventory.lock import InventoryDistributedLock, InventoryLockError
 from app.services.inventory.query import InventoryQueryService
+from app.services.inventory.runtime import InventoryRuntimeAdapter
+from app.services.inventory.store import AuthoritativeInventoryStore
+from app.services.inventory.sync import InventorySyncService
 from app.services.inventory.transactions import (
     InventoryOperationActor,
     InventoryTransactionResult,
@@ -17,7 +20,9 @@ __all__ = [
     "InventoryDistributedLock",
     "InventoryLockError",
     "InventoryOperationActor",
-    "InventoryQueryService",
+    "AuthoritativeInventoryStore",
+    "InventoryRuntimeAdapter",
+    "InventorySyncService",
     "InventoryTransactionResult",
     "InventoryTransactionService",
     "ItemCatalogService",

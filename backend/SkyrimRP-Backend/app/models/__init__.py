@@ -185,6 +185,9 @@ from app.models.rbac import (  # noqa: E402
 
 # Inventory Service (imported for Alembic / create_all)
 from app.models.inventory import (  # noqa: E402
+    CharacterInventoryEntry,
+    ContainerLootEntry,
+    ContainerLootGenerationRow,
     InventoryAuditLogRow,
     InventoryCommandRow,
     InventoryItemCatalog,
@@ -206,6 +209,15 @@ from app.models.progression import (  # noqa: E402
 # Combat XP rewards
 from app.models.combat import CombatXpRewardRow, CombatXpReferenceOverrideRow  # noqa: E402
 
+# Trade System
+from app.models.trade import (  # noqa: E402
+    TradeActiveLockRow,
+    TradeOfferItemRow,
+    TradeParticipantRow,
+    TradeSessionRow,
+)
+from app.models.party import PartyInviteRow, PartyMemberRow, PartyRow  # noqa: E402
+
 __all__ = [
     "Account",
     "AccountRole",
@@ -213,10 +225,13 @@ __all__ = [
     "AdminAction",
     "AuditLog",
     "Character",
+    "CharacterInventoryEntry",
     "CharacterProgressionRow",
     "CharacterStatus",
     "CombatXpRewardRow",
     "CombatXpReferenceOverrideRow",
+    "ContainerLootEntry",
+    "ContainerLootGenerationRow",
     "EngineProfile",
     "LevelProgressionRow",
     "GameTicket",
@@ -231,6 +246,13 @@ __all__ = [
     "InventoryTransactionItemRow",
     "InventoryTransactionRow",
     "JsonDict",
+    "TradeActiveLockRow",
+    "TradeOfferItemRow",
+    "TradeParticipantRow",
+    "TradeSessionRow",
+    "PartyInviteRow",
+    "PartyMemberRow",
+    "PartyRow",
     "Permission",
     "Punishment",
     "PunishmentStatus",

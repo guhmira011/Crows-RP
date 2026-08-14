@@ -1,5 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { UiEventNames } from "../../../../shared/UiEventNames";
+import {
+  CrowsButton,
+  CrowsDivider,
+  CrowsHeader,
+  CrowsScreen,
+  CrowsTitle,
+  CrowsWindow,
+} from "../design-system/components";
 import { useHudStore } from "../store/hudStore";
 
 const SKILL_LABELS: Record<string, string> = {
@@ -66,14 +74,28 @@ export function LevelUpPanel() {
 
   useEffect(() => {
     if (!open) return;
+    let armed = false;
+    const arm = window.setTimeout(() => {
+      armed = true;
+    }, 450);
     const onKey = (ev: KeyboardEvent) => {
+      if (ev.key === "l" || ev.key === "L" || ev.key === "Enter") {
+        ev.preventDefault();
+        ev.stopPropagation();
+        return;
+      }
+      if (!armed) return;
       if (ev.key === "Escape") {
         ev.preventDefault();
         closeAllocation();
+        sendToClient(UiEventNames.ProgressionAllocationClose, { source: "escape" });
       }
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKey, true);
+    return () => {
+      window.clearTimeout(arm);
+      window.removeEventListener("keydown", onKey, true);
+    };
   }, [open, closeAllocation]);
 
   if (!features.progression || !open) return null;
@@ -109,19 +131,20 @@ export function LevelUpPanel() {
   };
 
   return (
-    <div className="crows-levelup" data-testid="level-up-panel" role="dialog" aria-label="Alocação de nível">
-      <div className="crows-levelup__panel">
-        <header className="crows-levelup__header">
-          <div className="crows-levelup__eyebrow">Crows Level</div>
-          <h2 className="crows-levelup__title">Nível {level}</h2>
-          <p className="crows-levelup__sub">
-            Perk points: <strong>{unspentPerks}</strong> (menu de perks do jogo) · tecla <strong>L</strong> fecha
+    <CrowsScreen testId="level-up-panel" label="Alocação de nível">
+      <CrowsWindow variant="compact">
+        <CrowsHeader>
+          <p className="crows-eyebrow">Nível</p>
+          <CrowsTitle size="lg">Nível {level}</CrowsTitle>
+          <CrowsDivider />
+          <p className="crows-muted">
+            Perk points: <strong>{unspentPerks}</strong> (menu de perks do jogo)
           </p>
-        </header>
+        </CrowsHeader>
 
         {!hasSpendable ? (
-          <section className="crows-levelup__section">
-            <p className="crows-levelup__hint">
+          <section>
+            <p className="crows-muted">
               Sem pontos de skill ou vital pendentes. Suba de nível para ganhar novos pontos.
             </p>
             {allocation && Object.keys(allocation.skills || {}).length > 0 ? (
@@ -136,8 +159,8 @@ export function LevelUpPanel() {
                 ))}
               </ul>
             ) : null}
-            {(allocation?.healthBonus || allocation?.magickaBonus || allocation?.staminaBonus) ? (
-              <p className="crows-levelup__hint">
+            {allocation?.healthBonus || allocation?.magickaBonus || allocation?.staminaBonus ? (
+              <p className="crows-muted">
                 Bônus: Vida +{allocation?.healthBonus || 0} · Magicka +{allocation?.magickaBonus || 0} · Stamina +
                 {allocation?.staminaBonus || 0}
               </p>
@@ -146,29 +169,29 @@ export function LevelUpPanel() {
         ) : null}
 
         {unspentVitals > 0 ? (
-          <section className="crows-levelup__section">
-            <h3>Escolha um atributo (+10)</h3>
+          <section>
+            <h3 className="crows-title crows-title--md">Escolha um atributo (+10)</h3>
             <div className="crows-levelup__vitals">
-              <button type="button" disabled={busy} onClick={() => pickVital("Health")}>
+              <CrowsButton disabled={busy} onClick={() => pickVital("Health")}>
                 Vida
-              </button>
-              <button type="button" disabled={busy} onClick={() => pickVital("Magicka")}>
+              </CrowsButton>
+              <CrowsButton disabled={busy} onClick={() => pickVital("Magicka")}>
                 Magicka
-              </button>
-              <button type="button" disabled={busy} onClick={() => pickVital("Stamina")}>
+              </CrowsButton>
+              <CrowsButton disabled={busy} onClick={() => pickVital("Stamina")}>
                 Stamina
-              </button>
+              </CrowsButton>
             </div>
-            <p className="crows-levelup__hint">Pendentes: {unspentVitals}</p>
+            <p className="crows-muted">Pendentes: {unspentVitals}</p>
           </section>
         ) : null}
 
         {unspentSkills > 0 ? (
-          <section className="crows-levelup__section">
-            <h3>
-              Skills — restantes <strong>{remaining}</strong> / {unspentSkills}
+          <section className="crows-cluster" style={{ flex: 1, minHeight: 0 }}>
+            <h3 className="crows-title crows-title--md">
+              Skills — restantes {remaining} / {unspentSkills}
             </h3>
-            <ul className="crows-levelup__skills">
+            <ul className="crows-levelup__skills crows-scroll">
               {COMBAT_SKILLS.map((skill) => {
                 const invested = allocation?.skills?.[skill] || 0;
                 const pending = pendingSkills[skill] || 0;
@@ -182,42 +205,34 @@ export function LevelUpPanel() {
                       </small>
                     </span>
                     <span className="crows-levelup__skill-actions">
-                      <button
-                        type="button"
-                        disabled={busy || pending <= 0}
-                        onClick={() => bump(skill, -1)}
-                      >
+                      <CrowsButton disabled={busy || pending <= 0} onClick={() => bump(skill, -1)}>
                         −
-                      </button>
-                      <button
-                        type="button"
-                        disabled={busy || remaining <= 0}
-                        onClick={() => bump(skill, 1)}
-                      >
+                      </CrowsButton>
+                      <CrowsButton disabled={busy || remaining <= 0} onClick={() => bump(skill, 1)}>
                         +
-                      </button>
+                      </CrowsButton>
                     </span>
                   </li>
                 );
               })}
             </ul>
-            <div className="crows-levelup__footer">
-              <button
-                type="button"
-                className="crows-levelup__confirm"
-                disabled={busy || spentPending <= 0}
-                onClick={confirmSkills}
-              >
+            <div className="crows-footer">
+              <CrowsButton variant="primary" disabled={busy || spentPending <= 0} onClick={confirmSkills}>
                 Confirmar skills
-              </button>
+              </CrowsButton>
             </div>
           </section>
         ) : null}
 
-        <button type="button" className="crows-levelup__dismiss" onClick={() => closeAllocation()}>
-          Fechar (L)
-        </button>
-      </div>
-    </div>
+        <CrowsButton
+          onClick={() => {
+            closeAllocation();
+            sendToClient(UiEventNames.ProgressionAllocationClose, { source: "button" });
+          }}
+        >
+          Fechar
+        </CrowsButton>
+      </CrowsWindow>
+    </CrowsScreen>
   );
 }

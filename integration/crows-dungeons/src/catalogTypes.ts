@@ -112,6 +112,16 @@ export interface MonsterTemplateRef {
 }
 
 export interface DungeonCombatApi {
+  registerSpawn?(payload: {
+    spawnId: string;
+    templateId?: string;
+    level?: number;
+    encounterId?: string;
+    zoneId?: string;
+    baseFormDesc?: string;
+    referenceFormDesc?: string;
+    cellDesc?: string;
+  }): Promise<unknown>;
   reportKill(payload: {
     spawnId: string;
     killerCharacterId: string;

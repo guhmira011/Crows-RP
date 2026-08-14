@@ -48,7 +48,47 @@ DEFAULT_COMBAT_XP_REWARDS: tuple[tuple[str, str, int, int], ...] = (
     ("wolf", "Wolf", 40, 8),
     ("skeever", "Skeever", 25, 5),
     ("mudcrab", "Mudcrab", 20, 4),
-    ("spider", "Frostbite Spider", 500, 0),  # testes: 500 XP fixo
+    ("spider", "Frostbite Spider", 45, 8),
+)
+
+# Templates de dungeon (integration/crows-monsters/config/monsters/templates.json).
+DUNGEON_COMBAT_XP_REWARDS: tuple[tuple[str, str, int, int], ...] = (
+    ("atronach_flame", "Flame Atronach", 80, 12),
+    ("atronach_frost", "Frost Atronach", 110, 14),
+    ("atronach_storm", "Storm Atronach", 150, 18),
+    ("bear", "Bear", 80, 12),
+    ("cave_bear", "Cave Bear", 100, 14),
+    ("chaurus", "Chaurus", 80, 12),
+    ("chaurus_reaper", "Chaurus Reaper", 120, 15),
+    ("draugr", "Draugr", 50, 8),
+    ("draugr_deathlord", "Draugr Deathlord", 180, 20),
+    ("draugr_restless", "Restless Draugr", 70, 10),
+    ("draugr_scourge", "Draugr Scourge", 130, 15),
+    ("draugr_wight", "Draugr Wight", 95, 12),
+    ("dwarven_centurion", "Dwarven Centurion", 220, 22),
+    ("dwarven_sphere", "Dwarven Sphere", 100, 14),
+    ("dwarven_sphere_guardian", "Dwarven Sphere Guardian", 140, 16),
+    ("dwarven_spider", "Dwarven Spider", 60, 9),
+    ("dwarven_spider_guardian", "Dwarven Spider Guardian", 90, 12),
+    ("dwarven_spider_worker", "Dwarven Spider Worker", 40, 6),
+    ("falmer", "Falmer", 55, 9),
+    ("falmer_gloom", "Falmer Gloomlurker", 100, 13),
+    ("falmer_night", "Falmer Nightprowler", 130, 15),
+    ("falmer_shadow", "Falmer Shadowmaster", 170, 18),
+    ("falmer_skulker", "Falmer Skulker", 75, 11),
+    ("forsworn", "Forsworn", 50, 8),
+    ("frost_troll", "Frost Troll", 150, 18),
+    ("giant_spider", "Giant Frostbite Spider", 90, 12),
+    ("ice_wolf", "Ice Wolf", 55, 10),
+    ("mudcrab", "Mudcrab", 20, 4),
+    ("sabre_cat", "Sabre Cat", 90, 12),
+    ("skeever", "Skeever", 25, 5),
+    ("snow_bear", "Snow Bear", 110, 14),
+    ("snow_sabre_cat", "Snowy Sabre Cat", 120, 15),
+    ("spider", "Frostbite Spider", 45, 8),
+    ("spriggan", "Spriggan", 70, 10),
+    ("troll", "Troll", 120, 15),
+    ("wolf", "Wolf", 40, 8),
 )
 
 # Fallback para qualquer NPC vanilla (base/ref FormDesc) sem regra específica.

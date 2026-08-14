@@ -88,16 +88,24 @@ export const useHudStore = create<HudStore>((set, get) => ({
       return false;
     }
     const normalized = normalizeState(v.value);
-    set((s) => ({
-      ...normalized,
-      isVisible: s.isVisible,
-      features: s.features,
-      uiScale: s.uiScale,
-      notifications: s.notifications,
-      allocationOpen: s.allocationOpen,
-      allocation: s.allocation,
-      eventsReceived: s.eventsReceived + 1,
-    }));
+    set((s) => {
+      const placeholder = !normalized.characterId;
+      if (placeholder && s.characterName && s.characterName !== "Carregando...") {
+        return { ...s, eventsReceived: s.eventsReceived + 1 };
+      }
+      return {
+        ...normalized,
+        isVisible: s.isVisible,
+        features: s.features,
+        uiScale: s.uiScale,
+        notifications: s.notifications,
+        allocationOpen: s.allocationOpen,
+        allocation: s.allocation,
+        latencyMs: normalized.latencyMs ?? s.latencyMs,
+        connectionStatus: placeholder ? s.connectionStatus : normalized.connectionStatus,
+        eventsReceived: s.eventsReceived + 1,
+      };
+    });
     return true;
   },
 

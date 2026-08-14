@@ -58,6 +58,22 @@ test("progression allocate events accepted", () => {
   assert.equal(bus.emit("progression:allocate:vital", { vital: "Nope" }), false);
 });
 
+test("trade events accepted", () => {
+  const bus = new UiEventBus({ log: () => undefined });
+  let requests = 0;
+  let hotkeys = 0;
+  bus.subscribe("trade:request", () => {
+    requests += 1;
+  });
+  bus.subscribe("trade:hotkey", () => {
+    hotkeys += 1;
+  });
+  assert.equal(bus.emit("trade:request", { targetActorId: 1 }), true);
+  assert.equal(bus.emit("trade:hotkey", { at: 1 }), true);
+  assert.equal(requests, 1);
+  assert.equal(hotkeys, 1);
+});
+
 test("invalid payload rejected — state untouched by handler", () => {
   const bus = new UiEventBus({ log: () => undefined });
   let called = false;

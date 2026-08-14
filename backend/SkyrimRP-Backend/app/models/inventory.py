@@ -18,6 +18,7 @@ JsonDict = JSON().with_variant(JSONB(), "postgresql")
 
 
 class InventorySnapshotSourceDb(str, enum.Enum):
+    AUTHORITATIVE = "AUTHORITATIVE"
     SKYMP_LIVE = "SKYMP_LIVE"
     CACHED_SNAPSHOT = "CACHED_SNAPSHOT"
     FAKE = "FAKE"
@@ -29,12 +30,24 @@ class InventoryTransactionTypeDb(str, enum.Enum):
     ADMIN_REMOVE = "ADMIN_REMOVE"
     ADMIN_EDIT = "ADMIN_EDIT"
     PLAYER_TRADE = "PLAYER_TRADE"
+    TRADE = "TRADE"
     SHOP_PURCHASE = "SHOP_PURCHASE"
     SHOP_SELL = "SHOP_SELL"
+    PURCHASE = "PURCHASE"
+    SALE = "SALE"
     QUEST_REWARD = "QUEST_REWARD"
     ITEM_PICKED_UP = "ITEM_PICKED_UP"
     ITEM_DROPPED = "ITEM_DROPPED"
     ITEM_CONSUMED = "ITEM_CONSUMED"
+    WORLD_PICKUP = "WORLD_PICKUP"
+    CONTAINER_TAKE = "CONTAINER_TAKE"
+    DUNGEON_REWARD = "DUNGEON_REWARD"
+    DROP = "DROP"
+    DESTROY = "DESTROY"
+    CRAFT = "CRAFT"
+    CRAFT_CONSUME = "CRAFT_CONSUME"
+    DEATH_DROP = "DEATH_DROP"
+    RECONCILIATION = "RECONCILIATION"
     ROLLBACK = "ROLLBACK"
     SYNC_CORRECTION = "SYNC_CORRECTION"
 
@@ -76,11 +89,21 @@ class InventoryItemCatalog(Base):
     weight: Mapped[float | None] = mapped_column(Float, nullable=True)
     base_value: Mapped[int | None] = mapped_column(Integer, nullable=True)
     stackable: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    max_stack: Mapped[int | None] = mapped_column(Integer, nullable=True)
     tradable: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     sellable: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     droppable: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    buyable: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    quest_item: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     admin_only: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    canonical_id: Mapped[str | None] = mapped_column(String(160), nullable=True, unique=True, index=True)
+    allowed_sources: Mapped[list[Any] | None] = mapped_column(JsonDict, nullable=True)
     metadata_json: Mapped[dict[str, Any] | None] = mapped_column(JsonDict, nullable=True)
+    discovered: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    record_type: Mapped[str | None] = mapped_column(String(16), nullable=True, index=True)
+    local_form_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    catalog_generation: Mapped[str | None] = mapped_column(String(64), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
@@ -129,6 +152,10 @@ class InventoryTransactionRow(Base):
     )
     created_by_type: Mapped[str] = mapped_column(String(32), nullable=False)
     created_by_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    source_type: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    source_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    destination_type: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    destination_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
     idempotency_key: Mapped[str] = mapped_column(String(128), nullable=False, unique=True, index=True)
     payload_hash: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
     correlation_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
@@ -141,6 +168,7 @@ class InventoryTransactionRow(Base):
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
     applied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    committed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     items: Mapped[list["InventoryTransactionItemRow"]] = relationship(
         "InventoryTransactionItemRow",
@@ -303,3 +331,77 @@ class InventoryReconciliationItemRow(Base):
     live_quantity: Mapped[int | None] = mapped_column(Integer, nullable=True)
     expected_quantity: Mapped[int | None] = mapped_column(Integer, nullable=True)
     metadata_json: Mapped[dict[str, Any] | None] = mapped_column(JsonDict, nullable=True)
+
+
+class CharacterInventoryEntry(Base):
+    """Inventário autoritativo do personagem (fonte da verdade)."""
+
+    __tablename__ = "character_inventory_entries"
+    __table_args__ = (
+        UniqueConstraint("character_id", "canonical_item_id", name="uq_character_inventory_item"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True)
+    character_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("characters.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    canonical_item_id: Mapped[str] = mapped_column(String(160), nullable=False, index=True)
+    base_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    plugin_name: Mapped[str] = mapped_column(String(128), nullable=False, default="Skyrim.esm")
+    editor_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    quantity: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    reserved_quantity: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    metadata_json: Mapped[dict[str, Any] | None] = mapped_column(JsonDict, nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class ContainerLootGenerationRow(Base):
+    """Geração ativa de loot de dungeon — takes de gerações anteriores falham STALE_GENERATION."""
+
+    __tablename__ = "container_loot_generations"
+    __table_args__ = (
+        UniqueConstraint("dungeon_id", "generation", name="uq_container_loot_generation"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True)
+    dungeon_id: Mapped[str] = mapped_column(String(128), nullable=False, index=True)
+    generation: Mapped[int] = mapped_column(Integer, nullable=False)
+    loot_seed: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    status: Mapped[str] = mapped_column(String(32), nullable=False, default="ACTIVE", index=True)
+    metadata_json: Mapped[dict[str, Any] | None] = mapped_column(JsonDict, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    superseded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class ContainerLootEntry(Base):
+    """Estado server-side do conteúdo gerado em um container de dungeon."""
+
+    __tablename__ = "container_loot_entries"
+    __table_args__ = (
+        UniqueConstraint(
+            "dungeon_id",
+            "generation",
+            "container_id",
+            "canonical_item_id",
+            name="uq_container_loot_item",
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True)
+    dungeon_id: Mapped[str] = mapped_column(String(128), nullable=False, index=True)
+    generation: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
+    container_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    loot_seed: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    canonical_item_id: Mapped[str] = mapped_column(String(160), nullable=False)
+    base_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    plugin_name: Mapped[str] = mapped_column(String(128), nullable=False, default="Skyrim.esm")
+    quantity: Mapped[int] = mapped_column(Integer, nullable=False)
+    remaining_quantity: Mapped[int] = mapped_column(Integer, nullable=False)
+    metadata_json: Mapped[dict[str, Any] | None] = mapped_column(JsonDict, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )

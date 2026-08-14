@@ -70,15 +70,18 @@ public sealed class ModValidationService : IModValidationService
             if (!ModHashHelper.EqualsHex(hash, entry.Sha256))
                 errors.Add($"SHA-256 divergente: {rel}");
 
-            if (IsSkseDll(rel))
+            // Qualquer DLL declarada no manifesto (SKSE plugin ou preloader na raiz)
+            // passa pela allowlist de publisher + checagem PE x64.
+            if (IsDll(rel))
             {
                 var dll = ValidateDllMetadata(entry, full);
                 if (!dll.Success)
                     errors.AddRange(dll.Errors);
             }
-
-            if (IsUnexpectedExecutable(rel) && !IsSkseDll(rel))
+            else if (IsUnexpectedExecutable(rel))
+            {
                 errors.Add($"Executável não autorizado: {rel}");
+            }
         }
 
         return errors.Count == 0
@@ -233,21 +236,20 @@ public sealed class ModValidationService : IModValidationService
         return null;
     }
 
-    private static bool IsSkseDll(string relativePath)
+    private static bool IsDll(string relativePath)
     {
         var rel = ModHashHelper.NormalizeRel(relativePath);
-        return rel.StartsWith("Data/SKSE/Plugins/", StringComparison.OrdinalIgnoreCase) &&
-               rel.EndsWith(".dll", StringComparison.OrdinalIgnoreCase);
+        return rel.EndsWith(".dll", StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool IsUnexpectedExecutable(string relativePath)
     {
         var ext = Path.GetExtension(relativePath);
+        // DLLs passam por ValidateDllMetadata (publisher + PE x64), não por este gate.
         return ext.Equals(".exe", StringComparison.OrdinalIgnoreCase) ||
                ext.Equals(".bat", StringComparison.OrdinalIgnoreCase) ||
                ext.Equals(".cmd", StringComparison.OrdinalIgnoreCase) ||
-               ext.Equals(".ps1", StringComparison.OrdinalIgnoreCase) ||
-               ext.Equals(".dll", StringComparison.OrdinalIgnoreCase);
+               ext.Equals(".ps1", StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool IsPeX64(string path)

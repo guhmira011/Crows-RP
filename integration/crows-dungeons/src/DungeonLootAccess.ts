@@ -201,6 +201,21 @@ export class DungeonLootAccess implements DungeonLootAccessApi {
     return this.isAllowed(referenceId, worldOrCellDesc);
   }
 
+  getContainerContext(
+    referenceId: number,
+    worldOrCellDesc?: string | null,
+  ): { dungeonId: string; generation: number; state: string } | null {
+    const dungeonId = this.resolveDungeonId(referenceId, worldOrCellDesc);
+    if (!dungeonId) return null;
+    const rt = this.getRuntime(dungeonId);
+    if (!rt) return null;
+    return {
+      dungeonId,
+      generation: rt.generation,
+      state: rt.state,
+    };
+  }
+
   getBlockedMessage(
     referenceId: number,
     worldOrCellDesc?: string | null,

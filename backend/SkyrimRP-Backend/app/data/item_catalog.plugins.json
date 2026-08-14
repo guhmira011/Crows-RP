@@ -1,0 +1,10 @@
+{
+  "plugins": [
+    "Skyrim.esm",
+    "Update.esm",
+    "Dawnguard.esm",
+    "HearthFires.esm",
+    "Dragonborn.esm"
+  ],
+  "notes": "Explicit allowlist for item catalog generation. Future: align with Crows modlist pluginsTxtOrder."
+}

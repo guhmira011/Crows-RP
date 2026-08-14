@@ -94,7 +94,6 @@ from app.services.inventory.query import InventoryQueryService
 from app.services.inventory.transactions import InventoryOperationActor, InventoryTransactionService
 from app.domain.inventory.enums import CreatedByType
 from app.core.security_utils import hash_ip
-from app.services.item_catalog import search_item_catalog
 from app.services.punishment import PunishmentService
 from app.services.role_service import RoleService
 from app.database.redis import get_redis
@@ -512,6 +511,7 @@ async def get_character_inventory(
     )
     never_synced = snapshot.source.value == "EMPTY"
     source_api = {
+        "AUTHORITATIVE": "BACKEND",
         "SKYMP_LIVE": "LIVE",
         "CACHED_SNAPSHOT": "SNAPSHOT",
         "FAKE": "LIVE",
@@ -559,6 +559,8 @@ def _mutation_response(result) -> InventoryMutationResponse:
     note = None
     if result.status == "QUEUED":
         note = "Personagem offline — comando pendente será aplicado no próximo login."
+    elif result.status == "APPLIED" and not result.character_online:
+        note = "Personagem offline — inventário autoritativo persistido; projeção no próximo login."
     return InventoryMutationResponse(
         transactionId=result.transaction_id,
         status=result.status,
@@ -1102,11 +1104,40 @@ async def update_report(
 async def inventory_catalog(
     q: str | None = Query(None, max_length=120),
     limit: int = Query(200, ge=1, le=500),
+    plugin: str | None = Query(None, max_length=128),
+    record_type: str | None = Query(None, alias="recordType", max_length=16),
+    enabled: bool | None = Query(None),
+    tradeable: bool | None = Query(None),
+    _auth: AuthContext = Depends(
+        require_permission(PermissionCodes.INVENTORY_READ, PermissionCodes.INVENTORY_ADJUST)
+    ),
+    catalog: ItemCatalogService = Depends(get_item_catalog_service),
+):
+    rows = catalog.search(
+        q,
+        limit=limit,
+        plugin=plugin,
+        record_type=record_type,
+        enabled=enabled,
+        tradeable=tradeable,
+    )
+    return [ItemCatalogEntry(**{k: v for k, v in row.items() if k in ItemCatalogEntry.model_fields}) for row in rows]
+
+
+@router.get("/inventory/catalog/{canonical_id:path}", response_model=ItemCatalogEntry)
+async def inventory_catalog_item(
+    canonical_id: str,
     _auth: AuthContext = Depends(
         require_permission(PermissionCodes.INVENTORY_READ, PermissionCodes.INVENTORY_ADJUST)
     ),
 ):
-    return [ItemCatalogEntry(**row) for row in search_item_catalog(q, limit=limit)]
+    from app.services.item_catalog import get_item_by_canonical_id
+    from fastapi import HTTPException
+
+    row = get_item_by_canonical_id(canonical_id)
+    if row is None:
+        raise HTTPException(status_code=404, detail="item not found")
+    return ItemCatalogEntry(**{k: v for k, v in row.items() if k in ItemCatalogEntry.model_fields})
 
 
 @router.post("/inventory/give", response_model=GiveItemResponse)

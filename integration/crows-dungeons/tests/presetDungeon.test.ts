@@ -65,6 +65,7 @@ function createFakeMp(opts?: {
   disabled: Set<number>;
   locational: Record<number, unknown>;
   placeCount: number;
+  onlinePlayers: number[];
 } {
   const ids = opts?.ids ?? {
     "chest:skyrim.esm": 0xc001,
@@ -85,11 +86,13 @@ function createFakeMp(opts?: {
   const disabled = new Set<number>();
   const locational: Record<number, unknown> = {};
   let placeCount = 0;
+  const onlinePlayers: number[] = [];
 
   return {
     placed,
     disabled,
     locational,
+    onlinePlayers,
     get placeCount() {
       return placeCount;
     },
@@ -108,7 +111,7 @@ function createFakeMp(opts?: {
       return id;
     },
     get(formId: number, prop: string) {
-      if (formId === 0 && prop === "onlinePlayers") return [];
+      if (formId === 0 && prop === "onlinePlayers") return onlinePlayers;
       if (prop === "isDead") return false;
       if (prop === "isDisabled") return disabled.has(formId);
       if (prop === "inventory") return { entries: [] };
@@ -452,6 +455,67 @@ describe("Preset dungeon runtime (generic_skeever ×6)", () => {
     mgr.onActorDeath(mobs[5].formId, 0xff000001);
     assert.equal(rt.state, "CLEARED");
     assert.equal(mgr.shouldHoldNativeRespawn(mobs[5].formId), true);
+  });
+
+  it("registers combat spawn and awards XP on preset death", async () => {
+    const mp = createFakeMp();
+    const spawns: string[] = [];
+    const kills: Array<{ spawnId: string; killer: string }> = [];
+    const mgr = new GlobalDungeonManager({
+      mp,
+      catalog: makeCatalog(makeAnchors(6)),
+      presets: makePresets(),
+      combatApi: {
+        async registerSpawn(p) {
+          spawns.push(p.spawnId);
+        },
+        async reportKill(p) {
+          kills.push({ spawnId: p.spawnId, killer: p.killerCharacterId });
+          return {};
+        },
+      },
+      resolveCharacterId: () => "char-1",
+      log: () => undefined,
+    });
+    (mp as SkyMpDungeonApi).getUserByActor = () => 1;
+
+    const rt = mgr.registerDungeon(presetConfig());
+    await new Promise((r) => setImmediate(r));
+    assert.equal(spawns.length, 6);
+    assert.ok(spawns.every((id) => id.startsWith("dungeon:embershard_test:")));
+    assert.equal(mgr.isDungeonRunMob(rt.runMobs[0].formId), true);
+
+    mgr.onActorDeath(rt.runMobs[0].formId, 0xff000001);
+    await new Promise((r) => setImmediate(r));
+    assert.equal(kills.length, 1);
+    assert.equal(kills[0].killer, "char-1");
+    assert.equal(kills[0].spawnId, spawns[0]);
+  });
+
+  it("reconciled death without killerId awards XP to player in cell", async () => {
+    const mp = createFakeMp();
+    mp.onlinePlayers.push(0xff000001);
+    const kills: string[] = [];
+    const mgr = new GlobalDungeonManager({
+      mp,
+      catalog: makeCatalog(makeAnchors(6)),
+      presets: makePresets(),
+      combatApi: {
+        async reportKill(p) {
+          kills.push(p.killerCharacterId);
+          return {};
+        },
+      },
+      resolveCharacterId: () => "char-cell",
+      log: () => undefined,
+    });
+    (mp as SkyMpDungeonApi).getUserByActor = (id) =>
+      id === 0xff000001 ? 1 : -1;
+
+    const rt = mgr.registerDungeon(presetConfig());
+    mgr.onActorDeath(rt.runMobs[0].formId, 0);
+    await new Promise((r) => setImmediate(r));
+    assert.deepEqual(kills, ["char-cell"]);
   });
 
   it("containers blocked ACTIVE; allowed CLEARED", () => {

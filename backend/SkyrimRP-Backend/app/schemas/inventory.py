@@ -173,6 +173,7 @@ class InventoryMutateCommandOut(BaseModel):
     allowRemoveEquipped: bool = False
     expected: dict[str, Any] = Field(default_factory=dict)
     correlationId: str | None = None
+    entries: list[dict[str, Any]] | None = None
 
 
 class PendingInventoryMutationsResponse(BaseModel):
@@ -197,6 +198,38 @@ class CharacterInventoryReadyRequest(BaseModel):
     profileId: int
     characterId: UUID | None = None
     actorId: int | None = None
+
+
+class EnsureInventoryProjectionRequest(BaseModel):
+    """Reprojeta inventário autoritativo → runtime/cliente (online)."""
+
+    profileId: int | None = None
+    characterId: UUID | None = None
+    actorId: int | None = None
+    source: str | None = Field(default=None, max_length=64)
+    forceDirty: bool | None = None
+
+
+class ContainerTakeRequest(BaseModel):
+    profileId: int | None = None
+    characterId: UUID | None = None
+    containerId: str | int
+    dungeonId: str
+    generation: int
+    dungeonState: str | None = None
+    baseId: int | None = None
+    pluginName: str | None = None
+    formDesc: str | None = None
+    count: int = Field(ge=1, le=100_000)
+    idempotencyKey: str = Field(min_length=8, max_length=256)
+
+
+class DungeonRewardRegisterRequest(BaseModel):
+    dungeonId: str
+    generation: int
+    lootSeed: int | None = None
+    idempotencyKey: str = Field(min_length=8, max_length=256)
+    containers: list[dict[str, Any]] = Field(default_factory=list)
 
 class InventorySearchCharacterOut(BaseModel):
     characterId: UUID

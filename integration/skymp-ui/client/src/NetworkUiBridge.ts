@@ -135,6 +135,11 @@ export class NetworkUiBridge {
     this.latestHudInit = null;
   }
 
+  /** CEF recarregou: deixa de despachar até o próximo ui:ready para não perder overlays. */
+  prepareForReload(): void {
+    this.uiReady = false;
+  }
+
   private onUiReady(): void {
     this.uiReady = true;
     this.log("ui:ready");

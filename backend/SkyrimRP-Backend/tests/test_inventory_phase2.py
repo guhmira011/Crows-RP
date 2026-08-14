@@ -88,10 +88,10 @@ def test_add_to_existing_stack():
 
 
 def test_add_without_stack():
-    ref = normalize_item_reference(base_id=77591)
+    ref = normalize_item_reference(base_id=77495)
     new_e, before, after = add_item_to_entries([], ref, 1)
     assert before == 0 and after == 1
-    assert new_e[0]["baseId"] == 77591
+    assert new_e[0]["baseId"] == 77495
 
 
 def test_add_does_not_merge_equipped():
@@ -164,13 +164,25 @@ async def test_grant_online_and_idempotency(
     )
     character_id = UUID(ch.json()["id"])
     profile_id = await _ensure_profile(db_session, character_id)
-    fake_adapter.seed(profile_id, [GameInventoryEntry(base_id=15, count=1)], online=True)
+    fake_adapter.seed(profile_id, [], online=True)
     await redis_client.set(f"presence:character:{character_id}", "1")
 
     admin_tok = await _register_login(client, "g2_admin", "g2_admin@example.com")
     await _promote(db_session, "g2_admin", RoleCodes.ADMIN)
     await _invalidate(db_session, redis_client, "g2_admin")
     headers = {"Authorization": f"Bearer {admin_tok['accessToken']}"}
+
+    seed = await client.post(
+        f"/api/v1/admin/characters/{character_id}/inventory/items",
+        headers=headers,
+        json={
+            "item": {"baseId": 15, "pluginName": "Skyrim.esm"},
+            "quantity": 1,
+            "reason": "seed gold",
+            "idempotencyKey": "event-g2-hero-seed",
+        },
+    )
+    assert seed.status_code == 200, seed.text
 
     payload = {
         "item": {"baseId": 15, "pluginName": "Skyrim.esm"},
@@ -212,7 +224,7 @@ async def test_remove_online_and_rbac(
     )
     character_id = UUID(ch.json()["id"])
     profile_id = await _ensure_profile(db_session, character_id)
-    fake_adapter.seed(profile_id, [GameInventoryEntry(base_id=15, count=5)], online=True)
+    fake_adapter.seed(profile_id, [], online=True)
     await redis_client.set(f"presence:character:{character_id}", "1")
 
     # sem permissão
@@ -233,6 +245,17 @@ async def test_remove_online_and_rbac(
     await _promote(db_session, "rm_admin", RoleCodes.ADMIN)
     await _invalidate(db_session, redis_client, "rm_admin")
     headers = {"Authorization": f"Bearer {admin_tok['accessToken']}"}
+    seed = await client.post(
+        f"/api/v1/admin/characters/{character_id}/inventory/items",
+        headers=headers,
+        json={
+            "item": {"baseId": 15},
+            "quantity": 5,
+            "reason": "seed gold",
+            "idempotencyKey": "rm-admin-seed",
+        },
+    )
+    assert seed.status_code == 200, seed.text
     r2 = await client.request(
         "DELETE",
         f"/api/v1/admin/characters/{character_id}/inventory/items",
@@ -275,7 +298,7 @@ async def test_offline_command_and_login_processing(
         f"/api/v1/admin/characters/{character_id}/inventory/items",
         headers=headers,
         json={
-            "item": {"baseId": 77591},
+            "item": {"baseId": 77495},
             "quantity": 1,
             "reason": "Offline grant",
             "idempotencyKey": "off2-grant-1",
@@ -283,16 +306,18 @@ async def test_offline_command_and_login_processing(
     )
     assert r.status_code == 200, r.text
     body = r.json()
-    assert body["status"] == "QUEUED"
+    assert body["status"] == "APPLIED"
     assert body["characterOnline"] is False
-    assert body["commandStatus"] == "PENDING"
-    command_id = body["commandId"]
+    assert body["result"]["currentQuantity"] == 1
 
-    cmds = await client.get(f"/api/v1/admin/characters/{character_id}/inventory/commands", headers=headers)
-    assert cmds.status_code == 200
-    assert any(c["commandId"] == command_id for c in cmds.json()["items"])
+    inv_api = await client.get(
+        f"/api/v1/admin/characters/{character_id}/inventory",
+        headers=headers,
+    )
+    assert inv_api.status_code == 200
+    assert any(i["baseId"] == 77495 and i["quantity"] == 1 for i in inv_api.json()["items"])
 
-    # login processing
+    # login processing — projeta o inventário autoritativo no runtime
     fake_adapter.set_online(profile_id, True)
     await redis_client.set(f"presence:character:{character_id}", "1")
     ready = await client.post(
@@ -301,10 +326,10 @@ async def test_offline_command_and_login_processing(
         json={"profileId": profile_id, "characterId": str(character_id)},
     )
     assert ready.status_code == 200, ready.text
-    assert ready.json()["applied"] >= 1
+    assert ready.json()["reconciliation"]["status"] in {"RESOLVED", "REQUIRES_RECONCILIATION"}
 
     inv = await fake_adapter.get_inventory(profile_id)
-    assert sum(e.count for e in inv.entries if e.base_id == 77591) == 1
+    assert sum(e.count for e in inv.entries if e.base_id == 77495) == 1
 
 
 @pytest.mark.asyncio
@@ -334,11 +359,26 @@ async def test_cancel_pending_command(
         json={
             "item": {"baseId": 15},
             "quantity": 1,
-            "reason": "to cancel",
+            "reason": "to cancel leftover command",
             "idempotencyKey": "cancel-cmd-1",
         },
     )
-    command_id = r.json()["commandId"]
+    assert r.status_code == 200
+    assert r.json()["status"] == "APPLIED"
+
+    from app.models.inventory import InventoryCommandRow, InventoryCommandStatusDb
+
+    leftover = InventoryCommandRow(
+        id=new_uuid7(),
+        character_id=character_id,
+        status=InventoryCommandStatusDb.PENDING,
+        payload_json={"operation": "ADD", "item": {"baseId": 15}, "quantity": 1},
+        attempts=0,
+        max_attempts=5,
+    )
+    db_session.add(leftover)
+    await db_session.commit()
+    command_id = leftover.id
     cancel = await client.post(
         f"/api/v1/admin/characters/{character_id}/inventory/commands/{command_id}/cancel",
         headers=headers,
@@ -363,13 +403,25 @@ async def test_insufficient_and_audit(
     )
     character_id = UUID(ch.json()["id"])
     profile_id = await _ensure_profile(db_session, character_id)
-    fake_adapter.seed(profile_id, [GameInventoryEntry(base_id=15, count=1)], online=True)
+    fake_adapter.seed(profile_id, [], online=True)
     await redis_client.set(f"presence:character:{character_id}", "1")
 
     admin_tok = await _register_login(client, "ins_a", "ins_a@example.com")
     await _promote(db_session, "ins_a", RoleCodes.ADMIN)
     await _invalidate(db_session, redis_client, "ins_a")
     headers = {"Authorization": f"Bearer {admin_tok['accessToken']}"}
+
+    grant = await client.post(
+        f"/api/v1/admin/characters/{character_id}/inventory/items",
+        headers=headers,
+        json={
+            "item": {"baseId": 15},
+            "quantity": 1,
+            "reason": "seed gold",
+            "idempotencyKey": "ins-grant-1",
+        },
+    )
+    assert grant.status_code == 200, grant.text
 
     r = await client.request(
         "DELETE",
@@ -425,7 +477,7 @@ async def test_timeout_requires_reconciliation(db_session: AsyncSession, redis_c
     db_session.add(EngineProfile(character_id=character.id, server_id="skyrp-local-1", profile_id=9001))
     await db_session.commit()
     await redis_client.set(f"presence:character:{character.id}", "1")
-    fake_adapter.seed(9001, [GameInventoryEntry(base_id=15, count=1)], online=True)
+    fake_adapter.seed(9001, [], online=True)
     fake_adapter.simulate_timeout_after_write()
 
     svc = InventoryTransactionService(db_session, redis_client, fake_adapter)
@@ -442,8 +494,10 @@ async def test_timeout_requires_reconciliation(db_session: AsyncSession, redis_c
         idempotency_key="timeout-recon-1",
     )
     assert result.status == "REQUIRES_RECONCILIATION"
-    # escrita ocorreu no fake
-    assert sum(e.count for e in (await fake_adapter.get_inventory(9001)).entries if e.base_id == 15) == 2
+    from app.services.inventory.store import AuthoritativeInventoryStore
+
+    store = AuthoritativeInventoryStore(db_session)
+    assert (await store.list_entries(character.id))[0].quantity == 1
 
 
 @pytest.mark.asyncio
@@ -616,8 +670,7 @@ async def test_commands_order_and_actor_fresh(
     await db_session.commit()
 
     svc = InventoryTransactionService(db_session, redis_client, fake_adapter)
-    # offline queue two commands
-    await svc.grant_item(
+    r1 = await svc.grant_item(
         character_id=character.id,
         item={"baseId": 15},
         quantity=1,
@@ -625,7 +678,7 @@ async def test_commands_order_and_actor_fresh(
         reason="first",
         idempotency_key="ord-1",
     )
-    await svc.grant_item(
+    r2 = await svc.grant_item(
         character_id=character.id,
         item={"baseId": 15},
         quantity=2,
@@ -633,22 +686,21 @@ async def test_commands_order_and_actor_fresh(
         reason="second",
         idempotency_key="ord-2",
     )
-    cmds = (
-        await db_session.scalars(
-            select(InventoryCommandRow)
-            .where(InventoryCommandRow.character_id == character.id)
-            .order_by(InventoryCommandRow.created_at.asc())
-        )
-    ).all()
-    assert len(cmds) == 2
-    assert cmds[0].status == InventoryCommandStatusDb.PENDING
+    assert r1.status == "APPLIED" and r2.status == "APPLIED"
+    from app.services.inventory.store import AuthoritativeInventoryStore
+
+    store = AuthoritativeInventoryStore(db_session)
+    assert (await store.list_entries(character.id))[0].quantity == 3
 
     fake_adapter.seed(9004, [], online=True)
     await redis_client.set(f"presence:character:{character.id}", "1")
-    before_actors = fake_adapter._actor_resolution_count.get(9004, 0)
-    result = await svc.process_pending_commands(character.id)
-    assert result.applied == 2
-    assert fake_adapter._actor_resolution_count.get(9004, 0) > before_actors
+    from app.services.inventory.reconciliation import InventoryReconciliationService
+
+    recon = InventoryReconciliationService(db_session, redis_client, fake_adapter)
+    await recon.reconcile_inventory(
+        character.id,
+        actor=InventoryOperationActor(created_by_type=CreatedByType.SYSTEM, created_by_id="sys"),
+    )
     total = sum(e.count for e in (await fake_adapter.get_inventory(9004)).entries if e.base_id == 15)
     assert total == 3
 

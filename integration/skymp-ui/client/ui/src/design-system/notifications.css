@@ -1,0 +1,75 @@
+.crows-notifications {
+  position: fixed;
+  top: calc(var(--crows-safe) + 5.2rem);
+  right: var(--crows-safe);
+  display: flex;
+  flex-direction: column;
+  gap: var(--crows-space-sm);
+  width: min(22rem, 32vw);
+  z-index: 60;
+  pointer-events: none;
+}
+
+.crows-toast {
+  background: var(--crows-bg);
+  border: 0;
+  border-bottom: 1px solid var(--crows-line);
+  padding: 0.55rem 0.75rem;
+  color: var(--crows-text);
+  animation: crows-toast-in var(--crows-transition) ease-out;
+}
+
+.crows-toast--success {
+  border-bottom-color: var(--crows-success);
+}
+
+.crows-toast--warning {
+  border-bottom-color: var(--crows-warning);
+}
+
+.crows-toast--error {
+  border-bottom-color: var(--crows-danger);
+}
+
+.crows-toast--info,
+.crows-toast--system {
+  border-bottom-color: var(--crows-gold-dim);
+}
+
+.crows-toast__title {
+  font-family: var(--crows-font-title);
+  font-size: calc(0.78rem * var(--ui-scale));
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--crows-text);
+  margin-bottom: 0.15rem;
+}
+
+.crows-toast__message {
+  font-size: calc(0.82rem * var(--ui-scale));
+  line-height: 1.35;
+  color: var(--crows-text-muted);
+  word-break: break-word;
+}
+
+.crows-toast--out {
+  animation: crows-toast-out var(--crows-transition) ease-in forwards;
+}
+
+@keyframes crows-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes crows-toast-out {
+  to {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+}

@@ -1,6 +1,10 @@
 /**
  * Admin give-item: poll backend Redis queue e entrega via inventory do actor.
  *
+ * LEGADO INSEGURO: muta o inventário SkyMP diretamente, sem InventoryTransaction.
+ * NÃO usar no Trade System nem em qualquer mutação autoritativa.
+ * Grants oficiais devem passar por InventoryTransactionService (ADMIN_GRANT).
+ *
  * Uso no gamemode:
  *   require("/work/crows-give-item/attach-give-item.js")(mp, { apiBase, serviceKey });
  */

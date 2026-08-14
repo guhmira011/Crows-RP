@@ -1,0 +1,56 @@
+.crows-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--crows-space-sm);
+  min-height: 2.1rem;
+  padding: 0.35rem 0.7rem;
+  border: 0;
+  border-top: 1px solid transparent;
+  border-bottom: 1px solid transparent;
+  background: transparent;
+  color: var(--crows-text);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: color var(--crows-transition), border-color var(--crows-transition), background var(--crows-transition);
+}
+
+.crows-btn:focus {
+  outline: none;
+}
+
+.crows-btn:hover:not(:disabled) {
+  border-top-color: var(--crows-line);
+  border-bottom-color: var(--crows-line);
+  color: var(--crows-gold);
+}
+
+.crows-btn--primary {
+  color: var(--crows-gold);
+  border-top-color: var(--crows-gold-dim);
+  border-bottom-color: var(--crows-gold-dim);
+}
+
+.crows-btn--danger {
+  color: var(--crows-danger);
+}
+
+.crows-btn:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+
+.crows-btn__key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.15rem;
+  padding: 0 0.15rem;
+  border: 1px solid var(--crows-line);
+  color: var(--crows-gold);
+  font-size: 0.68rem;
+  letter-spacing: 0;
+}

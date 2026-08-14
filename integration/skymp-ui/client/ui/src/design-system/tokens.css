@@ -1,0 +1,69 @@
+:root {
+  --crows-bg: rgba(6, 7, 9, 0.58);
+  --crows-bg-soft: rgba(8, 9, 12, 0.42);
+  --crows-bg-panel: rgba(8, 9, 12, 0.72);
+  --crows-bg-row: rgba(255, 255, 255, 0.03);
+  --crows-bg-row-hover: rgba(232, 228, 217, 0.08);
+  --crows-bg-row-selected: rgba(184, 151, 74, 0.16);
+
+  --crows-text: #e8e4d9;
+  --crows-text-muted: #9a9588;
+  --crows-text-dim: #6f6b62;
+
+  --crows-line: rgba(200, 196, 184, 0.28);
+  --crows-line-soft: rgba(200, 196, 184, 0.14);
+  --crows-line-strong: rgba(232, 228, 217, 0.45);
+
+  --crows-gold: #c4a35a;
+  --crows-gold-dim: rgba(196, 163, 90, 0.55);
+  --crows-danger: #b85a5a;
+  --crows-warning: #c49a5a;
+  --crows-success: #6a9a74;
+
+  --crows-font-title: "Palatino Linotype", "Book Antiqua", Palatino, "Times New Roman", serif;
+  --crows-font-body: "Segoe UI", Candara, Calibri, sans-serif;
+
+  --crows-space-xs: 4px;
+  --crows-space-sm: 8px;
+  --crows-space-md: 12px;
+  --crows-space-lg: 16px;
+  --crows-space-xl: 24px;
+  --crows-space-2xl: 32px;
+
+  --crows-row-height: 38px;
+  --crows-radius: 0px;
+  --crows-safe: clamp(24px, 2.4vw, 48px);
+  --crows-transition: 110ms ease;
+
+  --crows-black: #0a0a0c;
+  --crows-gray: var(--crows-text-muted);
+  --crows-silver: var(--crows-text);
+  --crows-ok: var(--crows-success);
+  --crows-warn: var(--crows-warning);
+  --crows-panel: var(--crows-bg-soft);
+  --crows-border: var(--crows-line);
+  --crows-muted: var(--crows-text-muted);
+  --hud-font: var(--crows-font-body);
+  --hud-font-display: var(--crows-font-title);
+  --hud-font-body: var(--crows-font-body);
+
+  --safe-top: var(--crows-safe);
+  --safe-right: var(--crows-safe);
+  --safe-bottom: var(--crows-safe);
+  --safe-left: var(--crows-safe);
+  --ui-scale: 1;
+}
+
+@media (max-width: 1366px) {
+  :root {
+    --crows-safe: 16px;
+    --crows-row-height: 34px;
+  }
+}
+
+@media (min-width: 2560px) {
+  :root {
+    --crows-safe: 40px;
+    --crows-row-height: 40px;
+  }
+}

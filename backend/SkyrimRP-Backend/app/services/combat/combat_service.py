@@ -16,6 +16,7 @@ from app.core.security_utils import utcnow
 from app.models import Character
 from app.models.combat import (
     DEFAULT_COMBAT_XP_REWARDS,
+    DUNGEON_COMBAT_XP_REWARDS,
     VANILLA_DEFAULT_BASE_XP,
     VANILLA_DEFAULT_XP_PER_LEVEL,
     CombatXpReferenceOverrideRow,
@@ -28,6 +29,13 @@ logger = logging.getLogger(__name__)
 
 SPAWN_KEY_PREFIX = "combat:spawn:"
 SPAWN_TTL_SECONDS = 3600
+
+
+def is_dungeon_kill(spawn_id: str | None, encounter_id: str | None = None) -> bool:
+    """XP de combate só para mobs de dungeon (Crows preset), não open world."""
+    sid = str(spawn_id or "").strip().lower()
+    enc = str(encounter_id or "").strip().lower()
+    return sid.startswith("dungeon:") or enc.startswith("dungeon_preset:")
 
 
 def normalize_form_desc(value: str | None) -> str | None:
@@ -87,29 +95,56 @@ class CombatService:
         *,
         experience: ExperienceService | None = None,
         audit: AuditService | None = None,
+        party: Any | None = None,
     ) -> None:
         self._db = db
         self._redis = redis
         self._experience = experience or ExperienceService(db, redis)
         self._audit = audit or AuditService(db)
+        self._party = party
 
     async def ensure_rewards_seeded(self) -> None:
-        existing = await self._db.scalar(select(CombatXpRewardRow).limit(1))
-        if existing is not None:
-            return
         now = utcnow()
-        for template_id, display_name, base_xp, xp_per_level in DEFAULT_COMBAT_XP_REWARDS:
-            self._db.add(
-                CombatXpRewardRow(
-                    template_id=template_id,
-                    display_name=display_name,
-                    base_xp=base_xp,
-                    xp_per_level=xp_per_level,
-                    enabled=True,
-                    created_at=now,
-                    updated_at=now,
+        existing_one = await self._db.scalar(select(CombatXpRewardRow).limit(1))
+        if existing_one is None:
+            for template_id, display_name, base_xp, xp_per_level in DEFAULT_COMBAT_XP_REWARDS:
+                self._db.add(
+                    CombatXpRewardRow(
+                        template_id=template_id,
+                        display_name=display_name,
+                        base_xp=base_xp,
+                        xp_per_level=xp_per_level,
+                        enabled=True,
+                        created_at=now,
+                        updated_at=now,
+                    )
                 )
-            )
+            await self._db.flush()
+        await self._ensure_dungeon_rewards()
+
+    async def _ensure_dungeon_rewards(self) -> None:
+        now = utcnow()
+        rows = list(await self._db.scalars(select(CombatXpRewardRow)))
+        by_id = {row.template_id: row for row in rows}
+        for template_id, display_name, base_xp, xp_per_level in DUNGEON_COMBAT_XP_REWARDS:
+            row = by_id.get(template_id)
+            if row is None:
+                self._db.add(
+                    CombatXpRewardRow(
+                        template_id=template_id,
+                        display_name=display_name,
+                        base_xp=base_xp,
+                        xp_per_level=xp_per_level,
+                        enabled=True,
+                        created_at=now,
+                        updated_at=now,
+                    )
+                )
+                continue
+            row.display_name = display_name
+            row.base_xp = int(base_xp)
+            row.xp_per_level = int(xp_per_level)
+            row.enabled = True
         await self._db.flush()
 
     async def get_reward(self, template_id: str) -> CombatXpRewardRow | None:
@@ -152,14 +187,16 @@ class CombatService:
         base_form_desc: str | None = None,
         reference_form_desc: str | None = None,
         monster_level: int = 1,
+        prefer_template: bool = False,
     ) -> ResolvedReward:
         """
         Prioridade:
         1. override por reference FormDesc
-        2. regra por base FormDesc
-        3. regra por template_id
-        4. vanilla com FormDesc → default (bandidos/vampiros/etc. não mapeados)
-        5. nenhuma → 0 XP
+        2. regra por template_id (se prefer_template — catálogo de dungeon)
+        3. regra por base FormDesc
+        4. regra por template_id
+        5. vanilla com FormDesc → default (bandidos/vampiros/etc. não mapeados)
+        6. nenhuma → 0 XP
         """
         ref = await self.get_reference_override(reference_form_desc or "")
         if ref is not None:
@@ -170,6 +207,17 @@ class CombatService:
                 source_rule="reference_override",
                 display_name=ref.display_name,
             )
+
+        if prefer_template and template_id:
+            by_tpl = await self.get_reward(template_id.strip())
+            if by_tpl is not None:
+                return ResolvedReward(
+                    amount_base=int(by_tpl.base_xp),
+                    xp_per_level=int(by_tpl.xp_per_level),
+                    template_id=by_tpl.template_id,
+                    source_rule="template",
+                    display_name=by_tpl.display_name,
+                )
 
         by_base = await self.get_reward_by_base_form(base_form_desc or "")
         if by_base is not None:
@@ -232,6 +280,7 @@ class CombatService:
             base_form_desc=base_form_desc,
             reference_form_desc=reference_form_desc,
             monster_level=level,
+            prefer_template=is_dungeon_kill(spawn_id, encounter_id),
         )
         # Vanilla: permitir registrar só se houver recompensa; Crows templates exigem match
         if resolved.source_rule == "none":
@@ -336,15 +385,34 @@ class CombatService:
             base_form_desc = base_form_desc or spawn.get("base_form_desc")
             reference_form_desc = reference_form_desc or spawn.get("reference_form_desc")
             cell_desc = cell_desc or spawn.get("cell_desc")
+            encounter_id = encounter_id or spawn.get("encounter_id")
             resolved_level = max(1, int(spawn.get("level") or monster_level or 1))
         else:
             resolved_level = max(1, int(monster_level or 1))
+
+        if not is_dungeon_kill(spawn_id, encounter_id):
+            logger.info(
+                "combat xp skipped — open world spawnId=%s enc=%s template=%s",
+                spawn_id,
+                encounter_id,
+                template_id,
+            )
+            return CombatKillResult(
+                awarded=False,
+                idempotent_replay=False,
+                spawn_id=spawn_id,
+                template_id=template_id,
+                amount=0,
+                source_rule=None,
+                reason="open_world_ignored",
+            )
 
         resolved = await self.resolve_reward(
             template_id=template_id,
             base_form_desc=base_form_desc,
             reference_form_desc=reference_form_desc,
             monster_level=resolved_level,
+            prefer_template=True,
         )
         amount = self.calculate_xp(
             base_xp=resolved.amount_base,
@@ -380,24 +448,88 @@ class CombatService:
             normalize_form_desc(reference_form_desc),
         )
 
-        result = await self._experience.award_combat_xp(
-            killer_character_id,
-            victim_spawn_id=spawn_id,
-            victim_type=resolved.template_id or template_id or "vanilla",
-            amount=amount,
-            metadata={
-                "monster_level": resolved_level,
-                "encounter_id": encounter_id or (spawn or {}).get("encounter_id"),
-                "base_xp": resolved.amount_base,
-                "xp_per_level": resolved.xp_per_level,
-                "source_rule": resolved.source_rule,
-                "base_form_desc": normalize_form_desc(base_form_desc),
-                "reference_form_desc": normalize_form_desc(reference_form_desc),
-                "cell_desc": cell_desc,
-                "killer_actor_form_id": killer_actor_form_id,
-            },
+        eligible: list[UUID] = [killer_character_id]
+        if self._party is not None:
+            try:
+                eligible = await self._party.get_eligible_xp_members(
+                    killer_character_id,
+                    cell_desc,
+                )
+            except Exception:  # noqa: BLE001
+                logger.warning("party xp eligibility failed — awarding killer only", exc_info=True)
+                eligible = [killer_character_id]
+
+        logger.info(
+            "party_xp_eligible spawnId=%s n=%s cell=%s ids=%s",
+            spawn_id,
+            len(eligible),
+            cell_desc,
+            [str(cid) for cid in eligible],
         )
+
+        from app.domain.party.xp import split_combat_xp
+
+        shares = split_combat_xp(amount, eligible, killer_character_id)
+        if not shares:
+            shares = [(killer_character_id, amount)]
+
+        killer_result: XpMutationResult | None = None
+        any_replay = False
+        for cid, share in shares:
+            if share <= 0:
+                continue
+            idem = (
+                f"COMBAT:{spawn_id}:DEATH"
+                if cid == killer_character_id and len(shares) == 1
+                else f"COMBAT:{spawn_id}:DEATH:{cid}"
+            )
+            xp_res = await self._experience.award_combat_xp(
+                cid,
+                victim_spawn_id=spawn_id,
+                victim_type=resolved.template_id or template_id or "vanilla",
+                amount=share,
+                metadata={
+                    "monster_level": resolved_level,
+                    "encounter_id": encounter_id or (spawn or {}).get("encounter_id"),
+                    "base_xp": resolved.amount_base,
+                    "xp_per_level": resolved.xp_per_level,
+                    "source_rule": resolved.source_rule,
+                    "base_form_desc": normalize_form_desc(base_form_desc),
+                    "reference_form_desc": normalize_form_desc(reference_form_desc),
+                    "cell_desc": cell_desc,
+                    "killer_actor_form_id": killer_actor_form_id,
+                    "party_share": len(shares) > 1,
+                    "party_total_xp": amount,
+                    "xp_source_kind": "KILL",
+                },
+                idempotency_key=idem,
+            )
+            if cid == killer_character_id:
+                killer_result = xp_res
+            any_replay = any_replay or xp_res.idempotent_replay
+
         await self.unregister_spawn(spawn_id)
+
+        if len(shares) > 1:
+            logger.info(
+                "party_xp_shared spawnId=%s total=%s eligible=%s distribution=%s",
+                spawn_id,
+                amount,
+                [str(cid) for cid, _ in shares],
+                {str(cid): n for cid, n in shares},
+            )
+
+        result = killer_result
+        if result is None:
+            return CombatKillResult(
+                awarded=False,
+                idempotent_replay=any_replay,
+                spawn_id=spawn_id,
+                template_id=resolved.template_id or template_id,
+                amount=0,
+                source_rule=resolved.source_rule,
+                reason="no_reward",
+            )
 
         if result.idempotent_replay:
             logger.info(
@@ -410,16 +542,17 @@ class CombatService:
                 "[VanillaNPC] XP granted spawnId=%s characterId=%s xp=%s rule=%s",
                 spawn_id,
                 killer_character_id,
-                amount,
+                next((n for cid, n in shares if cid == killer_character_id), amount),
                 resolved.source_rule,
             )
 
+        killer_share = next((n for cid, n in shares if cid == killer_character_id), amount)
         return CombatKillResult(
-            awarded=not result.idempotent_replay and result.amount > 0,
+            awarded=not result.idempotent_replay and killer_share > 0,
             idempotent_replay=result.idempotent_replay,
             spawn_id=spawn_id,
             template_id=resolved.template_id or template_id,
-            amount=result.amount if result.idempotent_replay else amount,
+            amount=result.amount if result.idempotent_replay else killer_share,
             source_rule=resolved.source_rule,
             xp_result=result,
         )

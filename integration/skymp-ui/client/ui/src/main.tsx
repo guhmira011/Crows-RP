@@ -1,10 +1,10 @@
-import React from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { ErrorBoundary } from "./components/ErrorBoundary";
-import "./styles/globals.css";
+import "./design-system/index.css";
 import "./styles/hud.css";
-import "./styles/notifications.css";
+import "./styles/trade.css";
+import "./styles/party.css";
 
 function mount(): void {
   const el =
@@ -17,12 +17,11 @@ function mount(): void {
     })();
 
   const root = createRoot(el);
+  el.setAttribute("data-crows-react", "1");
   root.render(
-    <React.StrictMode>
-      <ErrorBoundary>
-        <App />
-      </ErrorBoundary>
-    </React.StrictMode>,
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>,
   );
 }
 

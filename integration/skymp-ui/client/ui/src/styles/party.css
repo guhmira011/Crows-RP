@@ -1,0 +1,79 @@
+.crows-party__list {
+  list-style: none;
+  margin: 0 0 var(--crows-space-md);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--crows-space-xs);
+}
+
+.crows-party__member {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 1px solid transparent;
+  color: inherit;
+  padding: var(--crows-space-sm) var(--crows-space-md);
+  cursor: pointer;
+}
+
+.crows-party__member.is-selected,
+.crows-party__member:hover {
+  border-color: var(--crows-line);
+  background: rgba(184, 151, 74, 0.08);
+}
+
+.crows-party__name {
+  display: block;
+  font-family: var(--crows-font-title);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 0.95rem;
+}
+
+.crows-party__mark {
+  color: var(--crows-gold, #b8974a);
+  margin-right: 0.45rem;
+}
+
+.crows-party__meta {
+  display: flex;
+  align-items: center;
+  gap: var(--crows-space-sm);
+  margin-top: 0.15rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--crows-text-muted);
+}
+
+.crows-party__dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: #6b6e74;
+  display: inline-block;
+}
+
+.crows-party__dot.is-online {
+  background: #7d9a62;
+}
+
+.crows-party__hint,
+.crows-party__invite-copy {
+  margin: 0 0 var(--crows-space-md);
+  text-align: center;
+  color: var(--crows-text-muted);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.crows-party__leader-actions {
+  display: flex;
+  gap: var(--crows-space-sm);
+  margin-bottom: var(--crows-space-md);
+}
+
+.crows-party__leader-actions > * {
+  flex: 1;
+}

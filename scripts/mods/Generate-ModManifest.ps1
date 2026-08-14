@@ -8,7 +8,9 @@ param(
     [Parameter(Mandatory = $true)][string]$ModId,
     [Parameter(Mandatory = $true)][string]$Version,
     [Parameter(Mandatory = $true)][string]$OutFile,
-    [string[]]$MutableFiles = @()
+    [string[]]$MutableFiles = @(),
+    [string]$DllPublisher = "authorized-partner",
+    [string]$DllArchitecture = "x64"
 )
 
 $ErrorActionPreference = "Stop"
@@ -22,13 +24,18 @@ Get-ChildItem -LiteralPath $root -Recurse -File | ForEach-Object {
     }
     $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $_.FullName).Hash.ToUpperInvariant()
     $mutable = $MutableFiles -contains $rel
-    $files += [ordered]@{
+    $entry = [ordered]@{
         relativePath = $rel
         size = $_.Length
         sha256 = $hash
         required = $true
         mutable = [bool]$mutable
     }
+    if ($rel -match '\.dll$') {
+        $entry.architecture = $DllArchitecture
+        $entry.publisher = $DllPublisher
+    }
+    $files += $entry
 }
 
 $manifest = [ordered]@{

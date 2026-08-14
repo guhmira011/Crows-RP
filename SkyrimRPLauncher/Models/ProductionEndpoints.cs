@@ -17,7 +17,7 @@ public static class ProductionEndpoints
     public static string ClientPackageFeed => Host.ClientPackageFeed;
     public static string ModlistFeed => Host.ModlistFeed;
 
-    public const string DefaultUpdateChannel = UpdateChannels.Stable;
+    public static string DefaultUpdateChannel => UpdateChannels.Normalize(Host.UpdateChannel);
 
     public static string ServerEndpointText => $"{ServerAddress}:{ServerPort}";
 
@@ -27,9 +27,9 @@ public static class ProductionEndpoints
         config.ServerPort = ServerPort;
         config.ApiBaseUrl = ApiBaseUrl;
         config.GameServerId = GameServerId;
-        if (string.IsNullOrWhiteSpace(config.UpdateSource))
-            config.UpdateSource = UpdateSource;
-        if (string.IsNullOrWhiteSpace(config.UpdateChannel))
-            config.UpdateChannel = DefaultUpdateChannel;
+        config.UpdateSource = UpdateSource;
+        config.UpdateChannel = DefaultUpdateChannel;
+        if (string.IsNullOrWhiteSpace(config.ModlistChannel))
+            config.ModlistChannel = DefaultUpdateChannel;
     }
 }

@@ -23,6 +23,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IOfficialClientPackageService, OfficialClientPackageService>();
         services.AddSingleton<IDynamicClientConfigurationService, DynamicClientConfigurationService>();
         services.AddSingleton<IConfigurationTestService, ConfigurationTestService>();
+        services.AddSingleton<IClientInstallProbeService, ClientInstallProbeService>();
 
         services.AddSingleton<IModManifestSignatureService, ModManifestSignatureService>();
         services.AddSingleton<IModStateService, ModStateService>();

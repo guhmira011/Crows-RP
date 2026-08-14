@@ -1,0 +1,37 @@
+.crows-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--crows-space-md) var(--crows-space-lg);
+  margin-bottom: var(--crows-space-sm);
+}
+
+.crows-tab {
+  position: relative;
+  padding: 0 0 var(--crows-space-xs);
+  border: 0;
+  background: transparent;
+  color: var(--crows-text-muted);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-size: 0.72rem;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.crows-tab:hover {
+  color: var(--crows-text);
+}
+
+.crows-tab.is-active {
+  color: var(--crows-text);
+}
+
+.crows-tab.is-active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: var(--crows-gold);
+}

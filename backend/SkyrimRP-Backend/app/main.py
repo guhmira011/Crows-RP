@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
-from app.api.routes import adapter, admin, admin_inventory, admin_progression, auth, characters, game, progression
+from app.api.routes import adapter, admin, admin_inventory, admin_progression, auth, characters, game, party, progression, trade
 from app.core.config import get_settings
 from app.core.errors import AppError, VALIDATION_ERROR
 from app.database.redis import close_redis, get_redis
@@ -17,6 +17,9 @@ from app.database.session import engine
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    from app.services.inventory.catalog_startup import validate_item_catalog_on_startup
+
+    validate_item_catalog_on_startup(strict=False)
     yield
     await close_redis()
     await engine.dispose()
@@ -94,6 +97,8 @@ def create_app() -> FastAPI:
     app.include_router(auth.router)
     app.include_router(characters.router)
     app.include_router(progression.router)
+    app.include_router(trade.router)
+    app.include_router(party.router)
     app.include_router(game.router)
     app.include_router(admin_inventory.router)  # antes de admin: /characters/search
     app.include_router(admin_progression.router)

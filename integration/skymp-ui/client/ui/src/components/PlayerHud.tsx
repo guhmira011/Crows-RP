@@ -2,7 +2,6 @@ import { useHudStore } from "../store/hudStore";
 import { ConnectionStatus } from "./ConnectionStatus";
 import { CurrencyDisplay } from "./CurrencyDisplay";
 import { LatencyIndicator } from "./LatencyIndicator";
-import { LevelUpPanel } from "./LevelUpPanel";
 import { PlayerIdentity } from "./PlayerIdentity";
 import { StatusBars } from "./StatusBars";
 
@@ -54,7 +53,6 @@ export function PlayerHud() {
           </div>
         ) : null}
       </div>
-      <LevelUpPanel />
     </>
   );
 }

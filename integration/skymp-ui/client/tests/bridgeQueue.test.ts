@@ -52,3 +52,34 @@ test("queue until ui:ready and prefer latest hud:init", () => {
   assert.ok(executed.some((s) => s.includes("New")));
   assert.ok(!executed.some((s) => s.includes('"Old"')));
 });
+
+test("prepareForReload queues overlay events until the next ui:ready", () => {
+  const executed: string[] = [];
+  const bus = new UiEventBus({ log: () => undefined });
+  const bridge = new NetworkUiBridge(
+    {
+      executeJavaScript: (src) => executed.push(src),
+      setVisible: () => undefined,
+      isVisible: () => true,
+    },
+    bus,
+    () => undefined,
+  );
+
+  bus.emit("ui:ready", null);
+  executed.length = 0;
+  bridge.prepareForReload();
+  assert.equal(bridge.isUiReady(), false);
+
+  bridge.emitToUi("player:interact", {
+    targetActorId: 4278190081,
+    targetCharacterId: "char-b",
+    name: "Ra Khir",
+  });
+  assert.equal(executed.length, 0);
+  assert.ok(bridge.getQueueLength() >= 1);
+
+  bus.emit("ui:ready", null);
+  assert.equal(bridge.isUiReady(), true);
+  assert.ok(executed.some((s) => s.includes("player:interact") && s.includes("Ra Khir")));
+});

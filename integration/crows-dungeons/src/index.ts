@@ -14,6 +14,7 @@ import {
 import { MathRandom } from "./rng";
 import type { RandomSource } from "./rng";
 import type { DifficultyDef } from "./RandomPresetSelector";
+import type { DungeonCombatApi } from "./catalogTypes";
 import { DungeonDeathHook } from "./DungeonDeathHook";
 import { GlobalDungeonManager } from "./GlobalDungeonManager";
 import type {
@@ -21,7 +22,8 @@ import type {
   DungeonLootAccessApi,
   SkyMpDungeonApi,
 } from "./types";
-import type { DungeonCombatApi } from "./catalogTypes";
+import { createHttpInventoryBackend } from "./inventoryBackend";
+import { createHttpCombatBackend } from "./combatBackend";
 
 export interface AttachCrowsDungeonsOptions {
   mp: SkyMpDungeonApi;
@@ -41,6 +43,9 @@ export interface AttachCrowsDungeonsOptions {
   difficulties?: DifficultyDef[];
   random?: RandomSource;
   rewardsDir?: string;
+  inventoryBackend?: import("./inventoryBackend").InventoryBackendClient | null;
+  apiBase?: string;
+  serviceKey?: string;
 }
 
 export interface CrowsDungeonsHandle {
@@ -176,6 +181,35 @@ export function attachCrowsDungeons(
         })();
   const difficulties = difficultiesBundle.difficulties;
 
+  const apiBase = options.apiBase || process.env.SKYRPR_API_BASE || "";
+  const serviceKey = options.serviceKey || process.env.SKYRPR_SERVICE_KEY || "";
+  const inventoryBackend =
+    options.inventoryBackend !== undefined
+      ? options.inventoryBackend
+      : apiBase && serviceKey
+        ? createHttpInventoryBackend({
+            apiBase,
+            serviceKey,
+            log,
+          })
+        : null;
+
+  const combatApi =
+    options.combatApi ??
+    (apiBase && serviceKey
+      ? createHttpCombatBackend({
+          apiBase,
+          serviceKey,
+          log,
+        })
+      : null);
+  log(
+    JSON.stringify({
+      event: "dungeon_combat_api",
+      enabled: !!combatApi,
+    }),
+  );
+
   const manager = new GlobalDungeonManager({
     mp: options.mp,
     clock: options.clock,
@@ -183,7 +217,7 @@ export function attachCrowsDungeons(
     stateDir,
     catalog,
     presets,
-    combatApi: options.combatApi ?? null,
+    combatApi,
     resolveCharacterId: options.resolveCharacterId,
     difficulties,
     highMobCountWarning: difficultiesBundle.highMobCountWarning,
@@ -191,6 +225,7 @@ export function attachCrowsDungeons(
     rewardsDir:
       options.rewardsDir ||
       (configRoot ? path.join(configRoot, "config", "rewards") : undefined),
+    inventoryBackend,
   });
 
   const configPath = resolveConfigPath(options.configPath, configRoot);
@@ -273,7 +308,8 @@ export {
 } from "./DungeonLootAccess";
 export { DungeonContainerBaselineRegistry } from "./DungeonContainerBaselineRegistry";
 export { DungeonDeathHook } from "./DungeonDeathHook";
-export { cloneInventory, readInventory, writeInventory } from "./inventoryClone";
+export { createHttpInventoryBackend } from "./inventoryBackend";
+export { createHttpCombatBackend } from "./combatBackend";
 export {
   loadDungeonsFile,
   resolveConfigPath,

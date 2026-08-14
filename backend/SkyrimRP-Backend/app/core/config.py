@@ -74,6 +74,14 @@ class Settings(BaseSettings):
     admin_elevation_ttl_seconds: int = 300
     moderator_max_punishment_hours: int = 24
     admin_max_punishment_days: int = 30
+    trade_timeout_seconds: int = 300
+    # PENDING (convite): timeout curto para não prender lock se o invite não abrir no client.
+    trade_invite_timeout_seconds: int = 60
+    party_max_members: int = 5
+    party_invite_timeout_seconds: int = 30
+    party_xp_require_same_cell: bool = True
+    # Distância 3D do SkyMP existe (worldOrCell/pos), mas a 1ª versão usa só a mesma CELL.
+    party_xp_share_range_enabled: bool = False
 
     @model_validator(mode="before")
     @classmethod

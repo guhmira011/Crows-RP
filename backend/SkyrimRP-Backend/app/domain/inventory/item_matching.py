@@ -5,6 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+DEFAULT_PLUGIN = "Skyrim.esm"
+
 
 @dataclass(frozen=True, slots=True)
 class NormalizedItemReference:
@@ -12,12 +14,74 @@ class NormalizedItemReference:
     plugin_name: str | None = None
     editor_id: str | None = None
 
+    @property
+    def plugin(self) -> str:
+        return self.plugin_name or DEFAULT_PLUGIN
+
+    @property
+    def local_form_id(self) -> int:
+        return local_form_id(self.base_id)
+
+    @property
+    def canonical_id(self) -> str:
+        return canonical_item_id(self.plugin_name, self.base_id)
+
     def as_dict(self) -> dict[str, Any]:
         return {
             "baseId": self.base_id,
-            "pluginName": self.plugin_name,
+            "pluginName": self.plugin,
             "editorId": self.editor_id,
+            "canonicalId": self.canonical_id,
         }
+
+
+def local_form_id(base_id: int) -> int:
+    """FormID local (sem load order) — 24 bits inferiores."""
+    return int(base_id) & 0x00FFFFFF
+
+
+def canonical_item_id(plugin_name: str | None, base_id: int) -> str:
+    """Representação estável: Plugin.esm:00XXXXXX."""
+    plugin = (plugin_name or DEFAULT_PLUGIN).strip() or DEFAULT_PLUGIN
+    return f"{plugin}:{local_form_id(base_id):08X}"
+
+
+def parse_canonical_item_id(value: str) -> tuple[str, int]:
+    """Aceita `Skyrim.esm:000139B9` ou formDesc SkyMP `139b9:Skyrim.esm`."""
+    text = str(value or "").strip()
+    if not text:
+        raise ValueError("item id vazio")
+    if ":" not in text:
+        return DEFAULT_PLUGIN, coerce_base_id(text)
+    left, right = text.split(":", 1)
+    left, right = left.strip(), right.strip()
+    if _looks_like_plugin(left):
+        return left, coerce_base_id(right)
+    if _looks_like_plugin(right):
+        return right, coerce_base_id(left)
+    return DEFAULT_PLUGIN, coerce_base_id(text)
+
+
+def _looks_like_plugin(value: str) -> bool:
+    lower = value.lower()
+    return lower.endswith(".esm") or lower.endswith(".esp") or lower.endswith(".esl")
+
+
+def normalize_item_id(
+    *,
+    base_id: Any = None,
+    plugin_name: str | None = None,
+    canonical_id: str | None = None,
+    form_desc: str | None = None,
+) -> str:
+    """Único ponto de normalização de identidade de item."""
+    if canonical_id:
+        plugin, local = parse_canonical_item_id(canonical_id)
+        return canonical_item_id(plugin, local)
+    if form_desc:
+        plugin, local = parse_canonical_item_id(form_desc)
+        return canonical_item_id(plugin_name or plugin, local)
+    return canonical_item_id(plugin_name, coerce_base_id(base_id))
 
 
 def coerce_base_id(value: Any) -> int:
@@ -46,15 +110,22 @@ def coerce_base_id(value: Any) -> int:
 
 def normalize_item_reference(
     *,
-    base_id: Any,
+    base_id: Any = None,
     plugin_name: str | None = None,
     editor_id: str | None = None,
+    canonical_id: str | None = None,
+    form_desc: str | None = None,
 ) -> NormalizedItemReference:
     plugin = plugin_name.strip() if isinstance(plugin_name, str) and plugin_name.strip() else None
     editor = editor_id.strip() if isinstance(editor_id, str) and editor_id.strip() else None
+    if canonical_id or form_desc:
+        parsed_plugin, parsed_base = parse_canonical_item_id(str(canonical_id or form_desc))
+        plugin = plugin or parsed_plugin
+        if base_id is None:
+            base_id = parsed_base
     return NormalizedItemReference(
         base_id=coerce_base_id(base_id),
-        plugin_name=plugin,
+        plugin_name=plugin or DEFAULT_PLUGIN,
         editor_id=editor,
     )
 

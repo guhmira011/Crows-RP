@@ -1,0 +1,35 @@
+.crows-modal {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(4, 5, 8, 0.45);
+  pointer-events: auto;
+}
+
+.crows-modal__card {
+  width: min(26rem, 88vw);
+  padding: var(--crows-space-lg) var(--crows-space-xl);
+  background: rgba(10, 11, 14, 0.94);
+  border: 1px solid var(--crows-line);
+}
+
+.crows-modal__card h3,
+.crows-modal__title {
+  margin: 0 0 var(--crows-space-sm);
+  font-family: var(--crows-font-title);
+  font-size: 1.15rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-align: center;
+}
+
+.crows-modal__actions {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--crows-space-md);
+  margin-top: var(--crows-space-lg);
+}

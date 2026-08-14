@@ -161,6 +161,8 @@ public sealed class ClientProfileService : IClientProfileService
         }
 
         Directory.CreateDirectory(Path.Combine(skyrimFull, "Data", "Platform", "PluginsDev"));
+        PurgeStaleCrowsUiFromPluginsDev(skyrimFull);
+        PurgeStaleCrowsUiFromPluginsDev(official);
 
         var finalErrors = ClientManifestValidator.ValidateTree(skyrimFull, entries, requiredOnly: true, ct);
         if (finalErrors.Count > 0)
@@ -417,6 +419,28 @@ public sealed class ClientProfileService : IClientProfileService
             JsonSerializer.Serialize(quarantineManifest, JsonOpts),
             new UTF8Encoding(false));
         return count;
+    }
+
+    /// <summary>
+    /// SkyMP carrega Plugins e PluginsDev. Um crows-ui-client.js órfão em PluginsDev
+    /// sobe uma segunda instância (geralmente antiga) que destrói overlays one-shot
+    /// (L, menu Interagir) enquanto o HUD contínuo sobrevive.
+    /// </summary>
+    private void PurgeStaleCrowsUiFromPluginsDev(string root)
+    {
+        try
+        {
+            var dir = Path.Combine(root, "Data", "Platform", "PluginsDev");
+            Directory.CreateDirectory(dir);
+            var stale = Path.Combine(dir, "crows-ui-client.js");
+            if (!File.Exists(stale)) return;
+            File.Delete(stale);
+            _logger.Info($"Removido plugin órfão de PluginsDev: {stale}");
+        }
+        catch (Exception ex)
+        {
+            _logger.Warning($"Não foi possível limpar PluginsDev/crows-ui-client.js: {ex.Message}");
+        }
     }
 
     private void WriteInstallState(

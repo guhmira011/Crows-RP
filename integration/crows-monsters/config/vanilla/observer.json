@@ -1,6 +1,6 @@
 {
-  "enabled": true,
+  "enabled": false,
   "discoveryIntervalMs": 1000,
-  "comment": "Lista vazia = observar qualquer interior carregado pelo SkyMP (npcSettings já bloqueia exterior).",
+  "comment": "Desligado: npcEnabled=false e dungeons usam spawn Crows por cell/preset. XP de interior vem do GlobalDungeonManager.",
   "allowedCells": []
 }

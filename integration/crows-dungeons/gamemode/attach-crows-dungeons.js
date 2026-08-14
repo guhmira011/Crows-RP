@@ -48,7 +48,7 @@ function attachCrowsDungeonsGamemode(mp, opts) {
     return { stop() {}, lootAccess: null };
   }
 
-  // Optional CombatApi / character resolve from crows-monsters / auth globals.
+  // CombatApi / character resolve from crows-monsters / auth / HTTP env.
   let combatApi = options.combatApi || null;
   let resolveCharacterId = options.resolveCharacterId;
   try {
@@ -64,17 +64,34 @@ function attachCrowsDungeonsGamemode(mp, opts) {
         try {
           const auth = global.__crowsAuth;
           if (auth && typeof auth.getCharacterId === "function") {
-            return auth.getCharacterId(userId);
+            const id = auth.getCharacterId(userId);
+            if (id) return String(id);
           }
+          const binding =
+            auth && auth.registry && auth.registry.get ? auth.registry.get(userId) : null;
+          return binding && binding.characterId ? String(binding.characterId) : undefined;
         } catch {
           return undefined;
         }
-        return undefined;
       };
     }
   } catch {
     // ignore
   }
+
+  if (!combatApi) {
+    try {
+      const { createHttpCombatApi } = require("/work/crows-monsters/dist/src/CombatApi.js");
+      const apiBase = options.apiBase || process.env.SKYRPR_API_BASE || "http://backend:8080";
+      const serviceKey = options.serviceKey || process.env.SKYRPR_SERVICE_KEY || "";
+      if (typeof createHttpCombatApi === "function" && apiBase && serviceKey) {
+        combatApi = createHttpCombatApi({ apiBase, serviceKey, log });
+      }
+    } catch (e) {
+      log("dungeon combat api fallback failed: " + (e && e.message));
+    }
+  }
+  log(JSON.stringify({ event: "dungeon_combat_api", enabled: !!combatApi }));
 
   return mod.attachCrowsDungeons({
     mp,
@@ -83,6 +100,8 @@ function attachCrowsDungeonsGamemode(mp, opts) {
     catalogPath: options.catalogPath,
     presetsDir: options.presetsDir,
     templatesPath: options.templatesPath,
+    apiBase: options.apiBase || process.env.SKYRPR_API_BASE || "",
+    serviceKey: options.serviceKey || process.env.SKYRPR_SERVICE_KEY || "",
     combatApi,
     resolveCharacterId,
     log,

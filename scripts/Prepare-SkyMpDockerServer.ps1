@@ -105,6 +105,28 @@ if (Test-Path $invSrc) {
   Write-Warning "crows-inventory ausente: $invSrc"
 }
 
+# Player trade — autoridade no backend
+$tradeSrc = Join-Path $RepoRoot "integration\crows-trade\attach-crows-trade.js"
+if (Test-Path $tradeSrc) {
+  $tradeOut = Join-Path $Out "crows-trade"
+  New-Item -ItemType Directory -Force -Path $tradeOut | Out-Null
+  Copy-Item $tradeSrc (Join-Path $tradeOut "attach-crows-trade.js") -Force
+  Write-Host "OK: crows-trade copiado"
+} else {
+  Write-Warning "crows-trade ausente: $tradeSrc"
+}
+
+# Player party — autoridade no backend
+$partySrc = Join-Path $RepoRoot "integration\crows-party\attach-crows-party.js"
+if (Test-Path $partySrc) {
+  $partyOut = Join-Path $Out "crows-party"
+  New-Item -ItemType Directory -Force -Path $partyOut | Out-Null
+  Copy-Item $partySrc (Join-Path $partyOut "attach-crows-party.js") -Force
+  Write-Host "OK: crows-party copiado"
+} else {
+  Write-Warning "crows-party ausente: $partySrc"
+}
+
 # Progression sync/apply bridge - /work/crows-progression
 $progSrc = Join-Path $RepoRoot "integration\crows-progression\attach-progression.js"
 if (Test-Path $progSrc) {
@@ -316,6 +338,52 @@ $gm = @'
       console.log("[CROWS_LOOT] WorldLootGuard anexado");
     } catch (e) {
       console.warn("[CROWS_LOOT] nao carregado:", e && e.message);
+    }
+
+    try {
+      const attachTrade = require("/work/crows-trade/attach-crows-trade.js");
+      global.__crowsTrade = attachTrade(mp, {
+        apiBase: process.env.SKYRPR_API_BASE || "http://backend:8080",
+        serviceKey: process.env.SKYRPR_SERVICE_KEY || "",
+        log: (m) => console.log(m),
+        resolveCharacterId: (userId) => {
+          try {
+            const auth = global.__crowsAuth;
+            const binding = auth && auth.registry && auth.registry.get
+              ? auth.registry.get(userId)
+              : null;
+            return binding && binding.characterId ? String(binding.characterId) : undefined;
+          } catch (_) {
+            return undefined;
+          }
+        },
+      });
+      console.log("[CROWS_TRADE] trade bridge anexado");
+    } catch (e) {
+      console.warn("[CROWS_TRADE] nao carregado:", e && e.message);
+    }
+
+    try {
+      const attachParty = require("/work/crows-party/attach-crows-party.js");
+      global.__crowsParty = attachParty(mp, {
+        apiBase: process.env.SKYRPR_API_BASE || "http://backend:8080",
+        serviceKey: process.env.SKYRPR_SERVICE_KEY || "",
+        log: (m) => console.log(m),
+        resolveCharacterId: (userId) => {
+          try {
+            const auth = global.__crowsAuth;
+            const binding = auth && auth.registry && auth.registry.get
+              ? auth.registry.get(userId)
+              : null;
+            return binding && binding.characterId ? String(binding.characterId) : undefined;
+          } catch (_) {
+            return undefined;
+          }
+        },
+      });
+      console.log("[CROWS_PARTY] party bridge anexado");
+    } catch (e) {
+      console.warn("[CROWS_PARTY] nao carregado:", e && e.message);
     }
 
     try {

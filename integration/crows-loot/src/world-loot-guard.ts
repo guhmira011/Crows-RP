@@ -50,6 +50,26 @@ export interface SkyMpLootApi {
     | null;
 }
 
+export interface InventoryBackendClient {
+  takeContainer(payload: {
+    characterId?: string;
+    profileId?: number;
+    containerId: string | number;
+    dungeonId: string;
+    generation: number;
+    dungeonState?: string;
+    baseId: number;
+    count: number;
+    idempotencyKey: string;
+  }): Promise<{
+    ok: boolean;
+    status?: string;
+    errorCode?: string | null;
+    playerInventory?: Array<{ baseId: number; count: number }>;
+    containerInventory?: Array<{ baseId: number; count: number }>;
+  } | null>;
+}
+
 export interface HudLike {
   showNotification?: (
     userId: number,
@@ -98,6 +118,14 @@ export interface DungeonLootAccessApi {
     worldOrCellDesc?: string | null,
     baseRecordType?: string | null,
   ): boolean;
+  getContainerContext?(
+    referenceId: number,
+    worldOrCellDesc?: string | null,
+  ): {
+    dungeonId: string;
+    generation: number;
+    state: string;
+  } | null;
 }
 
 export interface WorldLootGuardOptions {
@@ -109,6 +137,8 @@ export interface WorldLootGuardOptions {
   getHud?: () => HudLike | null | undefined;
   /** Lazy getter so dungeons can attach after loot. */
   getDungeonLootAccess?: () => DungeonLootAccessApi | null | undefined;
+  inventoryBackend?: InventoryBackendClient | null;
+  resolveCharacterId?: (actorId: number) => string | undefined;
   log?: (message: string) => void;
 }
 
@@ -133,6 +163,8 @@ export class WorldLootGuard {
     | DungeonLootAccessApi
     | null
     | undefined;
+  private readonly inventoryBackend: InventoryBackendClient | null;
+  private readonly resolveCharacterId: (actorId: number) => string | undefined;
   private readonly audit: LootAuditLogger;
   private readonly log: (message: string) => void;
   private readonly notifyCooldown = new Map<string, number>();
@@ -156,6 +188,8 @@ export class WorldLootGuard {
       options.crowsMonsters || new CrowsMonsterRegistry(options.mp);
     this.getHud = options.getHud || (() => null);
     this.getDungeonLootAccess = options.getDungeonLootAccess || (() => null);
+    this.inventoryBackend = options.inventoryBackend || null;
+    this.resolveCharacterId = options.resolveCharacterId || (() => undefined);
     this.log = options.log || ((m) => console.log(`[CROWS_LOOT] ${m}`));
     this.audit = new LootAuditLogger(
       this.log,
@@ -360,7 +394,8 @@ export class WorldLootGuard {
       return false;
     }
     if (dungeonDecision === true) {
-      return this.chain(this.prevTake, source, actor, baseId, count);
+      this.takeDungeonContainerAuthoritative(source, actor, baseId, count);
+      return false;
     }
 
     let type = classified.interactionType;
@@ -445,6 +480,106 @@ export class WorldLootGuard {
       return false;
     }
     return this.chain(this.prevPut, target, actor, baseId, count);
+  }
+
+  private takeDungeonContainerAuthoritative(
+    source: number,
+    actor: number,
+    baseId: number,
+    count: number,
+  ): void {
+    const access = this.getDungeonLootAccess?.();
+    const cell = this.safeGetString(Number(source), "worldOrCellDesc");
+    const ctx = access?.getContainerContext?.(Number(source), cell);
+    if (!ctx) {
+      this.audit.emit({
+        event: "container_take_denied",
+        playerId: actor,
+        referenceId: `0x${Number(source).toString(16)}`,
+        reason: "missing_dungeon_context",
+      });
+      this.resyncInventory(actor);
+      return;
+    }
+    if (!this.inventoryBackend) {
+      this.audit.emit({
+        event: "container_take_denied",
+        playerId: actor,
+        referenceId: `0x${Number(source).toString(16)}`,
+        reason: "backend_unavailable",
+      });
+      this.resyncInventory(actor);
+      return;
+    }
+
+    const characterId = this.resolveCharacterId(actor);
+    let profileId: number | undefined;
+    try {
+      const raw = this.mp.get?.(actor, "profileId");
+      if (raw != null) profileId = Number(raw);
+    } catch {
+      profileId = undefined;
+    }
+    const idempotencyKey = [
+      "container-take",
+      ctx.dungeonId,
+      String(ctx.generation),
+      String(source),
+      String(characterId || profileId || actor),
+      `0x${Number(baseId).toString(16)}`,
+      String(count),
+    ].join(":");
+
+    void this.inventoryBackend
+      .takeContainer({
+        characterId,
+        profileId,
+        containerId: source,
+        dungeonId: ctx.dungeonId,
+        generation: ctx.generation,
+        dungeonState: ctx.state,
+        baseId,
+        count,
+        idempotencyKey,
+      })
+      .then((result) => {
+        if (!result || !result.ok) {
+          this.audit.emit({
+            event: "container_take_denied",
+            playerId: actor,
+            referenceId: `0x${Number(source).toString(16)}`,
+            reason: result?.errorCode || "backend_denied",
+          });
+          this.resyncInventory(actor);
+          return;
+        }
+        if (Array.isArray(result.playerInventory) && this.mp.set) {
+          this.mp.set(actor, "inventory", {
+            entries: result.playerInventory.map((e) => ({
+              baseId: e.baseId,
+              count: e.count,
+            })),
+          });
+        }
+        if (Array.isArray(result.containerInventory) && this.mp.set) {
+          this.mp.set(source, "inventory", {
+            entries: result.containerInventory.map((e) => ({
+              baseId: e.baseId,
+              count: e.count,
+            })),
+          });
+        }
+        this.audit.emit({
+          event: "container_take_success",
+          playerId: actor,
+          referenceId: `0x${Number(source).toString(16)}`,
+          itemId: `0x${Number(baseId).toString(16)}`,
+          count,
+        });
+      })
+      .catch(() => {
+        this.resyncInventory(actor);
+      });
   }
 
   private classifyRef(formId: number): {

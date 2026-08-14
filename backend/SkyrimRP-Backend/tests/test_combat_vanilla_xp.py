@@ -43,6 +43,14 @@ async def _ensure_draugr_reward(db: AsyncSession) -> None:
     if existing:
         return
     now = utcnow()
+    row = await db.get(CombatXpRewardRow, "draugr")
+    if row is not None:
+        row.base_form_desc = "387c8:skyrim.esm"
+        row.base_xp = 20
+        row.xp_per_level = 0
+        row.enabled = True
+        await db.flush()
+        return
     db.add(
         CombatXpRewardRow(
             template_id="draugr",
@@ -84,9 +92,9 @@ async def test_vanilla_base_form_grants_xp(client: AsyncClient, db_session: Asyn
     )
     assert kill.status_code == 200, kill.text
     body = kill.json()
-    assert body["awarded"] is True
-    assert body["amount"] == 20
-    assert body["sourceRule"] == "base_form"
+    assert body["awarded"] is False
+    assert body["amount"] == 0
+    assert body["reason"] == "open_world_ignored"
 
 
 @pytest.mark.asyncio
@@ -106,13 +114,12 @@ async def test_unconfigured_npc_grants_default_xp(client: AsyncClient, db_sessio
     )
     assert kill.status_code == 200, kill.text
     body = kill.json()
-    assert body["awarded"] is True
-    assert body["amount"] == 25
-    assert body["sourceRule"] == "vanilla_default"
+    assert body["awarded"] is False
+    assert body["amount"] == 0
+    assert body["reason"] == "open_world_ignored"
 
     prog = await db_session.get(CharacterProgressionRow, cid)
-    assert prog is not None
-    assert prog.xp == 25
+    assert prog is None or prog.xp == 0
 
 
 @pytest.mark.asyncio
@@ -148,8 +155,8 @@ async def test_reference_override_beats_base_form(
         },
     )
     assert kill.status_code == 200, kill.text
-    assert kill.json()["amount"] == 500
-    assert kill.json()["sourceRule"] == "reference_override"
+    assert kill.json()["awarded"] is False
+    assert kill.json()["reason"] == "open_world_ignored"
 
 
 @pytest.mark.asyncio
@@ -178,11 +185,11 @@ async def test_duplicate_vanilla_death_idempotent(
         headers={"X-Service-Key": "test-service-key"},
         json=payload,
     )
-    assert k1.json()["awarded"] is True
-    assert k2.json()["idempotentReplay"] is True
+    assert k1.json()["awarded"] is False
+    assert k1.json()["reason"] == "open_world_ignored"
+    assert k2.json()["awarded"] is False
     prog = await db_session.get(CharacterProgressionRow, cid)
-    assert prog is not None
-    assert prog.xp == 20
+    assert prog is None or prog.xp == 0
 
 
 @pytest.mark.asyncio
@@ -207,17 +214,14 @@ async def test_respawn_generation_awards_again(
             },
         )
         assert kill.status_code == 200
-        assert kill.json()["awarded"] is True
+        assert kill.json()["awarded"] is False
+        assert kill.json()["reason"] == "open_world_ignored"
 
     prog = await db_session.get(CharacterProgressionRow, cid)
-    assert prog is not None
-    assert prog.xp == 40
+    assert prog is None or prog.xp == 0
 
     rows = list(await db_session.scalars(select(XpTransactionRow).where(XpTransactionRow.character_id == cid)))
-    assert len(rows) == 2
-    keys = {r.idempotency_key for r in rows}
-    assert "COMBAT:vanilla:bbb:skyrim.esm:g1:DEATH" in keys
-    assert "COMBAT:vanilla:bbb:skyrim.esm:g2:DEATH" in keys
+    assert len(rows) == 0
 
 
 @pytest.mark.asyncio
@@ -261,7 +265,7 @@ async def test_resolve_reward_priority_unit(db_session: AsyncSession, redis_clie
 
     r2 = await combat.resolve_reward(base_form_desc="387c8:skyrim.esm")
     assert r2.source_rule == "base_form"
-    assert r2.amount_base == 20
+    assert r2.amount_base == 50
 
     r3 = await combat.resolve_reward(template_id="wolf")
     # wolf pode não estar seeded se a tabela já tinha rows da migration 0010

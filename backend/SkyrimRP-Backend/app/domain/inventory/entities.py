@@ -19,7 +19,7 @@ from app.domain.inventory.enums import (
 
 @dataclass(slots=True)
 class InventoryItem:
-    """Item de catálogo / referência lógica."""
+    """Item de catálogo / referência lógica (ItemDefinition)."""
 
     base_id: int
     plugin_name: str | None = None
@@ -29,14 +29,27 @@ class InventoryItem:
     weight: float | None = None
     base_value: int | None = None
     stackable: bool = True
+    max_stack: int | None = None
     tradable: bool = True
     sellable: bool = True
     droppable: bool = True
+    buyable: bool = True
+    quest_item: bool = False
     admin_only: bool = False
+    enabled: bool = True
+    allowed_sources: list[str] | None = None
     metadata: dict[str, Any] = field(default_factory=dict)
 
     @property
+    def canonical_id(self) -> str:
+        from app.domain.inventory.item_matching import canonical_item_id
+
+        return canonical_item_id(self.plugin_name, self.base_id)
+
+    @property
     def is_unknown(self) -> bool:
+        if bool((self.metadata or {}).get("unknown")):
+            return True
         return self.display_name is None or self.display_name.startswith("Unknown Item")
 
 
@@ -54,7 +67,12 @@ class InventoryItemInstance:
     worn_left: bool = False
     health: float | None = None
     enchantment_id: int | None = None
+    reserved_quantity: int = 0
     metadata: dict[str, Any] = field(default_factory=dict)
+
+    @property
+    def available_quantity(self) -> int:
+        return max(0, int(self.quantity) - int(self.reserved_quantity))
 
     @property
     def is_equipped(self) -> bool:

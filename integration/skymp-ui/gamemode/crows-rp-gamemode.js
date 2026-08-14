@@ -137,4 +137,82 @@
   } catch (e) {
     console.error("[CROWS_CLOCK] falha ao anexar:", e && e.stack ? e.stack : e);
   }
+
+  try {
+    if (typeof mp === "undefined") return;
+    let tradeAttach = null;
+    let dir = process.cwd();
+    for (let i = 0; i < 8; i++) {
+      const probe = path.join(dir, "integration", "crows-trade", "attach-crows-trade.js");
+      if (fs.existsSync(probe)) {
+        tradeAttach = probe;
+        break;
+      }
+      const parent = path.dirname(dir);
+      if (parent === dir) break;
+      dir = parent;
+    }
+    if (!tradeAttach) {
+      console.warn("[CROWS_TRADE] attach-crows-trade.js nao encontrado");
+    } else {
+      global.__crowsTrade = require(tradeAttach)(mp, {
+        apiBase: process.env.SKYRPR_API_BASE || "http://127.0.0.1:8080",
+        serviceKey: process.env.SKYRPR_SERVICE_KEY || "",
+        log: (m) => console.log(`[CROWS_TRADE] ${m}`),
+        resolveCharacterId: (userId) => {
+          try {
+            const auth = global.__crowsAuth;
+            const binding = auth && auth.registry && auth.registry.get
+              ? auth.registry.get(userId)
+              : null;
+            return binding && binding.characterId ? String(binding.characterId) : undefined;
+          } catch (_) {
+            return undefined;
+          }
+        },
+      });
+      console.log("[CROWS_TRADE] Trade bridge anexado");
+    }
+  } catch (e) {
+    console.error("[CROWS_TRADE] falha ao anexar:", e && e.stack ? e.stack : e);
+  }
+
+  try {
+    if (typeof mp === "undefined") return;
+    let partyAttach = null;
+    let pdir = process.cwd();
+    for (let i = 0; i < 8; i++) {
+      const probe = path.join(pdir, "integration", "crows-party", "attach-crows-party.js");
+      if (fs.existsSync(probe)) {
+        partyAttach = probe;
+        break;
+      }
+      const parent = path.dirname(pdir);
+      if (parent === pdir) break;
+      pdir = parent;
+    }
+    if (!partyAttach) {
+      console.warn("[CROWS_PARTY] attach-crows-party.js nao encontrado");
+    } else {
+      global.__crowsParty = require(partyAttach)(mp, {
+        apiBase: process.env.SKYRPR_API_BASE || "http://127.0.0.1:8080",
+        serviceKey: process.env.SKYRPR_SERVICE_KEY || "",
+        log: (m) => console.log(`[CROWS_PARTY] ${m}`),
+        resolveCharacterId: (userId) => {
+          try {
+            const auth = global.__crowsAuth;
+            const binding = auth && auth.registry && auth.registry.get
+              ? auth.registry.get(userId)
+              : null;
+            return binding && binding.characterId ? String(binding.characterId) : undefined;
+          } catch (_) {
+            return undefined;
+          }
+        },
+      });
+      console.log("[CROWS_PARTY] Party bridge anexado");
+    }
+  } catch (e) {
+    console.error("[CROWS_PARTY] falha ao anexar:", e && e.stack ? e.stack : e);
+  }
 })();

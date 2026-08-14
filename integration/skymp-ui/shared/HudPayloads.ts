@@ -124,3 +124,104 @@ export const HUD_LIMITS = {
   notificationDefaultDurationMs: 5_000,
   notificationMaxVisible: 5,
 } as const;
+
+export const GOLD_ITEM_ID = "Skyrim.esm:0000000F";
+
+export type TradeSessionState =
+  | "PENDING"
+  | "NEGOTIATING"
+  | "SETTLING"
+  | "COMPLETED"
+  | "CANCELLED"
+  | "EXPIRED"
+  | "FAILED";
+
+export interface TradeParty {
+  characterId: string;
+  name: string;
+}
+
+export interface TradeOfferItem {
+  itemId: string;
+  quantity: number;
+  baseId?: number | null;
+  displayName?: string | null;
+  stackable?: boolean | null;
+  isGold?: boolean | null;
+  weight?: number | null;
+  baseValue?: number | null;
+}
+
+export interface TradeInventoryItem {
+  itemId: string;
+  baseId: number;
+  displayName: string;
+  quantity: number;
+  reservedQuantity: number;
+  availableQuantity: number;
+  tradable: boolean;
+  stackable: boolean;
+  isGold?: boolean;
+  weight?: number | null;
+  baseValue?: number | null;
+}
+
+export interface TradeSnapshot {
+  sessionId: string;
+  state: TradeSessionState;
+  revision: number;
+  characterAId: string;
+  characterBId: string;
+  expiresAt?: string | null;
+  settlementId?: string | null;
+  inventoryTransactionId?: string | null;
+  cancelReason?: string | null;
+  me?: TradeParty | null;
+  otherPlayer?: TradeParty | null;
+  myOffer: TradeOfferItem[];
+  theirOffer: TradeOfferItem[];
+  myConfirmed: boolean;
+  theirConfirmed: boolean;
+  myConfirmedRevision?: number | null;
+  theirConfirmedRevision?: number | null;
+  myInventory?: TradeInventoryItem[] | null;
+  goldItemId?: string | null;
+  staleRevision?: boolean | null;
+}
+
+export interface TradeErrorPayload {
+  code: string;
+  sessionId?: string | null;
+}
+
+export interface PlayerInteractPayload {
+  targetActorId: number;
+  targetCharacterId: string;
+  name: string;
+}
+
+export interface PartyInviteView {
+  inviteId: string;
+  inviterCharacterId: string;
+  inviterName: string;
+  invitedCharacterId: string;
+  expiresAt: string;
+  status: string;
+}
+
+export interface PartyMemberView {
+  characterId: string;
+  displayName: string;
+  role: string;
+  online: boolean;
+  joinedAt?: string;
+}
+
+export interface PartySnapshot {
+  partyId?: string | null;
+  leaderCharacterId?: string | null;
+  status?: string | null;
+  members: PartyMemberView[];
+  pendingInvite?: PartyInviteView | null;
+  viewerCharacterId: string;
+}

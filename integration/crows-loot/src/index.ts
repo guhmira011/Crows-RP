@@ -62,6 +62,8 @@ export interface AttachCrowsLootOptions {
     | import("./world-loot-guard").DungeonLootAccessApi
     | null
     | undefined;
+  inventoryBackend?: import("./world-loot-guard").InventoryBackendClient | null;
+  resolveCharacterId?: (actorId: number) => string | undefined;
   log?: (message: string) => void;
   /** Se false, não instala hooks (útil em testes). Default true. */
   installHooks?: boolean;
@@ -122,6 +124,8 @@ export function attachCrowsLoot(options: AttachCrowsLootOptions): CrowsLootHandl
     crowsMonsters,
     getHud: options.getHud,
     getDungeonLootAccess: options.getDungeonLootAccess,
+    inventoryBackend: options.inventoryBackend,
+    resolveCharacterId: options.resolveCharacterId,
     log,
   });
 

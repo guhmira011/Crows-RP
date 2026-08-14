@@ -84,7 +84,7 @@ function attachFromGamemode(mpRef) {
       },
     });
     global.__crowsMonsters = service;
-    console.log("[CROWS_ENCOUNTER] MonsterEncounterService anexado — Whiterun encounters + VanillaNpcObserver (npcEnabled interiors)");
+    console.log("[CROWS_ENCOUNTER] MonsterEncounterService anexado — zone encounters (vanilla NPC observer off)");
     return service;
   } catch (e) {
     console.error("[CROWS_ENCOUNTER] falha:", e && e.stack ? e.stack : e);

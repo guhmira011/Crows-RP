@@ -75,6 +75,12 @@ if (Test-Path $featuresSrc) {
   Copy-Item $featuresSrc $featuresDest -Force
 }
 
+$staleDevPlugin = Join-Path $destFull "Data\Platform\PluginsDev\crows-ui-client.js"
+if (Test-Path $staleDevPlugin) {
+  Remove-Item $staleDevPlugin -Force
+  Write-Host "Removido PluginsDev/crows-ui-client.js (duplicata que destrói overlays)"
+}
+
 Write-Host "Deployed plugin → $pluginDest"
 Write-Host "Deployed UI → $uiDestDir"
 

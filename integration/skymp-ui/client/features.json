@@ -5,5 +5,7 @@
   "profession": true,
   "faction": true,
   "currency": true,
-  "latency": true
+  "latency": true,
+  "trade": true,
+  "party": true
 }

@@ -1,0 +1,31 @@
+.crows-tooltip {
+  position: absolute;
+  z-index: 8;
+  width: min(18rem, 70vw);
+  padding: var(--crows-space-sm) var(--crows-space-md);
+  background: rgba(8, 9, 12, 0.92);
+  border: 1px solid var(--crows-line);
+  pointer-events: none;
+}
+
+.crows-tooltip__title {
+  margin: 0 0 var(--crows-space-sm);
+  font-family: var(--crows-font-title);
+  font-size: 0.95rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.crows-tooltip__row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--crows-space-lg);
+  font-size: 0.78rem;
+  color: var(--crows-text-muted);
+}
+
+.crows-tooltip__desc {
+  margin: var(--crows-space-sm) 0 0;
+  font-size: 0.78rem;
+  color: var(--crows-text-dim);
+}

@@ -185,6 +185,15 @@ class ItemCatalogEntry(BaseModel):
     baseId: int
     name: str
     category: str
+    plugin: str | None = None
+    editorId: str | None = None
+    canonicalId: str | None = None
+    recordType: str | None = None
+    enabled: bool | None = None
+    discovered: bool | None = None
+    tradeable: bool | None = None
+    weight: float | None = None
+    baseValue: int | None = None
 
 
 class GiveItemRequest(BaseModel):

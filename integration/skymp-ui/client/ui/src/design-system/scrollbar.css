@@ -1,0 +1,26 @@
+.crows-list__body::-webkit-scrollbar,
+.crows-scroll::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.crows-list__body::-webkit-scrollbar-track,
+.crows-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.crows-list__body::-webkit-scrollbar-thumb,
+.crows-scroll::-webkit-scrollbar-thumb {
+  background: rgba(200, 196, 184, 0.28);
+}
+
+.crows-list__body::-webkit-scrollbar-thumb:hover,
+.crows-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(200, 196, 184, 0.45);
+}
+
+.crows-list__body,
+.crows-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(200, 196, 184, 0.28) transparent;
+}

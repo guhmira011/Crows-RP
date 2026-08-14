@@ -48,6 +48,41 @@ function attachCrowsLootGamemode(mp, opts) {
     return { stop() {} };
   }
 
+  const apiBase = String(options.apiBase || process.env.SKYRPR_API_BASE || "").replace(/\/$/, "");
+  const serviceKey = String(options.serviceKey || process.env.SKYRPR_SERVICE_KEY || "");
+  const fetchImpl = options.fetchImpl || globalThis.fetch;
+  let inventoryBackend = options.inventoryBackend || null;
+  if (!inventoryBackend && apiBase && serviceKey && typeof fetchImpl === "function") {
+    inventoryBackend = {
+      async takeContainer(payload) {
+        try {
+          const res = await fetchImpl(`${apiBase}/internal/v1/game/inventory/container-take`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-Service-Key": serviceKey,
+            },
+            body: JSON.stringify({
+              characterId: payload.characterId,
+              profileId: payload.profileId,
+              containerId: String(payload.containerId),
+              dungeonId: payload.dungeonId,
+              generation: payload.generation,
+              dungeonState: payload.dungeonState,
+              baseId: payload.baseId,
+              count: payload.count,
+              idempotencyKey: payload.idempotencyKey,
+            }),
+          });
+          const data = await res.json();
+          return data;
+        } catch (_) {
+          return null;
+        }
+      },
+    };
+  }
+
   return mod.attachCrowsLoot({
     mp,
     configPath: options.configPath,
@@ -61,6 +96,19 @@ function attachCrowsLootGamemode(mp, opts) {
         } catch (_) {
           return null;
         }
+      }),
+    inventoryBackend,
+    resolveCharacterId:
+      options.resolveCharacterId ||
+      ((actorId) => {
+        try {
+          const userId = mp.getUserByActor && mp.getUserByActor(actorId);
+          const auth = global.__crowsAuth;
+          if (auth && typeof auth.getCharacterId === "function" && userId != null) {
+            return auth.getCharacterId(userId);
+          }
+        } catch (_) {}
+        return undefined;
       }),
     log,
   });

@@ -19,6 +19,12 @@ from app.domain.inventory.enums import (
     InventoryTransactionStatus,
     InventoryTransactionType,
 )
+from app.domain.inventory.item_matching import (
+    canonical_item_id,
+    normalize_item_id,
+    normalize_item_reference,
+)
+from app.domain.inventory.record_types import INVENTORY_RECORD_TYPES, REQUIRED_BASE_ITEMS
 from app.domain.inventory.types import (
     GameInventoryEntry,
     GameInventorySnapshot,
@@ -36,6 +42,7 @@ __all__ = [
     "GameItemMutation",
     "GameItemReference",
     "GameMutationResult",
+    "INVENTORY_RECORD_TYPES",
     "InventoryCapabilities",
     "InventoryCommand",
     "InventoryCommandStatus",
@@ -49,5 +56,8 @@ __all__ = [
     "InventoryTransaction",
     "InventoryTransactionItem",
     "InventoryTransactionStatus",
-    "InventoryTransactionType",
+    "REQUIRED_BASE_ITEMS",
+    "canonical_item_id",
+    "normalize_item_id",
+    "normalize_item_reference",
 ]

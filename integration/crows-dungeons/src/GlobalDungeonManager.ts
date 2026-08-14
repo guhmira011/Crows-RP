@@ -173,6 +173,7 @@ export interface GlobalDungeonManagerOptions {
   rewardsDir?: string;
   /** Injected reward service (tests). */
   rewardService?: DungeonRewardService | null;
+  inventoryBackend?: import("./inventoryBackend").InventoryBackendClient | null;
 }
 
 export class GlobalDungeonManager {
@@ -196,6 +197,7 @@ export class GlobalDungeonManager {
   private readonly highMobCountWarning: number;
   private readonly random: RandomSource;
   private readonly rewardService: DungeonRewardService | null;
+  private readonly inventoryBackend: import("./inventoryBackend").InventoryBackendClient | null;
   private readonly spawner: PresetDungeonSpawner;
   private tickTimer: ReturnType<typeof setInterval> | null = null;
   /** Cached anchors per dungeon for respawn. */
@@ -251,6 +253,7 @@ export class GlobalDungeonManager {
     this.highMobCountWarning =
       options.highMobCountWarning ?? DEFAULT_HIGH_MOB_COUNT_WARNING;
     this.random = options.random ?? new MathRandom();
+    this.inventoryBackend = options.inventoryBackend ?? null;
     if (options.rewardService === null) {
       this.rewardService = null;
     } else if (options.rewardService) {
@@ -379,7 +382,7 @@ export class GlobalDungeonManager {
       markedDead,
     });
 
-    this.finishClearWithRewards(rt, { allowEmptyMobs: true });
+    void this.finishClearWithRewards(rt, { allowEmptyMobs: true });
     return { ok: true, markedDead, state: rt.state };
   }
 
@@ -439,6 +442,20 @@ export class GlobalDungeonManager {
       state: after.state,
       error: after.state === "INVALID" ? after.invalidReason : undefined,
     };
+  }
+
+  /**
+   * True if this actor is a current-generation Crows dungeon run mob.
+   * VanillaNpcObserver (if ever re-enabled) must skip Combat XP for these.
+   */
+  isDungeonRunMob(formId: number): boolean {
+    const id = Number(formId);
+    if (!Number.isFinite(id) || id <= 0) return false;
+    const ctx = this.mobRegistry.get(id);
+    if (!ctx) return false;
+    const rt = this.runtimes.get(ctx.dungeonId);
+    if (!rt || rt.mode !== "preset") return false;
+    return ctx.generation === rt.generation;
   }
 
   /**
@@ -2213,6 +2230,7 @@ export class GlobalDungeonManager {
         generation: mob.generation,
         templateId: mob.templateId,
       });
+      this.registerPresetSpawn(rt, mob);
       rt.runMobs.push(mob);
       rt.requiredFormIds = rt.runMobs.map((m) => m.formId);
       rt.aliveFormIds = rt.runMobs.filter((m) => !m.dead).map((m) => m.formId);
@@ -2417,6 +2435,7 @@ export class GlobalDungeonManager {
         generation: m.generation,
         templateId: m.templateId,
       });
+      this.registerPresetSpawn(rt, m);
     }
 
     rt.runMobs = mobs;
@@ -2544,13 +2563,45 @@ export class GlobalDungeonManager {
     }
   }
 
+  private dungeonSpawnId(
+    rt: GlobalDungeonRuntime,
+    mob: DungeonRunMobState,
+  ): string {
+    return `dungeon:${rt.dungeonId}:${mob.anchorReference}:g${mob.generation}`;
+  }
+
+  private dungeonEncounterId(
+    rt: GlobalDungeonRuntime,
+    mob: DungeonRunMobState,
+  ): string | undefined {
+    return rt.presetId
+      ? `dungeon_preset:${rt.presetId}:d${rt.difficulty ?? 0}:t${mob.tier || "NORMAL"}`
+      : undefined;
+  }
+
+  private registerPresetSpawn(
+    rt: GlobalDungeonRuntime,
+    mob: DungeonRunMobState,
+  ): void {
+    if (!this.combatApi?.registerSpawn) return;
+    void this.combatApi.registerSpawn({
+      spawnId: this.dungeonSpawnId(rt, mob),
+      templateId: mob.templateId,
+      level: 1,
+      encounterId: this.dungeonEncounterId(rt, mob),
+      baseFormDesc: mob.baseFormDesc,
+      referenceFormDesc: mob.anchorReference,
+      cellDesc: rt.cellDesc,
+    });
+  }
+
   private async reportPresetXp(
     rt: GlobalDungeonRuntime,
     mob: DungeonRunMobState,
     killerId: number,
   ): Promise<void> {
     if (!this.combatApi) return;
-    const characterId = this.resolveKillerCharacterId(killerId);
+    const characterId = this.resolveKillerForDungeon(rt, killerId);
     if (!characterId) {
       this.emit({
         event: "dungeon_preset_xp_skipped",
@@ -2560,7 +2611,7 @@ export class GlobalDungeonManager {
       });
       return;
     }
-    const spawnId = `dungeon:${rt.dungeonId}:${mob.anchorReference}:g${mob.generation}`;
+    const spawnId = this.dungeonSpawnId(rt, mob);
     try {
       await this.combatApi.reportKill({
         spawnId,
@@ -2570,9 +2621,7 @@ export class GlobalDungeonManager {
         baseFormDesc: mob.baseFormDesc,
         cellDesc: rt.cellDesc,
         killerActorFormId: killerId || undefined,
-        encounterId: rt.presetId
-          ? `dungeon_preset:${rt.presetId}:d${rt.difficulty ?? 0}:t${mob.tier || "NORMAL"}`
-          : undefined,
+        encounterId: this.dungeonEncounterId(rt, mob),
       });
     } catch (err) {
       this.emit({
@@ -2589,7 +2638,6 @@ export class GlobalDungeonManager {
     if (!killerActorId || !this.resolveCharacterId || !this.mp.getUserByActor) {
       return undefined;
     }
-    // Player actors in SkyMP are typically 0xff000000+
     try {
       const userId = this.mp.getUserByActor(killerActorId);
       if (typeof userId === "number" && userId >= 0) {
@@ -2599,6 +2647,47 @@ export class GlobalDungeonManager {
       return undefined;
     }
     return undefined;
+  }
+
+  /**
+   * Prefer onDeath killer. If missing (isDead reconcile without callback),
+   * award to a player currently in the dungeon cell.
+   */
+  private resolveKillerForDungeon(
+    rt: GlobalDungeonRuntime,
+    killerId: number,
+  ): string | undefined {
+    const direct = this.resolveKillerCharacterId(killerId);
+    if (direct) return direct;
+    if (!rt.cellDesc) return undefined;
+    for (const actorId of this.listPlayerActorIdsInCell(rt.cellDesc)) {
+      const cid = this.resolveKillerCharacterId(actorId);
+      if (cid) return cid;
+    }
+    return undefined;
+  }
+
+  private listPlayerActorIdsInCell(cellDesc: string): number[] {
+    const want = normalizeFormDesc(cellDesc);
+    if (!want) return [];
+    const out: number[] = [];
+    try {
+      const online = (this.mp.get?.(0, "onlinePlayers") as number[]) || [];
+      for (const actorId of online) {
+        try {
+          const id = Number(actorId);
+          const cell = normalizeFormDesc(
+            String(this.mp.get?.(id, "worldOrCellDesc") || ""),
+          );
+          if (cell === want) out.push(id);
+        } catch {
+          /* ignore */
+        }
+      }
+    } catch {
+      return out;
+    }
+    return out;
   }
 
   // ---------------------------------------------------------------------------
@@ -2818,7 +2907,7 @@ export class GlobalDungeonManager {
         if (kind === "stash") this.persistStashBaselines();
         // Late discovery after all mobs died — finish CLEAR + rewards.
         if (rt?.awaitingRewardContainers) {
-          this.finishClearWithRewards(rt, { allowEmptyMobs: true });
+          void this.finishClearWithRewards(rt, { allowEmptyMobs: true });
         }
       }
       return;
@@ -2861,7 +2950,7 @@ export class GlobalDungeonManager {
       return;
     }
 
-    this.finishClearWithRewards(rt);
+    void this.finishClearWithRewards(rt);
   }
 
   /** Apply rewards + transition ACTIVE → CLEARED (shared by normal clear and force-clear). */
@@ -2892,7 +2981,26 @@ export class GlobalDungeonManager {
     }
 
     // Rewards MUST be written while containers are still locked (ACTIVE).
-    const reward = this.generateAndApplyRewards(rt);
+    // Sem backend: caminho síncrono (testes / gamemode isolado).
+    // Com backend: registra loot autoritativo antes de CLEARED.
+    if (this.inventoryBackend) {
+      void this.finishClearWithRewardsAsync(rt);
+      return;
+    }
+    this.applyClearAfterReward(rt, this.generateAndApplyRewards(rt));
+  }
+
+  private async finishClearWithRewardsAsync(rt: GlobalDungeonRuntime): Promise<void> {
+    if (rt.state !== "ACTIVE") return;
+    const reward = await this.generateAndApplyRewardsAsync(rt);
+    this.applyClearAfterReward(rt, reward);
+  }
+
+  private applyClearAfterReward(
+    rt: GlobalDungeonRuntime,
+    reward: { ok: boolean; reason?: string },
+  ): void {
+    if (rt.state !== "ACTIVE") return;
     if (!reward.ok) {
       // No CONT known yet: stay ACTIVE + locked until Activate/spatial discovers one.
       if (reward.reason === "reward_no_containers") {
@@ -3125,6 +3233,22 @@ export class GlobalDungeonManager {
   private generateAndApplyRewards(
     rt: GlobalDungeonRuntime,
   ): { ok: boolean; reason?: string } {
+    return this.generateAndApplyRewardsCore(rt, null) as {
+      ok: boolean;
+      reason?: string;
+    };
+  }
+
+  private async generateAndApplyRewardsAsync(
+    rt: GlobalDungeonRuntime,
+  ): Promise<{ ok: boolean; reason?: string }> {
+    return await this.generateAndApplyRewardsCore(rt, this.inventoryBackend);
+  }
+
+  private generateAndApplyRewardsCore(
+    rt: GlobalDungeonRuntime,
+    backend: import("./inventoryBackend").InventoryBackendClient | null,
+  ): { ok: boolean; reason?: string } | Promise<{ ok: boolean; reason?: string }> {
     if (!this.rewardService) {
       this.emit({
         event: "dungeon_reward_skipped",
@@ -3182,47 +3306,78 @@ export class GlobalDungeonManager {
         seed: rewardSeed,
       });
 
-      // REPLACE inventory with reward entries (baseline kept separately for RESET).
-      for (const cr of generated.containerRewards) {
-        writeInventory(this.mp, cr.containerId, {
-          entries: cr.entries.map((e) => ({
-            baseId: e.baseId,
-            count: e.count,
-          })),
+      const writeLocal = (): { ok: boolean; reason?: string } => {
+        for (const cr of generated.containerRewards) {
+          writeInventory(this.mp, cr.containerId, {
+            entries: cr.entries.map((e) => ({
+              baseId: e.baseId,
+              count: e.count,
+            })),
+          });
+          try {
+            this.mp.set?.(cr.containerId, "private.crowsDungeonReward", {
+              dungeonId: rt.dungeonId,
+              generation: rt.generation,
+              difficulty: generated.difficulty,
+              generated: true,
+              seed: generated.rewardSeed,
+              policy: "REPLACE",
+            });
+          } catch {
+            // optional metadata — ignore
+          }
+        }
+
+        rt.rewardGeneratedGeneration = rt.generation;
+        rt.rewardSeed = generated.rewardSeed;
+
+        this.emit({
+          event: "dungeon_reward_generated",
+          dungeonId: rt.dungeonId,
+          generation: rt.generation,
+          presetId: rt.presetId || "legacy",
+          difficulty: generated.difficulty,
+          rewardSeed: generated.rewardSeed,
+          itemRolls: generated.itemRolls.length,
+          gold: generated.gold,
+          containerCount: containers.length,
+          containersWritten: generated.containerRewards.length,
+          inventoryPolicy: "REPLACE",
+          rarities: generated.rarities,
         });
-        try {
-          this.mp.set?.(cr.containerId, "private.crowsDungeonReward", {
+        return { ok: true };
+      };
+
+      if (backend) {
+        return backend
+          .registerDungeonRewards({
             dungeonId: rt.dungeonId,
             generation: rt.generation,
-            difficulty: generated.difficulty,
-            generated: true,
-            seed: generated.rewardSeed,
-            policy: "REPLACE",
+            lootSeed: generated.rewardSeed,
+            idempotencyKey: `dungeon-reward:${rt.dungeonId}:${rt.generation}:${generated.rewardSeed}`,
+            containers: generated.containerRewards.map((cr) => ({
+              containerId: cr.containerId,
+              items: cr.entries.map((e) => ({
+                baseId: e.baseId,
+                count: e.count,
+              })),
+            })),
+          })
+          .then((registered) => {
+            if (!registered || registered.ok === false) {
+              this.emit({
+                event: "dungeon_reward_backend_failed",
+                level: "ERROR",
+                dungeonId: rt.dungeonId,
+                generation: rt.generation,
+              });
+              return { ok: false, reason: "reward_backend_failed" };
+            }
+            return writeLocal();
           });
-        } catch {
-          // optional metadata — ignore
-        }
       }
 
-      rt.rewardGeneratedGeneration = rt.generation;
-      rt.rewardSeed = generated.rewardSeed;
-
-      this.emit({
-        event: "dungeon_reward_generated",
-        dungeonId: rt.dungeonId,
-        generation: rt.generation,
-        presetId: rt.presetId || "legacy",
-        difficulty: generated.difficulty,
-        rewardSeed: generated.rewardSeed,
-        itemRolls: generated.itemRolls.length,
-        gold: generated.gold,
-        containerCount: containers.length,
-        containersWritten: generated.containerRewards.length,
-        inventoryPolicy: "REPLACE",
-        rarities: generated.rarities,
-      });
-
-      return { ok: true };
+      return writeLocal();
     } catch (err) {
       this.emit({
         event: "dungeon_reward_failed",

@@ -20,6 +20,7 @@ public sealed partial class MainViewModel : ViewModelBase
     private readonly ILaunchProfileService _profileService;
     private readonly IServerStatusService _serverStatus;
     private readonly IConfigurationTestService _configurationTest;
+    private readonly IClientInstallProbeService _installProbe;
     private readonly IAuthenticationService _auth;
     private readonly ICharacterService _characters;
     private readonly IGameTicketService _tickets;
@@ -94,6 +95,7 @@ public sealed partial class MainViewModel : ViewModelBase
         ILaunchProfileService profileService,
         IServerStatusService serverStatus,
         IConfigurationTestService configurationTest,
+        IClientInstallProbeService installProbe,
         IAuthenticationService auth,
         ICharacterService characters,
         IGameTicketService tickets,
@@ -112,6 +114,7 @@ public sealed partial class MainViewModel : ViewModelBase
         _profileService = profileService;
         _serverStatus = serverStatus;
         _configurationTest = configurationTest;
+        _installProbe = installProbe;
         _auth = auth;
         _characters = characters;
         _tickets = tickets;
@@ -140,6 +143,8 @@ public sealed partial class MainViewModel : ViewModelBase
         BrowseSkyMpExecutableCommand = new AsyncRelayCommand(BrowseSkyMpExecutableAsync, () => !IsBusy);
         SaveSettingsCommand = new AsyncRelayCommand(SaveSettingsAsync, () => !IsBusy);
         TestConfigurationCommand = new AsyncRelayCommand(TestConfigurationAsync, () => !IsBusy);
+        RunInstallProbeCommand = new AsyncRelayCommand(RunInstallProbeAsync, () => !IsBusy);
+        OpenInstallProbeReportCommand = new RelayCommand(OpenInstallProbeReport);
         DismissMessageCommand = new RelayCommand(ClearMessage);
         OpenAccountCommand = new RelayCommand(OpenAccount);
         InitAdminCommands();
@@ -171,6 +176,8 @@ public sealed partial class MainViewModel : ViewModelBase
     public ICommand BrowseSkyMpExecutableCommand { get; }
     public ICommand SaveSettingsCommand { get; }
     public ICommand TestConfigurationCommand { get; }
+    public ICommand RunInstallProbeCommand { get; }
+    public ICommand OpenInstallProbeReportCommand { get; }
     public ICommand DismissMessageCommand { get; }
     public ICommand OpenAccountCommand { get; }
     public ICommand OpenCharactersCommand { get; }
@@ -1375,6 +1382,62 @@ public sealed partial class MainViewModel : ViewModelBase
         }
     }
 
+    private async Task RunInstallProbeAsync()
+    {
+        HasTestResult = false;
+        IsBusy = true;
+        try
+        {
+            ShowMessage("Rodando diagnóstico da instalação…", isError: false);
+            var result = await _installProbe.RunAsync(_configuration.Config).ConfigureAwait(true);
+            TestResultText = result.Summary;
+            HasTestResult = true;
+            ShowMessage(
+                result.OverallSuccess
+                    ? $"Diagnóstico OK. Relatório: {result.ReportPath}"
+                    : $"Diagnóstico com falhas. Relatório: {result.ReportPath}",
+                isError: !result.OverallSuccess);
+        }
+        catch (Exception ex)
+        {
+            _logger.Error("Falha no install probe.", ex);
+            ShowMessage("Não foi possível rodar o diagnóstico.", isError: true);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private void OpenInstallProbeReport()
+    {
+        try
+        {
+            AppPaths.EnsureDirectories();
+            var latest = Path.Combine(AppPaths.LogsDirectory, "install-probe-latest.txt");
+            if (File.Exists(latest))
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                {
+                    FileName = latest,
+                    UseShellExecute = true
+                });
+                return;
+            }
+
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = AppPaths.LogsDirectory,
+                UseShellExecute = true
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.Warning($"Não foi possível abrir o relatório do probe: {ex.Message}");
+            ShowMessage("Não foi possível abrir o relatório. Veja AppData\\Roaming\\SkyrimRP\\Launcher\\Logs", isError: true);
+        }
+    }
+
     private async Task RefreshServerStatusAsync()
     {
         ServerStatusText = "VERIFICANDO";
@@ -1774,6 +1837,7 @@ public sealed partial class MainViewModel : ViewModelBase
         (BrowseSkyMpExecutableCommand as AsyncRelayCommand)?.RaiseCanExecuteChanged();
         (SaveSettingsCommand as AsyncRelayCommand)?.RaiseCanExecuteChanged();
         (TestConfigurationCommand as AsyncRelayCommand)?.RaiseCanExecuteChanged();
+        (RunInstallProbeCommand as AsyncRelayCommand)?.RaiseCanExecuteChanged();
         (LoginCommand as AsyncRelayCommand)?.RaiseCanExecuteChanged();
         (RegisterCommand as AsyncRelayCommand)?.RaiseCanExecuteChanged();
         (LogoutCommand as AsyncRelayCommand)?.RaiseCanExecuteChanged();

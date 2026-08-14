@@ -345,12 +345,27 @@
                                 HorizontalAlignment="Stretch"
                                 Margin="0,18,0,0"/>
 
+                        <Button Content="Diagnosticar instalação"
+                                Style="{StaticResource GhostButton}"
+                                Command="{Binding RunInstallProbeCommand}"
+                                HorizontalAlignment="Stretch"
+                                Height="42"
+                                Margin="0,10,0,0"
+                                ToolTip="Gera relatório em AppData\Roaming\SkyrimRP\Launcher\Logs\install-probe-latest.txt"/>
+
+                        <Button Content="Abrir relatório"
+                                Style="{StaticResource GhostButton}"
+                                Command="{Binding OpenInstallProbeReportCommand}"
+                                HorizontalAlignment="Stretch"
+                                Height="36"
+                                Margin="0,8,0,0"/>
+
                         <Button Content="Pasta do jogo"
                                 Style="{StaticResource GhostButton}"
                                 Command="{Binding BrowseSkyrimCommand}"
                                 HorizontalAlignment="Stretch"
                                 Height="42"
-                                Margin="0,14,0,0"/>
+                                Margin="0,10,0,0"/>
                     </StackPanel>
                 </Border>
 
@@ -1418,6 +1433,10 @@
                     </ScrollViewer>
 
                     <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+                        <Button Content="DIAGNOSTICAR"
+                                Style="{StaticResource GhostButton}"
+                                Command="{Binding RunInstallProbeCommand}"
+                                Margin="0,0,10,0"/>
                         <Button Content="TESTAR CONFIGURAÇÃO"
                                 Style="{StaticResource GhostButton}"
                                 Command="{Binding TestConfigurationCommand}"

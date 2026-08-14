@@ -31,7 +31,10 @@ from app.models.inventory import (
 from app.services.inventory.audit import InventoryAuditService
 from app.services.inventory.catalog import ItemCatalogService
 from app.services.inventory.query import InventoryQueryService
+from app.services.inventory.runtime import InventoryRuntimeAdapter
+from app.services.inventory.store import AuthoritativeInventoryStore
 from app.services.inventory.transactions import InventoryOperationActor
+from app.services.inventory import metrics as inv_metrics
 
 logger = logging.getLogger(__name__)
 
@@ -40,6 +43,7 @@ class ReconciliationResolution:
     MARK_TRANSACTION_APPLIED = "MARK_TRANSACTION_APPLIED"
     MARK_TRANSACTION_NOT_APPLIED = "MARK_TRANSACTION_NOT_APPLIED"
     ACCEPT_LIVE_AS_NEW_SNAPSHOT = "ACCEPT_LIVE_AS_NEW_SNAPSHOT"
+    APPLY_AUTHORITATIVE_TO_RUNTIME = "APPLY_AUTHORITATIVE_TO_RUNTIME"
     IGNORE_DIVERGENCE = "IGNORE_DIVERGENCE"
     CANCEL_PENDING_COMMAND = "CANCEL_PENDING_COMMAND"
 
@@ -48,6 +52,7 @@ class ReconciliationResolution:
             MARK_TRANSACTION_APPLIED,
             MARK_TRANSACTION_NOT_APPLIED,
             ACCEPT_LIVE_AS_NEW_SNAPSHOT,
+            APPLY_AUTHORITATIVE_TO_RUNTIME,
             IGNORE_DIVERGENCE,
             CANCEL_PENDING_COMMAND,
         }
@@ -156,6 +161,8 @@ class InventoryReconciliationService:
         self._catalog = catalog or ItemCatalogService(db)
         self._query = query or InventoryQueryService(db, redis, adapter, self._catalog)
         self._audit = audit or InventoryAuditService(db)
+        self._store = AuthoritativeInventoryStore(db)
+        self._runtime = InventoryRuntimeAdapter(adapter, redis)
         self._memory: dict[UUID, dict[str, Any]] = {}
 
     async def inspect_character(
@@ -172,48 +179,31 @@ class InventoryReconciliationService:
 
         corr = correlation_id or str(new_uuid7())
         online = await is_character_online(self._redis, character_id)
-        snap_row = await self._db.scalar(
-            select(InventorySnapshotRow)
-            .where(InventorySnapshotRow.character_id == character_id)
-            .order_by(InventorySnapshotRow.revision.desc())
-            .limit(1)
-        )
+        auth_entries = await self._store.list_entries(character_id)
+        snapshot_items = [
+            {
+                "baseId": int(e.base_id),
+                "quantity": int(e.quantity),
+                "canonicalId": e.canonical_item_id,
+            }
+            for e in auth_entries
+        ]
+        snapshot_revision = len(auth_entries)
 
+        profile = await self._db.scalar(select(EngineProfile).where(EngineProfile.character_id == character_id))
         live_items: list[Any] = []
-        live_source = "NEVER_SYNCED"
+        live_source = "AUTHORITATIVE"
         live_revision = None
-        if force_live_read and online:
+        if force_live_read and online and profile is not None:
             try:
-                live_snap = await self._query.get_character_inventory(
-                    character_id, prefer_live=True
-                )
-                live_items = live_snap.items
+                live_snap = await self._runtime.read_runtime_inventory(int(profile.profile_id))
+                live_items = live_snap.entries
                 live_source = "LIVE"
-                live_revision = live_snap.revision
             except Exception as exc:  # noqa: BLE001
                 logger.warning("reconcile live read failed: %s", exc)
                 live_source = "LIVE_READ_FAILED"
-        elif snap_row is not None:
-            live_source = "SNAPSHOT"
-            live_items = snap_row.items_json if isinstance(snap_row.items_json, list) else []
-            live_revision = snap_row.revision
-
-        snapshot_items: list[Any] = []
-        snapshot_revision = None
-        if snap_row is not None:
-            snapshot_items = snap_row.items_json if isinstance(snap_row.items_json, list) else []
-            snapshot_revision = int(snap_row.revision)
 
         divergences: list[DivergenceItem] = []
-        if snap_row is None and not live_items:
-            divergences.append(
-                DivergenceItem(
-                    base_id=0,
-                    divergence_type=InventoryDivergenceKind.SNAPSHOT_NEVER_SYNCED.value,
-                    severity="INFO",
-                    metadata={"note": "Personagem nunca sincronizado"},
-                )
-            )
 
         snap_agg = aggregate_quantities(snapshot_items)
         live_agg = aggregate_quantities(live_items)
@@ -222,11 +212,12 @@ class InventoryReconciliationService:
         for base_id in sorted(all_ids):
             s_qty = int(snap_agg.get(base_id, {}).get("quantity", 0))
             l_qty = int(live_agg.get(base_id, {}).get("quantity", 0))
-            if s_qty == 0 and l_qty > 0 and snap_row is not None:
+            if s_qty == 0 and l_qty > 0 and live_source == "LIVE":
+                cat = await self._catalog.resolve(base_id)
                 divergences.append(
                     DivergenceItem(
                         base_id=base_id,
-                        divergence_type="EXTRA_ITEM",
+                        divergence_type="UNREGISTERED_RUNTIME_ITEM" if cat.is_unknown else "EXTRA_ITEM",
                         snapshot_quantity=0,
                         live_quantity=l_qty,
                         severity="WARNING",
@@ -242,7 +233,7 @@ class InventoryReconciliationService:
                         severity="WARNING",
                     )
                 )
-            elif s_qty != l_qty and snap_row is not None and live_source == "LIVE":
+            elif s_qty != l_qty and live_source == "LIVE":
                 divergences.append(
                     DivergenceItem(
                         base_id=base_id,
@@ -321,10 +312,17 @@ class InventoryReconciliationService:
 
         summary = {
             "missingItems": sum(1 for d in divergences if d.divergence_type == "MISSING_ITEM"),
-            "extraItems": sum(1 for d in divergences if d.divergence_type == "EXTRA_ITEM"),
+            "extraItems": sum(
+                1
+                for d in divergences
+                if d.divergence_type in {"EXTRA_ITEM", "UNREGISTERED_RUNTIME_ITEM"}
+            ),
             "quantityMismatches": sum(1 for d in divergences if d.divergence_type == "QUANTITY_MISMATCH"),
             "uncertainTransactions": len(uncertain),
             "neverSynced": sum(1 for d in divergences if d.divergence_type == "SNAPSHOT_NEVER_SYNCED"),
+            "unregisteredRuntimeItems": sum(
+                1 for d in divergences if d.divergence_type == "UNREGISTERED_RUNTIME_ITEM"
+            ),
         }
         if any(d.severity == "CRITICAL" for d in divergences):
             severity = "CRITICAL"
@@ -612,6 +610,11 @@ class InventoryReconciliationService:
             message = "Comando pendente cancelado"
             report.status = "RESOLVED"
 
+        elif resolution == ReconciliationResolution.APPLY_AUTHORITATIVE_TO_RUNTIME:
+            await self.reconcile_inventory(report.character_id, actor=actor)
+            message = "Projeção SkyMP corrigida a partir do inventário autoritativo"
+            report.status = "RESOLVED"
+
         elif resolution == ReconciliationResolution.IGNORE_DIVERGENCE:
             report.status = "IGNORED"
             message = "Divergência ignorada"
@@ -658,3 +661,86 @@ class InventoryReconciliationService:
             resolution=resolution,
             message=message,
         )
+
+    async def reconcile_inventory(
+        self,
+        character_id: UUID,
+        *,
+        actor: InventoryOperationActor,
+        correlation_id: str | None = None,
+    ) -> InventoryReconciliationReport:
+        """Backend wins: corrige a projeção SkyMP; nunca importa extras do runtime."""
+        report = await self.inspect_character(
+            character_id, force_live_read=True, actor=actor, correlation_id=correlation_id
+        )
+        unknown = [i for i in report.items if i.divergence_type in {"EXTRA_ITEM", "UNREGISTERED_RUNTIME_ITEM"}]
+        if unknown:
+            logger.info(
+                "inventory_drift_detected character=%s extra=%s mismatches=%s",
+                character_id,
+                report.summary.get("extraItems"),
+                report.summary.get("quantityMismatches"),
+            )
+            inv_metrics.inc("inventory_drift_total")
+            for item in unknown:
+                cat = await self._catalog.resolve(item.base_id)
+                if cat.is_unknown:
+                    logger.info(
+                        "UNREGISTERED_RUNTIME_ITEM character=%s baseId=%s",
+                        character_id,
+                        item.base_id,
+                    )
+                    inv_metrics.inc("inventory_unknown_items_total")
+                    await self._audit.log(
+                        action="inventory.unregistered_runtime_item",
+                        character_id=character_id,
+                        base_id=item.base_id,
+                        current_quantity=item.live_quantity,
+                        status="REMOVED_FROM_PROJECTION",
+                        metadata={"expected": item.snapshot_quantity, "runtime": item.live_quantity},
+                    )
+
+        # Presence: não gateia mais só por Redis. Sync tenta profileId → MpActor.
+        # Se Redis diz offline mas o actor existe, ainda projetamos.
+        from app.services.inventory.sync import InventorySyncService
+
+        sync = InventorySyncService(
+            self._db,
+            self._redis,
+            self._adapter,
+            store=self._store,
+            runtime=self._runtime,
+        )
+        sync_result = await sync.sync_character_inventory(
+            character_id,
+            metadata={
+                "characterId": str(character_id),
+                "reconciliationId": str(report.reconciliation_id),
+                "source": "character-ready-reconcile",
+            },
+            mark_reconciliation_on_failure=False,
+        )
+        if sync_result.success and not sync_result.requires_reconciliation and not sync_result.offline:
+            report.status = "RESOLVED"
+            logger.info("inventory_reconciled character=%s", character_id)
+            inv_metrics.inc("inventory_reconciliations_total")
+        elif sync_result.offline:
+            # Offline: autoridade no DB já está correta; runtime pendente no próximo ready.
+            report.status = "RESOLVED"
+            logger.info("inventory_reconcile_deferred_offline character=%s", character_id)
+        else:
+            report.status = "REQUIRES_RECONCILIATION"
+            logger.info(
+                "inventory_reconciliation_required character=%s code=%s",
+                character_id,
+                sync_result.error_code,
+            )
+        await self._audit.log(
+            action="inventory.reconciliation.resolved",
+            character_id=character_id,
+            correlation_id=report.correlation_id,
+            status=report.status,
+            metadata={"resolution": "APPLY_AUTHORITATIVE_TO_RUNTIME"},
+        )
+        return report
+

@@ -88,7 +88,7 @@ function loadVanillaObserverConfig(configRoot?: string): {
   const root = configRoot ?? path.resolve(__dirname, "..", "..");
   const file = path.join(root, "config", "vanilla", "observer.json");
   if (!fs.existsSync(file)) {
-    return { enabled: true };
+    return { enabled: false };
   }
   try {
     const raw = JSON.parse(fs.readFileSync(file, "utf8")) as {
@@ -102,7 +102,7 @@ function loadVanillaObserverConfig(configRoot?: string): {
       discoveryIntervalMs: raw.discoveryIntervalMs,
     };
   } catch {
-    return { enabled: true };
+    return { enabled: false };
   }
 }
 

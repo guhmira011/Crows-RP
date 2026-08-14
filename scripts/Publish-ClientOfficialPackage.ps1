@@ -86,8 +86,68 @@ if (Test-Path $pluginExample) {
   Write-Host "Removido Data/Platform/plugin-example (nao distribuido)"
 }
 
+# Pacote de CLIENTES: PluginsDev deve existir VAZIA (DirectoryMonitor do Platform).
+# Nunca distribuir .js/.txt de desenvolvimento em PluginsDev — só Data/Platform/Plugins.
+$pluginsDevDir = Join-Path $content "Data\Platform\PluginsDev"
+New-Item -ItemType Directory -Force -Path $pluginsDevDir | Out-Null
+Get-ChildItem -Path $pluginsDevDir -File -ErrorAction SilentlyContinue | ForEach-Object {
+  Remove-Item $_.FullName -Force
+  Write-Host "Removido PluginsDev/$($_.Name) (pacote de clientes usa so Plugins/)"
+}
+$srcPluginsDev = Join-Path $SourcePath "Data\Platform\PluginsDev"
+if (Test-Path $srcPluginsDev) {
+  Get-ChildItem -Path $srcPluginsDev -File -ErrorAction SilentlyContinue | ForEach-Object {
+    Remove-Item $_.FullName -Force
+    Write-Host "Removido staging PluginsDev/$($_.Name)"
+  }
+}
+
+# Nunca distribuir backups do client JS — Platform pode carregar nomes com ".js" no meio
+# (ex.: skymp5-client.js.bak-...) e a mensagem single-player antiga volta.
+$pluginsDir = Join-Path $content "Data\Platform\Plugins"
+if (Test-Path $pluginsDir) {
+  Get-ChildItem -Path $pluginsDir -File -ErrorAction SilentlyContinue | Where-Object {
+    $_.Name -match '\.bak' -or
+    ($_.Name -like 'skymp5-client.js*' -and $_.Name -ne 'skymp5-client.js')
+  } | ForEach-Object {
+    Remove-Item $_.FullName -Force
+    Write-Host "Removido backup/plugin extra: Plugins/$($_.Name)"
+  }
+}
+
 $oldMan = Join-Path $content "manifest.json"
 if (Test-Path $oldMan) { Remove-Item $oldMan -Force }
+
+# Papyrus: copiar TODOS os .pex do vendor (espelho do host que funciona).
+# Sem o corpus completo o cliente remoto crasha/quebra no load mesmo com os 12 do Platform.
+$pexVendorCandidates = @(
+  (Join-Path $RepoRoot "integration\client-assets\papyrus-pex"),
+  (Join-Path $RepoRoot "runtime\client-assets\papyrus-pex")
+)
+$pexVendor = $pexVendorCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+if (-not $pexVendor) {
+  throw "Pasta de Papyrus ausente (integration/client-assets/papyrus-pex)"
+}
+$pexDest = Join-Path $content "Data\Scripts"
+New-Item -ItemType Directory -Force -Path $pexDest | Out-Null
+$vendorFiles = Get-ChildItem $pexVendor -Filter "*.pex" -File
+if ($vendorFiles.Count -lt 12) {
+  throw "Vendor Papyrus incompleto ($($vendorFiles.Count) arquivos). Espelhe Data/Scripts/*.pex do host em integration/client-assets/papyrus-pex"
+}
+foreach ($f in $vendorFiles) {
+  Copy-Item $f.FullName (Join-Path $pexDest $f.Name) -Force
+}
+$requiredPex = @(
+  "Actor.pex","ActorBase.pex","Cell.pex","ColorForm.pex","Enchantment.pex",
+  "Form.pex","HeadPart.pex","ObjectReference.pex","Potion.pex","Race.pex",
+  "TESModPlatform.pex","WorldSpace.pex"
+)
+foreach ($pex in $requiredPex) {
+  if (-not (Test-Path (Join-Path $pexDest $pex))) {
+    throw "Papyrus obrigatorio ausente no pacote: Data/Scripts/$pex"
+  }
+}
+Write-Host ("Incluidos {0} .pex em Data/Scripts (vendor={1})" -f $vendorFiles.Count, $pexVendor)
 
 if (Test-Path $bootstrapSrc) {
   $bootDest = Join-Path $content "Data\Platform\Plugins\skyrp-auth-bootstrap.js"
@@ -102,6 +162,14 @@ if (Test-Path $dungeonCleaner) {
   New-Item -ItemType Directory -Force -Path (Split-Path $dcDest) | Out-Null
   Copy-Item $dungeonCleaner $dcDest -Force
   Write-Host "Incluido crows-dungeon-cleaner.js"
+}
+
+$partyFf = Join-Path $RepoRoot "integration\crows-party\crows-party-ff.js"
+if (Test-Path $partyFf) {
+  $ffDest = Join-Path $content "Data\Platform\Plugins\crows-party-ff.js"
+  New-Item -ItemType Directory -Force -Path (Split-Path $ffDest) | Out-Null
+  Copy-Item $partyFf $ffDest -Force
+  Write-Host "Incluido crows-party-ff.js"
 }
 
 if ((Test-Path $crowsUiPlugin) -and (Test-Path $crowsUiHudJs) -and (Test-Path $crowsUiHudCss)) {
@@ -215,6 +283,33 @@ $packageJson = [ordered]@{
 New-Item -ItemType Directory -Force -Path $FeedDir | Out-Null
 Copy-Item $zipPath (Join-Path $FeedDir $fileName) -Force
 Copy-Item (Join-Path $OutputDir "package.json") (Join-Path $FeedDir "package.json") -Force
+Copy-Item $zipPath (Join-Path $FeedDir "crows-rp-client-latest.zip") -Force
+
+# Atualiza pagina de download (launcher + pacote completo) no feed beta/raiz
+$writeIndex = Join-Path $PSScriptRoot "Write-UpdateFeedIndex.ps1"
+$feedRoot = Split-Path -Parent $FeedDir
+$betaFeed = Join-Path $feedRoot "beta"
+$betaSetup = Get-ChildItem $betaFeed -Filter "*-beta-Setup.exe" -ErrorAction SilentlyContinue |
+  Sort-Object LastWriteTime -Descending |
+  Select-Object -First 1
+if ($betaSetup) {
+  & $writeIndex `
+    -OutputPath (Join-Path $betaFeed "index.html") `
+    -SetupHref $betaSetup.Name `
+    -SetupLabel "Baixar Launcher Beta" `
+    -Channel "beta" `
+    -Title "Crows RP - Launcher Beta" `
+    -ClientPackageJson (Join-Path $FeedDir "package.json") `
+    -ClientHrefPrefix "/client"
+  & $writeIndex `
+    -OutputPath (Join-Path $feedRoot "index.html") `
+    -SetupHref ("/beta/" + $betaSetup.Name) `
+    -SetupLabel "Baixar Launcher Beta" `
+    -Channel "beta" `
+    -Title "Crows RP - Launcher Beta" `
+    -ClientPackageJson (Join-Path $FeedDir "package.json") `
+    -ClientHrefPrefix "/client"
+}
 
 Write-Host ("OK zip: {0} ({1} bytes)" -f $zipPath, $zipSize)
 Write-Host ("OK feed: {0}" -f $FeedDir)

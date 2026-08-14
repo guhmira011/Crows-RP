@@ -76,6 +76,35 @@ function defaultValidate(eventName: UiEventName, payload: unknown): ValidationRe
       }
       return { ok: true, value: payload };
     }
+    case UiEventNames.TradeUpdate:
+    case UiEventNames.TradeInvite:
+    case UiEventNames.TradeError:
+    case UiEventNames.TradeRequest:
+    case UiEventNames.TradeAccept:
+    case UiEventNames.TradeDecline:
+    case UiEventNames.TradeAdd:
+    case UiEventNames.TradeRemove:
+    case UiEventNames.TradeConfirm:
+    case UiEventNames.TradeCancel:
+    case UiEventNames.TradeGet:
+    case UiEventNames.TradeUiClosed:
+    case UiEventNames.TradeHotkey:
+    case UiEventNames.PlayerInteractOpen:
+    case UiEventNames.PlayerInteractClose:
+    case UiEventNames.PartyUpdate:
+    case UiEventNames.PartyInvite:
+    case UiEventNames.PartyError:
+    case UiEventNames.PartyRequest:
+    case UiEventNames.PartyAccept:
+    case UiEventNames.PartyDecline:
+    case UiEventNames.PartyLeave:
+    case UiEventNames.PartyKick:
+    case UiEventNames.PartyPromote:
+    case UiEventNames.PartyDisband:
+    case UiEventNames.PartyGet:
+    case UiEventNames.PartyToggle:
+    case UiEventNames.PartyClose:
+      return { ok: true, value: payload ?? null };
     default:
       return { ok: false, error: "unknown_event" };
   }

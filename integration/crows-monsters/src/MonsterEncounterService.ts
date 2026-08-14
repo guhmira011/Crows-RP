@@ -72,6 +72,8 @@ export class MonsterEncounterService {
   readonly clock: Clock;
   readonly vanillaNpcObserver: VanillaNpcObserver | null;
   readonly monsterObserver: MonsterObserver | null;
+  /** Shared with crows-dungeons so preset kills award Combat XP. */
+  readonly combatApi: CombatApiClient | undefined;
   /** @deprecated alias — prefer monsterObserver */
   readonly nativeDeathDebug: null;
   readonly deathMode: CrowsDeathMode;
@@ -101,6 +103,7 @@ export class MonsterEncounterService {
 
     this.spawnPoints = new SpawnPointSelector(this.clock, random);
     const combatApi = options.combatApi;
+    this.combatApi = combatApi;
     this.spawner = new EncounterSpawner(
       this.templates,
       options.world,
@@ -159,7 +162,7 @@ export class MonsterEncounterService {
 
     this.tracker.onEvent((event) => this.manager.handleTrackerEvent(event));
 
-    if (options.enableVanillaNpcObserver !== false && options.mp && combatApi) {
+    if (options.enableVanillaNpcObserver === true && options.mp && combatApi) {
       this.vanillaNpcObserver = new VanillaNpcObserver({
         mp: options.mp,
         world: options.world,

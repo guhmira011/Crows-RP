@@ -29,18 +29,22 @@ from app.services.inventory.catalog import ItemCatalogService
 from app.services.inventory.query import InventoryQueryService
 from app.services.inventory.transactions import InventoryTransactionService
 from app.services.inventory.audit import InventoryAuditService
+from app.services.inventory.reconciliation import InventoryReconciliationService
 from app.services.punishment import PunishmentService
 from app.services.rate_limit import RateLimitService
 from app.services.role_service import RoleService
 from app.adapters.inventory.skymp import SkyMpInventoryAdapter
 from app.adapters.inventory.protocol import GameInventoryAdapter
 from app.services.inventory.lock import InventoryDistributedLock
+from app.services.trade import TradeService
+from app.services.inventory.sync import InventorySyncService
 from app.services.progression.cache import ProgressionCache
 from app.services.progression.experience_service import ExperienceService
 from app.services.progression.lock import ProgressionDistributedLock
 from app.services.progression.progression_service import ProgressionService
 from app.services.progression.allocation_service import AllocationService
 from app.services.combat.combat_service import CombatService
+from app.services.party import PartyService
 
 
 @dataclass
@@ -245,6 +249,42 @@ async def get_inventory_transaction_service(
     )
 
 
+async def get_inventory_sync_service(
+    db: AsyncSession = Depends(get_db),
+    redis=Depends(get_redis),
+    adapter: GameInventoryAdapter = Depends(get_game_inventory_adapter),
+) -> InventorySyncService:
+    return InventorySyncService(db, redis, adapter)
+
+
+async def get_trade_service(
+    db: AsyncSession = Depends(get_db),
+    redis=Depends(get_redis),
+    transactions: InventoryTransactionService = Depends(get_inventory_transaction_service),
+    catalog: ItemCatalogService = Depends(get_item_catalog_service),
+    settings: Settings = Depends(get_settings_dep),
+    sync: InventorySyncService = Depends(get_inventory_sync_service),
+) -> TradeService:
+    return TradeService(
+        db,
+        redis,
+        transactions,
+        catalog=catalog,
+        lock=InventoryDistributedLock(redis),
+        settings=settings,
+        sync=sync,
+    )
+
+
+async def get_inventory_reconciliation_service(
+    db: AsyncSession = Depends(get_db),
+    redis=Depends(get_redis),
+    adapter: GameInventoryAdapter = Depends(get_game_inventory_adapter),
+    catalog: ItemCatalogService = Depends(get_item_catalog_service),
+) -> InventoryReconciliationService:
+    return InventoryReconciliationService(db, redis, adapter, catalog=catalog)
+
+
 async def get_experience_service(
     db: AsyncSession = Depends(get_db),
     redis=Depends(get_redis),
@@ -292,13 +332,23 @@ async def get_progression_service(
     )
 
 
+async def get_party_service(
+    db: AsyncSession = Depends(get_db),
+    redis=Depends(get_redis),
+    settings: Settings = Depends(get_settings_dep),
+    audit: AuditService = Depends(get_audit_service),
+) -> PartyService:
+    return PartyService(db, redis, settings=settings, audit=audit)
+
+
 async def get_combat_service(
     db: AsyncSession = Depends(get_db),
     redis=Depends(get_redis),
     experience: ExperienceService = Depends(get_experience_service),
     audit: AuditService = Depends(get_audit_service),
+    party: PartyService = Depends(get_party_service),
 ) -> CombatService:
-    return CombatService(db, redis, experience=experience, audit=audit)
+    return CombatService(db, redis, experience=experience, audit=audit, party=party)
 
 
 def require_permission(*permission_codes: str) -> Callable[..., Coroutine[Any, Any, AuthContext]]:

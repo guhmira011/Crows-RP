@@ -34,6 +34,9 @@ rsync -a --delete \
   --exclude crows-dungeons \
   --exclude crows-world-clock \
   --exclude crows-inventory \
+  --exclude crows-loot \
+  --exclude crows-spawn \
+  --exclude crows-trade \
   --exclude skymp-ui-server \
   "${ART}/" "${WORK}/"
 
@@ -142,6 +145,22 @@ INV_SRC="${REPO_ROOT}/integration/crows-inventory/attach-inventory.js"
 if [[ -f "$INV_SRC" ]]; then
   mkdir -p "${WORK}/crows-inventory"
   cp -a "$INV_SRC" "${WORK}/crows-inventory/attach-inventory.js"
+fi
+
+# player trade (autoridade = backend)
+TRADE_SRC="${REPO_ROOT}/integration/crows-trade/attach-crows-trade.js"
+if [[ -f "$TRADE_SRC" ]]; then
+  mkdir -p "${WORK}/crows-trade"
+  cp -a "$TRADE_SRC" "${WORK}/crows-trade/attach-crows-trade.js"
+  log "crows-trade copiado"
+fi
+
+# player party/group (autoridade = backend)
+PARTY_SRC="${REPO_ROOT}/integration/crows-party/attach-crows-party.js"
+if [[ -f "$PARTY_SRC" ]]; then
+  mkdir -p "${WORK}/crows-party"
+  cp -a "$PARTY_SRC" "${WORK}/crows-party/attach-crows-party.js"
+  log "crows-party copiado"
 fi
 
 # player death/new spawn alignment
@@ -311,6 +330,68 @@ cat >"${WORK}/gamemode.js" <<JS
       console.log("[CROWS_INV] inventory bridge anexado");
     } catch (e) {
       console.warn("[CROWS_INV] nao carregado:", e && e.message);
+    }
+
+    try {
+      const attachTrade = require("/work/crows-trade/attach-crows-trade.js");
+      let tradeKey = process.env.SKYRPR_SERVICE_KEY || "";
+      if (!tradeKey) {
+        try {
+          const fs = require("fs");
+          const keyFile = process.env.SKYRPR_SERVICE_KEY_FILE || "/run/secrets/game_server_service_key";
+          if (fs.existsSync(keyFile)) tradeKey = String(fs.readFileSync(keyFile, "utf8")).trim();
+        } catch (_) {}
+      }
+      global.__crowsTrade = attachTrade(mp, {
+        apiBase: process.env.SKYRPR_API_BASE || "http://backend:8080",
+        serviceKey: tradeKey,
+        log: (m) => console.log(m),
+        resolveCharacterId: (userId) => {
+          try {
+            const auth = global.__crowsAuth;
+            const binding = auth && auth.registry && auth.registry.get
+              ? auth.registry.get(userId)
+              : null;
+            return binding && binding.characterId ? String(binding.characterId) : undefined;
+          } catch (_) {
+            return undefined;
+          }
+        },
+      });
+      console.log("[CROWS_TRADE] trade bridge anexado");
+    } catch (e) {
+      console.warn("[CROWS_TRADE] nao carregado:", e && e.message);
+    }
+
+    try {
+      const attachParty = require("/work/crows-party/attach-crows-party.js");
+      let partyKey = process.env.SKYRPR_SERVICE_KEY || "";
+      if (!partyKey) {
+        try {
+          const fs = require("fs");
+          const keyFile = process.env.SKYRPR_SERVICE_KEY_FILE || "/run/secrets/game_server_service_key";
+          if (fs.existsSync(keyFile)) partyKey = String(fs.readFileSync(keyFile, "utf8")).trim();
+        } catch (_) {}
+      }
+      global.__crowsParty = attachParty(mp, {
+        apiBase: process.env.SKYRPR_API_BASE || "http://backend:8080",
+        serviceKey: partyKey,
+        log: (m) => console.log(m),
+        resolveCharacterId: (userId) => {
+          try {
+            const auth = global.__crowsAuth;
+            const binding = auth && auth.registry && auth.registry.get
+              ? auth.registry.get(userId)
+              : null;
+            return binding && binding.characterId ? String(binding.characterId) : undefined;
+          } catch (_) {
+            return undefined;
+          }
+        },
+      });
+      console.log("[CROWS_PARTY] party bridge anexado");
+    } catch (e) {
+      console.warn("[CROWS_PARTY] nao carregado:", e && e.message);
     }
 
     try {

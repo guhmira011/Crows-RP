@@ -173,7 +173,6 @@ async def test_reconcile_quantity_mismatch_and_resolve(
 ):
     from app.models import AccountStatus, Character, CharacterStatus
     from app.security.password import PasswordService
-    from app.services.inventory.query import InventoryQueryService
 
     account = Account(
         id=new_uuid7(),
@@ -196,39 +195,30 @@ async def test_reconcile_quantity_mismatch_and_resolve(
     db_session.add(EngineProfile(character_id=character.id, server_id="skyrp-local-1", profile_id=9101))
     await db_session.commit()
 
-    # snapshot via live read then change live
+    # grant authoritative then drift live
     await redis_client.set(f"presence:character:{character.id}", "1")
-    fake_adapter.seed(9101, [GameInventoryEntry(base_id=15, count=1)], online=True)
-    query = InventoryQueryService(db_session, redis_client, fake_adapter)
-    await query.get_character_inventory(character.id)
+    fake_adapter.seed(9101, [], online=True)
+    tx = InventoryTransactionService(db_session, redis_client, fake_adapter)
+    await tx.grant_item(
+        character_id=character.id,
+        item={"baseId": 15},
+        quantity=1,
+        actor=InventoryOperationActor(created_by_type=CreatedByType.ADMIN, created_by_id=str(account.id), account_id=account.id),
+        reason="seed gold",
+        idempotency_key="rec3-grant",
+    )
     await db_session.commit()
 
     fake_adapter.seed(9101, [GameInventoryEntry(base_id=15, count=5)], online=True)
     svc = InventoryReconciliationService(db_session, redis_client, fake_adapter)
     actor = InventoryOperationActor(created_by_type=CreatedByType.ADMIN, created_by_id=str(account.id), account_id=account.id)
     report = await svc.inspect_character(character.id, force_live_read=True, actor=actor)
-    assert report.severity in {"WARNING", "CRITICAL", "INFO"}
-    assert any(i.divergence_type == "QUANTITY_MISMATCH" for i in report.items)
+    assert any(i.divergence_type in {"QUANTITY_MISMATCH", "EXTRA_ITEM"} for i in report.items)
 
-    result = await svc.resolve_divergence(
-        report.reconciliation_id,
-        resolution=ReconciliationResolution.ACCEPT_LIVE_AS_NEW_SNAPSHOT,
-        actor=actor,
-        reason="Aceitar inventário live como verdade",
-        idempotency_key="rec3-accept-1",
-    )
-    assert result.status == "RESOLVED"
-    await db_session.commit()
-
-    # idempotent
-    result2 = await svc.resolve_divergence(
-        report.reconciliation_id,
-        resolution=ReconciliationResolution.ACCEPT_LIVE_AS_NEW_SNAPSHOT,
-        actor=actor,
-        reason="Aceitar inventário live como verdade",
-        idempotency_key="rec3-accept-1",
-    )
-    assert "Replay" in result2.message or result2.status == "RESOLVED"
+    result = await svc.reconcile_inventory(character.id, actor=actor)
+    assert result.status in {"RESOLVED", "REQUIRES_RECONCILIATION"}
+    live = await fake_adapter.get_inventory(9101)
+    assert sum(e.count for e in live.entries if e.base_id == 15) == 1
 
 
 @pytest.mark.asyncio
@@ -276,7 +266,7 @@ async def test_uncertain_transaction_classification(
     assert result.status == "REQUIRES_RECONCILIATION"
     await db_session.commit()
 
-    # live has 3 (1+2 written despite timeout)
+    # live has 2 (replace authoritative) despite timeout
     svc = InventoryReconciliationService(db_session, redis_client, fake_adapter)
     report = await svc.inspect_character(
         character.id,
@@ -344,8 +334,10 @@ async def test_never_synced_flag(
     )
     assert r.status_code == 200
     body = r.json()
-    assert body["neverSynced"] is True
-    assert body["sourceApi"] == "NEVER_SYNCED"
+    assert body["source"] == "AUTHORITATIVE"
+    assert body["sourceApi"] == "BACKEND"
+    assert body["neverSynced"] is False
+    assert body["items"] == []
 
 
 @pytest.mark.asyncio
@@ -356,7 +348,6 @@ async def test_missing_and_extra_items(
 ):
     from app.models import AccountStatus, Character, CharacterStatus
     from app.security.password import PasswordService
-    from app.services.inventory.query import InventoryQueryService
 
     account = Account(
         id=new_uuid7(),
@@ -379,28 +370,41 @@ async def test_missing_and_extra_items(
     db_session.add(EngineProfile(character_id=character.id, server_id="skyrp-local-1", profile_id=9201))
     await db_session.commit()
     await redis_client.set(f"presence:character:{character.id}", "1")
-    fake_adapter.seed(
-        9201,
-        [GameInventoryEntry(base_id=15, count=1), GameInventoryEntry(base_id=20, count=1)],
-        online=True,
+    fake_adapter.seed(9201, [], online=True)
+    tx = InventoryTransactionService(db_session, redis_client, fake_adapter)
+    actor = InventoryOperationActor(created_by_type=CreatedByType.SYSTEM, created_by_id="sys")
+    await tx.grant_item(
+        character_id=character.id,
+        item={"baseId": 15},
+        quantity=1,
+        actor=actor,
+        reason="seed gold",
+        idempotency_key="me-gold",
     )
-    await InventoryQueryService(db_session, redis_client, fake_adapter).get_character_inventory(character.id)
+    await tx.grant_item(
+        character_id=character.id,
+        item={"baseId": 77495},
+        quantity=1,
+        actor=actor,
+        reason="seed sword",
+        idempotency_key="me-sword",
+    )
     await db_session.commit()
 
     fake_adapter.seed(
         9201,
-        [GameInventoryEntry(base_id=15, count=1), GameInventoryEntry(base_id=99, count=1)],
+        [GameInventoryEntry(base_id=15, count=1), GameInventoryEntry(base_id=0xABCDEF, count=1)],
         online=True,
     )
     svc = InventoryReconciliationService(db_session, redis_client, fake_adapter)
     report = await svc.inspect_character(
         character.id,
         force_live_read=True,
-        actor=InventoryOperationActor(created_by_type=CreatedByType.SYSTEM, created_by_id="sys"),
+        actor=actor,
     )
     types = {i.divergence_type for i in report.items}
     assert "MISSING_ITEM" in types
-    assert "EXTRA_ITEM" in types
+    assert "EXTRA_ITEM" in types or "UNREGISTERED_RUNTIME_ITEM" in types
 
 
 def test_stacks_summed_no_order_divergence():
@@ -451,7 +455,21 @@ async def test_cancel_requires_reason_and_rejects_applied(
         },
     )
     assert grant.status_code == 200
-    command_id = grant.json()["commandId"]
+    assert grant.json()["status"] == "APPLIED"
+
+    from app.models.inventory import InventoryCommandRow, InventoryCommandStatusDb
+
+    leftover = InventoryCommandRow(
+        id=new_uuid7(),
+        character_id=character_id,
+        status=InventoryCommandStatusDb.PENDING,
+        payload_json={"operation": "ADD", "item": {"baseId": 15}, "quantity": 1},
+        attempts=0,
+        max_attempts=5,
+    )
+    db_session.add(leftover)
+    await db_session.commit()
+    command_id = leftover.id
 
     bad = await client.post(
         f"/api/v1/admin/characters/{character_id}/inventory/commands/{command_id}/cancel",

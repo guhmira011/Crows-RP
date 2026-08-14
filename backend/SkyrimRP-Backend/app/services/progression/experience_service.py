@@ -292,11 +292,13 @@ class ExperienceService:
         victim_type: str | None = None,
         amount: int,
         metadata: dict[str, Any] | None = None,
+        idempotency_key: str | None = None,
     ) -> XpMutationResult:
         """
         Preparação para Combat XP (Fase futura).
 
-        Idempotency: COMBAT:{spawn_id}:DEATH
+        Idempotency: COMBAT:{spawn_id}:DEATH  (solo)
+                     COMBAT:{spawn_id}:DEATH:{characterId} (party share)
         A validação de kill (NPC existia, spawn server-side, etc.) fica no CombatService.
         """
         meta = dict(metadata or {})
@@ -309,7 +311,7 @@ class ExperienceService:
             XpSource.COMBAT,
             source_id=victim_spawn_id,
             reason=f"combat_kill:{victim_type or 'unknown'}",
-            idempotency_key=f"COMBAT:{victim_spawn_id}:DEATH",
+            idempotency_key=idempotency_key or f"COMBAT:{victim_spawn_id}:DEATH",
             metadata=meta,
         )
 

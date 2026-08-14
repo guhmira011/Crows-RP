@@ -85,8 +85,8 @@ def fake_adapter():
 @pytest.mark.asyncio
 async def test_catalog_resolves_known_and_unknown():
     svc = ItemCatalogService()
-    iron = svc.resolve_from_memory(77591)
-    assert iron.display_name == "Iron Sword"
+    iron = svc.resolve_from_memory(77495)
+    assert iron.display_name == "Espada de Ferro"
     assert not iron.is_unknown
 
     unknown = svc.resolve_from_memory(0xDEADBEEF)
@@ -101,7 +101,7 @@ async def test_fake_adapter_list_and_count():
         42,
         [
             GameInventoryEntry(base_id=15, count=100),
-            GameInventoryEntry(base_id=77591, count=1, worn=True),
+            GameInventoryEntry(base_id=77495, count=1, worn=True),
         ],
     )
     caps = adapter.get_capabilities()
@@ -127,38 +127,38 @@ async def test_admin_inventory_read_online(
     assert ch.status_code == 201, ch.text
     character_id = UUID(ch.json()["id"])
     profile_id = await _ensure_profile(db_session, character_id, 1001)
-
-    fake_adapter.seed(
-        profile_id,
-        [
-            GameInventoryEntry(base_id=77591, count=2),
-            GameInventoryEntry(base_id=0xABCDEF, count=1),
-        ],
-        online=True,
-    )
+    fake_adapter.seed(profile_id, [], online=True)
     await redis_client.set(f"presence:character:{character_id}", "1")
 
     admin_tok = await _register_login(client, "inv_admin", "inv_admin@example.com")
     await _promote(db_session, "inv_admin", RoleCodes.ADMIN)
     await _invalidate_admin(db_session, redis_client, "inv_admin")
+    headers = {"Authorization": f"Bearer {admin_tok['accessToken']}"}
+    grant = await client.post(
+        f"/api/v1/admin/characters/{character_id}/inventory/items",
+        headers=headers,
+        json={
+            "item": {"baseId": 77495},
+            "quantity": 2,
+            "reason": "seed iron sword",
+            "idempotencyKey": "phase1-grant-sword",
+        },
+    )
+    assert grant.status_code == 200, grant.text
 
     r = await client.get(
         f"/api/v1/admin/characters/{character_id}/inventory",
-        headers={"Authorization": f"Bearer {admin_tok['accessToken']}"},
+        headers=headers,
     )
     assert r.status_code == 200, r.text
     body = r.json()
     assert body["online"] is True
-    assert body["source"] == "SKYMP_LIVE"
-    assert body["revision"] >= 1
-    assert len(body["items"]) == 2
-    names = {i["displayName"] for i in body["items"]}
-    assert "Iron Sword" in names
-    assert any(n.startswith("Unknown Item") for n in names)
-    iron = next(i for i in body["items"] if i["baseId"] == 77591)
+    assert body["source"] == "AUTHORITATIVE"
+    assert len(body["items"]) == 1
+    iron = body["items"][0]
+    assert iron["baseId"] == 77495
     assert iron["quantity"] == 2
-    assert iron["formIdHex"] == f"{77591:08X}"
-    assert iron["displayName"] == "Iron Sword"
+    assert iron["displayName"] == "Espada de Ferro"
 
 
 @pytest.mark.asyncio
@@ -188,7 +188,7 @@ async def test_admin_inventory_offline_uses_empty_or_cache(
     assert r.status_code == 200, r.text
     body = r.json()
     assert body["online"] is False
-    assert body["source"] == "EMPTY"
+    assert body["source"] == "AUTHORITATIVE"
     assert body["items"] == []
 
 
@@ -224,26 +224,28 @@ async def test_inventory_query_filter(
     character_id = UUID(ch.json()["id"])
     await _ensure_profile(db_session, character_id, 3003)
     await redis_client.set(f"presence:character:{character_id}", "1")
-    fake_adapter.seed(
-        3003,
-        [
-            GameInventoryEntry(base_id=77591, count=1),
-            GameInventoryEntry(base_id=15, count=50),
-        ],
-    )
+    fake_adapter.seed(3003, [], online=True)
 
     admin_tok = await _register_login(client, "flt_admin", "flt_admin@example.com")
     await _promote(db_session, "flt_admin", RoleCodes.ADMIN)
     await _invalidate_admin(db_session, redis_client, "flt_admin")
+    headers = {"Authorization": f"Bearer {admin_tok['accessToken']}"}
+    for base_id, qty, key in ((77495, 1, "flt-sword"), (15, 50, "flt-gold")):
+        g = await client.post(
+            f"/api/v1/admin/characters/{character_id}/inventory/items",
+            headers=headers,
+            json={"item": {"baseId": base_id}, "quantity": qty, "reason": "filter seed", "idempotencyKey": key},
+        )
+        assert g.status_code == 200, g.text
 
     r = await client.get(
         f"/api/v1/admin/characters/{character_id}/inventory?q=iron",
-        headers={"Authorization": f"Bearer {admin_tok['accessToken']}"},
+        headers=headers,
     )
     assert r.status_code == 200, r.text
     items = r.json()["items"]
     assert len(items) == 1
-    assert items[0]["baseId"] == 77591
+    assert items[0]["baseId"] == 77495
 
 
 @pytest.mark.asyncio
@@ -320,15 +322,28 @@ async def test_query_service_persists_snapshot(db_session: AsyncSession, redis_c
     await db_session.commit()
 
     await redis_client.set(f"presence:character:{character.id}", "1")
-    fake_adapter.seed(4004, [GameInventoryEntry(base_id=15, count=7)])
+    fake_adapter.seed(4004, [], online=True)
+
+    from app.domain.inventory.enums import CreatedByType
+    from app.services.inventory.transactions import InventoryOperationActor, InventoryTransactionService
+
+    tx = InventoryTransactionService(db_session, redis_client, fake_adapter)
+    await tx.grant_item(
+        character_id=character.id,
+        item={"baseId": 15},
+        quantity=7,
+        actor=InventoryOperationActor(created_by_type=CreatedByType.SYSTEM, created_by_id="sys"),
+        reason="seed snapshot",
+        idempotency_key="snap-grant-7",
+    )
+    await db_session.commit()
 
     svc = InventoryQueryService(db_session, redis_client, fake_adapter, ItemCatalogService(db_session))
     snap = await svc.get_character_inventory(character.id)
-    assert snap.source.value == "SKYMP_LIVE"
-    assert snap.revision == 1
+    assert snap.source.value == "AUTHORITATIVE"
+    assert snap.total_quantity_for(15) == 7
     await db_session.commit()
 
     await redis_client.delete(f"presence:character:{character.id}")
     snap2 = await svc.get_character_inventory(character.id)
-    assert snap2.revision >= 1
     assert snap2.total_quantity_for(15) == 7

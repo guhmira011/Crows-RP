@@ -78,6 +78,7 @@ class FakeGameInventoryAdapter:
         self._online: set[int] = set()
         self._fail_next: str | None = None
         self._fail_mode: str | None = None  # timeout_after_write | divergent_confirm | lost_response
+        self._fail_mode_for: dict[int, str] = {}
         self._actor_resolution_count: dict[int, int] = {}
         self.add_calls: list[tuple[int, GameItemMutation]] = []
         self.remove_calls: list[tuple[int, GameItemMutation]] = []
@@ -112,6 +113,10 @@ class FakeGameInventoryAdapter:
     def simulate_timeout_after_write(self) -> None:
         self._fail_mode = "timeout_after_write"
         self._fail_next = None
+
+    def simulate_timeout_after_write_for(self, player_id: int) -> None:
+        """Falha a projection só deste player (teste A OK / B FAIL)."""
+        self._fail_mode_for[int(player_id)] = "timeout_after_write"
 
     def simulate_lost_response_after_write(self) -> None:
         self._fail_mode = "lost_response"
@@ -176,6 +181,67 @@ class FakeGameInventoryAdapter:
     async def remove_item(self, player_id: int, item: GameItemMutation) -> GameMutationResult:
         self.remove_calls.append((player_id, item))
         return await self._mutate(player_id, item, operation="REMOVE")
+
+    async def replace_inventory(
+        self,
+        player_id: int,
+        entries: list[GameInventoryEntry],
+        metadata: dict[str, Any] | None = None,
+    ) -> GameMutationResult:
+        if player_id not in self._online:
+            return GameMutationResult(
+                success=False,
+                error_code="PLAYER_OFFLINE",
+                error_message="Personagem offline",
+            )
+        if self._fail_next:
+            code = self._fail_next
+            self._fail_next = None
+            return GameMutationResult(success=False, error_code=code, error_message="Simulated pre-write failure")
+
+        _ = self._resolve_actor(player_id)
+        new_entries = _entries_to_dicts(entries)
+        self._inventories[player_id] = new_entries
+        per_player_mode = self._fail_mode_for.pop(int(player_id), None)
+        if per_player_mode == "timeout_after_write":
+            return GameMutationResult(
+                success=False,
+                previous_quantity=None,
+                current_quantity=None,
+                error_code="TIMEOUT",
+                error_message="Timeout após possível escrita",
+                entries=_dicts_to_entries(new_entries),
+            )
+        if self._fail_mode == "timeout_after_write":
+            self._fail_mode = None
+            return GameMutationResult(
+                success=False,
+                previous_quantity=None,
+                current_quantity=None,
+                error_code="TIMEOUT",
+                error_message="Timeout após possível escrita",
+                entries=_dicts_to_entries(new_entries),
+            )
+        if self._fail_mode == "lost_response":
+            self._fail_mode = None
+            return GameMutationResult(
+                success=False,
+                error_code="TIMEOUT",
+                error_message="Resposta perdida após escrita",
+                entries=_dicts_to_entries(new_entries),
+            )
+        if self._fail_mode == "divergent_confirm":
+            self._fail_mode = None
+            return GameMutationResult(
+                success=False,
+                error_code="CONFIRMATION_FAILED",
+                error_message="Confirmação divergente",
+                entries=_dicts_to_entries(new_entries),
+            )
+        return GameMutationResult(
+            success=True,
+            entries=_dicts_to_entries(new_entries),
+        )
 
     async def _mutate(
         self,

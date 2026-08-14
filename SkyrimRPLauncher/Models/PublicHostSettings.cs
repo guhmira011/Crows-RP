@@ -31,6 +31,9 @@ public sealed class PublicHostSettings
     [JsonPropertyName("gameServerId")]
     public string GameServerId { get; set; } = "skyrp-local-1";
 
+    [JsonPropertyName("updateChannel")]
+    public string UpdateChannel { get; set; } = UpdateChannels.Stable;
+
     public static PublicHostSettings Load()
     {
         foreach (var path in CandidatePaths())
@@ -73,6 +76,7 @@ public sealed class PublicHostSettings
             s.ServerPort = 4000;
         if (string.IsNullOrWhiteSpace(s.GameServerId))
             s.GameServerId = "skyrp-local-1";
+        s.UpdateChannel = UpdateChannels.Normalize(s.UpdateChannel);
     }
 
     private static IEnumerable<string> CandidatePaths()

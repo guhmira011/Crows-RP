@@ -43,6 +43,25 @@ try
         return 0;
     }
 
+    if (string.Equals(opts.Mode, "item", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(opts.Mode, "items", StringComparison.OrdinalIgnoreCase))
+    {
+        var itemOutput = opts.Output ?? DefaultItemOutputPath();
+        if (!Path.IsPathRooted(itemOutput))
+            itemOutput = Path.GetFullPath(itemOutput);
+
+        Console.WriteLine($"[item-catalog] dataPath={dataPath}");
+        Console.WriteLine($"[item-catalog] loadOrder={string.Join(", ", loadOrder)}");
+        Console.WriteLine($"[item-catalog] output={itemOutput}");
+
+        var itemRoot = ItemCatalogGenerator.Generate(dataPath, loadOrder);
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(itemOutput))!);
+        File.WriteAllText(itemOutput, ItemCatalogGenerator.Serialize(itemRoot));
+        Console.WriteLine(ItemCatalogGenerator.FormatReport(itemRoot));
+        Console.WriteLine($"[item-catalog] wrote {itemOutput}");
+        return 0;
+    }
+
     var output = opts.Output
         ?? config.Output
         ?? DefaultOutputPath();
@@ -151,6 +170,24 @@ static string DefaultEnemyOutputPath()
     return fromProject;
 }
 
+static string DefaultItemOutputPath()
+{
+    var fromTools = Path.GetFullPath(Path.Combine(
+        Directory.GetCurrentDirectory(),
+        "backend", "SkyrimRP-Backend", "app", "data", "generated", "item_catalog.generated.json"));
+    if (Directory.Exists(Path.Combine(Directory.GetCurrentDirectory(), "backend", "SkyrimRP-Backend")))
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(fromTools)!);
+        return fromTools;
+    }
+
+    var fromProject = Path.GetFullPath(Path.Combine(
+        AppContext.BaseDirectory, "..", "..", "..", "..", "..", "..",
+        "backend", "SkyrimRP-Backend", "app", "data", "generated", "item_catalog.generated.json"));
+    Directory.CreateDirectory(Path.GetDirectoryName(fromProject)!);
+    return fromProject;
+}
+
 static CliOpts ParseArgs(string[] args)
 {
     var opts = new CliOpts();
@@ -165,8 +202,13 @@ static CliOpts ParseArgs(string[] args)
             case "--enemy-catalog":
                 opts.Mode = "enemy";
                 break;
+            case "--item-catalog":
+                opts.Mode = "item";
+                break;
             case "--data-path":
+            case "--data-dir":
             case "--dataPath":
+            case "--dataDir":
                 opts.DataPath = Next(args, ref i);
                 break;
             case "--output":
@@ -214,14 +256,15 @@ static void PrintHelp()
           dotnet run --project tools/dungeon-catalog/DungeonCatalog -- [options]
 
         Options:
-          --mode dungeon|enemy     Generator mode (default dungeon)
-          --enemy-catalog          Alias of --mode enemy
-          --data-path <path>       Skyrim Data folder
-          --load-order a.esm,b.esm Explicit load order (merge order)
-          --plugins a.esm,b.esm    Alias of --load-order
-          --output <file>          output json path
-          --summary-output <file>  summary json path (dungeon mode)
-          --config <file>          catalog.config.json
+          --mode dungeon|enemy|item  Generator mode (default dungeon)
+          --enemy-catalog            Alias of --mode enemy
+          --item-catalog             Alias of --mode item
+          --data-path <path>         Skyrim Data folder (--data-dir alias)
+          --load-order a.esm,b.esm   Explicit load order (merge order)
+          --plugins a.esm,b.esm      Alias of --load-order
+          --output <file>            output json path
+          --summary-output <file>    summary json path (dungeon mode)
+          --config <file>            catalog.config.json
         """);
 }
 

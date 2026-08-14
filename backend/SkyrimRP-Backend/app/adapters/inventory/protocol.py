@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-from typing import Protocol, runtime_checkable
+from typing import Any, Protocol, runtime_checkable
 
 from app.domain.inventory.capabilities import InventoryCapabilities
 from app.domain.inventory.types import (
+    GameInventoryEntry,
     GameInventorySnapshot,
     GameItemInstanceChanges,
     GameItemMutation,
@@ -25,6 +26,13 @@ class GameInventoryAdapter(Protocol):
     async def add_item(self, player_id: int, item: GameItemMutation) -> GameMutationResult: ...
 
     async def remove_item(self, player_id: int, item: GameItemMutation) -> GameMutationResult: ...
+
+    async def replace_inventory(
+        self,
+        player_id: int,
+        entries: list[GameInventoryEntry],
+        metadata: dict[str, Any] | None = None,
+    ) -> GameMutationResult: ...
 
     async def update_item_instance(
         self,
