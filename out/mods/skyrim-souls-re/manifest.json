@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "modId": "skyrim-souls-re",
+  "version": "3.1.2",
+  "files": [
+    {
+      "relativePath": "Data/Interface/CombatAlertOverlayMenu.swf",
+      "size": 1045,
+      "sha256": "E2C18932871E5F842D713E5A1C7D6F124EF892B7E6C973D654ED558F50F799AB",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/Scripts/ccBGSSSE001_FishTankContainerScript.pex",
+      "size": 6446,
+      "sha256": "FA6C2475A4B932ECFF05E3E39FF148E3926B40C90D8A2BF0601DD221657066E4",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/Scripts/DLC2SummonDremoraMerchantScript.pex",
+      "size": 2070,
+      "sha256": "25801600D887B5980715449E1CA294EBD3A54F1F0847CA9EF7225002CF605C23",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/Scripts/playerbookshelfcontainerscript.pex",
+      "size": 22404,
+      "sha256": "A805AB5FBD8D28B26E5F624E19E06CCD6FBC0CE5E4A7292AF1BED4BEA49A1D21",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/Scripts/QF_MQ201_00035D5F.pex",
+      "size": 19161,
+      "sha256": "C8131814C9A4F1E7D27E690EE0088E206524C174F94565DD60D29CE7EC79ED03",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/Scripts/TIF__000361DF.pex",
+      "size": 1054,
+      "sha256": "66AC698C5A1AA217401041473D706B0E7320BB341D9E172C3D993EA13C750F1F",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/Scripts/uimenubase.pex",
+      "size": 3208,
+      "sha256": "867D9256408DEEBC972F305D2346223E83D32C27804AEC724356B535026CD426",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/Scripts/weprisoneraliasscript.pex",
+      "size": 3768,
+      "sha256": "EBFC68749CF445B4971F6DB6E853C56B1DE8EACF75C9DCF8F510F1A3DE5AEC08",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/SKSE/Plugins/SkyrimSoulsRE.dll",
+      "size": 976896,
+      "sha256": "3E1A130044ADC43B04800918078A6C1D96D0DD7296A91A403B5A6EB2ED0D07DA",
+      "required": true,
+      "mutable": false,
+      "architecture": "x64",
+      "publisher": "authorized-partner"
+    },
+    {
+      "relativePath": "Data/SKSE/Plugins/SkyrimSoulsRE.ini",
+      "size": 7010,
+      "sha256": "D5FAEDB6619881BD325281470DE727A67F6529476263AEA73353A8F4EED6A997",
+      "required": true,
+      "mutable": false
+    }
+  ]
+}

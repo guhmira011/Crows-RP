@@ -1,0 +1,630 @@
+{
+  "schemaVersion": 1,
+  "modId": "nordic-ui",
+  "version": "2.4.1",
+  "files": [
+    {
+      "relativePath": "Data/interface/bartermenu.swf",
+      "size": 60825,
+      "sha256": "36B1F7ABF30727EA8DCED9163543434FC8F4AB692AC9B001FE3F542C294F8C8F",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/interface/bookmenu.swf",
+      "size": 17263,
+      "sha256": "A865DD2D8DE2F651F09D9C36FF533BDC83DEE3FCFB18E93CE65F87ADECB9FF34",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/interface/containermenu.swf",
+      "size": 61506,
+      "sha256": "8138E8467D4B255F39A393DB77DD184792D053EEAF73E826663CD6D9205C8044",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/interface/craftingmenu.swf",
+      "size": 94784,
+      "sha256": "644E6C9D9CF656C20369536070401114AE2436FCDC5B32432C2955669C2F7D80",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/interface/cursormenu.swf",
+      "size": 1607,
+      "sha256": "C130BD17029983DD30FECDDCF99CB59BCD8AC8DEC2343465AC795E4932665E34",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/interface/dialoguemenu.swf",
+      "size": 26094,
+      "sha256": "ABE27B837B4AE02254CF2F086086DEDF8465349FD760D2F51176831114DF8D45",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/interface/favoritesmenu.swf",
+      "size": 61874,
+      "sha256": "EF6158FBB20685F7177AF5496EF3A4B385A0DF9515826A8149875BF710BE702E",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/interface/giftmenu.swf",
+      "size": 60018,
+      "sha256": "6604BE46B1F00FBE49E610F9954EFB1D83C7311EDD1832ABB3CA6AB72CA42826",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/interface/hudmenu.swf",
+      "size": 426547,
+      "sha256": "F464AD6124B87DE7707DD6BC5F81C9737476A4B1D92B1B4EDB9828C5B27AED62",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/interface/inventorymenu.swf",
+      "size": 76437,
+      "sha256": "932D9579E4976DB4823A4F13E4162BF6E6A537952042EFD3D8EBBF4085C10254",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/interface/levelupmenu.swf",
+      "size": 24209,
+      "sha256": "E24948F9FAABE6B4BEB1FFFA7F482C31C1D438419DC5AB2A27D79DB71A6E8A0E",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/interface/loadingmenu.swf",
+      "size": 16011,
+      "sha256": "38D275485D8E8CD2DC945FC80CD77CDF04A2D90557F722DFE2C5DC8895363650",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/interface/loadwaitspinner.swf",
+      "size": 4156,
+      "sha256": "39E2F29FC0367CC782DC7E1AA4070BE6A516447447924D2BDE3F927D05DB3DB6",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/interface/lockpickingmenu.swf",
+      "size": 26905,
+      "sha256": "CB2A2310FECF7794352191BDBCA42BEFCB535F8689ADC45BCE1550751BF85FF7",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/interface/LootMenu.swf",
+      "size": 19353,
+      "sha256": "4F55ADF67B83E29AE016FFA08951EA92FB9A4587E09135B643657515D27D4496",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/interface/magicmenu.swf",
+      "size": 52936,
+      "sha256": "C8F0D80C9CE16AD5F09AB2D146371B4C0A560334E86D861174823FBF62B356A4",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/interface/map.swf",
+      "size": 133394,
+      "sha256": "6B5C4594EADED6729458A98D9D7F74E70900CD9B9148B060CEC165FD6CE13055",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/interface/messagebox.swf",
+      "size": 25654,
+      "sha256": "8C3B431EC78440160ECB3C77A6DDBC81E3D6EB2CDEE1183F91F601666DC3961E",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/interface/quest_journal.swf",
+      "size": 283458,
+      "sha256": "75E5FA4625BE00B0B10ABB28D9F5E34C16D788E54FF6740373014F47140B7BAF",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/interface/sleepwaitmenu.swf",
+      "size": 28964,
+      "sha256": "2FC3BB4FA37417FACD86823D0C37C18887B90B6E70AA353F4AB44D1A89802E4B",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/interface/startmenu.swf",
+      "size": 176404,
+      "sha256": "A22EA0F6264D47FD79EBCE6140835AC9EC86FB4EFA1309CC327DAD2C8C8D1D19",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/interface/statsmenu.swf",
+      "size": 204438,
+      "sha256": "55A4E9BB5576042B803B6D363CAAAC79B2ACDB029DEB8E07B056AD97F8F0B6A2",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/interface/trainingmenu.swf",
+      "size": 36210,
+      "sha256": "8C583740753D468A27C0D03F09F535875CDD51F058540201DFD72D869B6F20DA",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/interface/translate_english.txt",
+      "size": 44618,
+      "sha256": "FE0D3A2561D38893E92C01A6FC75331317E3052EEF9B1914D0906744147547D8",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/interface/tweenmenu.swf",
+      "size": 22953,
+      "sha256": "D5BB10541B70BCDC5B5F222E13D01957E3F9038A686E191162889385B3813F74",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/interface/exported/racesex_menu.gfx",
+      "size": 54139,
+      "sha256": "B22A1826E2005337BECDD75183FF2D123EFC78C3E20845CA8CBBAA8715881E86",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/interface/exported/tutorialmenu.gfx",
+      "size": 34742,
+      "sha256": "BCC5BD26141C9A2B0D8E775B6016BF92293E43D2E0A434F18EF97394FD581B73",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/interface/skyhud/compassmarkerart.swf",
+      "size": 57158,
+      "sha256": "600F9F3245B26B056CBA73B0831ECB8A9DE0D36710DA2C2DD3312556C1A4C022",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/interface/skyhud/skyhud.txt",
+      "size": 8177,
+      "sha256": "F9E42388D07311E64A72B77E4D218DB9B3502D26A8B31AFE5791B3917C5F9806",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/interface/skyui/bottombar.swf",
+      "size": 44306,
+      "sha256": "1FF66064D8AF8A24E92B199DA6FDB7A5CB7A3A45F5376B69E45DE27DDB301F35",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/interface/skyui/buttonart.swf",
+      "size": 19886,
+      "sha256": "AB89F320E9DC4DFEB89334AD32221D52FE3DC81341D337FC40607952B890C44A",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/interface/skyui/configpanel.swf",
+      "size": 89055,
+      "sha256": "50A9A4BE4FAAFB8BA3AE128269B5BC0A72550ACA2F90BC8AA4ED7B43EDA477C7",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/interface/skyui/icons_category_psychosteve.swf",
+      "size": 5591,
+      "sha256": "CE7150C94124C39DF4A5C4209009824B23E8DD986E1F4B19EB6D68B87E2224B3",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/interface/skyui/inventorylists.swf",
+      "size": 71484,
+      "sha256": "FC91B0963A9D854B8519376B59EC24A0A5DD021825C4B29CF1E2F595BB3942B2",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/interface/skyui/itemcard.swf",
+      "size": 107201,
+      "sha256": "1A3236C8125BBCF1B4DF964B56A4CC2669BDC68B51F3119D126634EB7CFB9CF9",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/interface/skyui/mapmarkerart.swf",
+      "size": 59663,
+      "sha256": "5DC9638088DB6378E6822D642B196B5CD734DDA2663EA92C7CC6B42115604EC9",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/interface/skyui/skyui_splash.swf",
+      "size": 37646,
+      "sha256": "4CCB12FDDF75DAA1EC0C3D0B6B37E6A42A15ED1BEB8C979FA49E0EB942A1141F",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/interface/TrueDirectionalMovement/TDM_Boss.swf",
+      "size": 25529,
+      "sha256": "5E188254FC6E471391AF484F736555D4E897C4F248EF097A16BE09DD6F90D27F",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/interface/TrueDirectionalMovement/TDM_TargetLock.swf",
+      "size": 20327,
+      "sha256": "3EB6698C65FAB47ADC2A29B300FEC632113A828B0F4A22CC693344837B7360D9",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/meshes/interface/intmenufogparticles.nif",
+      "size": 1071,
+      "sha256": "56EE2EEA58B0AC692B0FE70E6D95102197D710A569BC34EDB208DD32B19735E1",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/meshes/interface/intperkskydome.nif",
+      "size": 175317,
+      "sha256": "C0919865094F4B4096D867B6A105CA44169B74105D7247BAB93B9AA18416C662",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/meshes/interface/logo/logo.nif",
+      "size": 2512,
+      "sha256": "8A8714C992B6CCDF45D1FF6EEDDEB65BCF3458BB3398BC7261A5589F9ADB3C78",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/sound/fx/ui/ui_levelup.wav",
+      "size": 874410,
+      "sha256": "4940FCC736E0C384C8B78FB639B5101995CA61613CA8DB5DB5D704B72E56FA41",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/sound/fx/ui/ui_menu_cancel.wav",
+      "size": 482028,
+      "sha256": "887253D3EE842FD094A60D140A93BA54EAD3BADA3246C5230508325499482224",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/sound/fx/ui/ui_menu_ok.wav",
+      "size": 576528,
+      "sha256": "EAD6CCF6000DD6FBFDF3A839E4F682131D1E848E5D9DED79EEBF45473F4E9EDA",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/sound/fx/ui/ui_objective_new_01.wav",
+      "size": 621314,
+      "sha256": "A587B1EAD315854AA2158BA6B40321EC4D913C4B00E0F7611DFCA5C975B268D7",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/sound/fx/ui/ui_objective_new_02.wav",
+      "size": 621314,
+      "sha256": "27097C03BB8C0B4B0EE878D9608068AD3AE1E057132A610D5413A45BD78E0540",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/sound/fx/ui/ui_objective_new_03.wav",
+      "size": 966444,
+      "sha256": "186923F754DF904B2F5E03A7AE2B04A9E23AA96FFAF147F8F8EBFDF560367471",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/sound/fx/ui/ui_quest_active.wav",
+      "size": 276180,
+      "sha256": "D2DC68435DF061FAF4AE19CF30AFEBD630D7B5FD649FF16FF6ABC647496D1928",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/sound/fx/ui/ui_quest_inactive.wav",
+      "size": 276180,
+      "sha256": "01BBB134F66078263C1C93E29800424F18993C5A8883E4295D9AEC848F5045C1",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/sound/fx/ui/ui_quest_new.wav",
+      "size": 644322,
+      "sha256": "D21E2C28DF7C59E937717DD969EB7DA6DA08DCC75B28DC33D5001EE2526F8298",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/sound/fx/ui/ui_quest_update.wav",
+      "size": 621314,
+      "sha256": "5B6403463FCBE514A922AACCA5B1BBC9D814A4FDD1C590513DD2CA4E4A1D3894",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/sound/fx/ui/ui_shoutlearn_single_01.wav",
+      "size": 644322,
+      "sha256": "76BF84C2823A972A5DB22C48ACCD11A18DBEB588222E342E23C2CF408B68994E",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/sound/fx/ui/ui_skill_increase.wav",
+      "size": 598306,
+      "sha256": "12D2D8F8D6EB5C5EF233925BBB1EA8D1643613454354A2EC60CF858041B09E0A",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/sound/fx/ui/ui_sneakattack_01.wav",
+      "size": 655824,
+      "sha256": "737FFA0F480D724274B4BACEE5ED624D20304DFA5F4C54F3D4EA647CFAFEAEF8",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/sound/fx/ui/blade/close/ui_menu_blade_close_01.wav",
+      "size": 226878,
+      "sha256": "3E10B669ACEED46D2371464A6DC6B432A863F2BB1ED800398A22CDE55EE656F7",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/sound/fx/ui/blade/open/ui_menu_blade_open_01.wav",
+      "size": 226878,
+      "sha256": "42DF49250DCA65751BC920FEB83FE23E812C4E875573797C86112649D5C6220B",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/sound/fx/ui/focus/ui_general_focus_01.wav",
+      "size": 450132,
+      "sha256": "3D623905455CC5CB0F89F83764CBCDF407CF48ECB30F71271DCD78CD8755466C",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/sound/fx/ui/journal/close/ui_inventory_close_01.wav",
+      "size": 138132,
+      "sha256": "6F3AE7B848B9858E00BB541AC76BD6AE3F713F0F9933AE2AD623A508E2EFB52D",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/sound/fx/ui/journal/close/ui_inventory_close_02.wav",
+      "size": 115122,
+      "sha256": "D6DA4F704F29C34576031088D050B507B91CB5A6C4EEF6F3E0D7DC484E0131EF",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/sound/fx/ui/journal/close/ui_inventory_close_03.wav",
+      "size": 125190,
+      "sha256": "5F9D6A4B7D764D5D4188D7A8A87FBC9C723A86D9BD21EA4C5591AE5ECF8C410E",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/sound/fx/ui/journal/open/ui_inventory_open_01.wav",
+      "size": 198528,
+      "sha256": "DD26275BA689742B26728B2042EA1B67753CAA6FBB53A4DC32577C8D89049539",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/sound/fx/ui/journal/open/ui_inventory_open_02.wav",
+      "size": 198528,
+      "sha256": "3E4D98EA8E2610B62B546FBF3CEF32A9992A7572F35EB50EF64E605FBF10D548",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/sound/fx/ui/journal/open/ui_inventory_open_03.wav",
+      "size": 226878,
+      "sha256": "5F698BC4D7AC2765D6E5D8BC02D19BDCC429C5CA8A56526D44CBE5A57F3A9220",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/sound/fx/ui/skills/glow/ui_skills_glow_01.wav",
+      "size": 907278,
+      "sha256": "847DB7C9AD6B1F1622EF17740304CB19B5B3A93BF917F56C26F8F51080FD5086",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/sound/fx/ui/skills/glow/ui_skills_glow_02.wav",
+      "size": 907278,
+      "sha256": "12E061CAAF0786FD0666E01D245730558D766377AFB7D4ACE752A0028012E764",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/sound/fx/ui/skills/glow/ui_skills_glow_03.wav",
+      "size": 907278,
+      "sha256": "5BF8E2FD7F035E28977C5AADE747B590DF380C7FC66E374431122C765C193863",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/sound/fx/ui/skills/glow/ui_skills_glow_04.wav",
+      "size": 907278,
+      "sha256": "9456860E61873B7DE71A4CED30EDBADCA29D3356A9E8E4F9BF63EED3D169F1D6",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/sound/fx/ui/smithing/ui_improvearmor.wav",
+      "size": 269424,
+      "sha256": "36363CD290DB6498384E6E088AD8E6C03BDBD2DA4CFFCA1ED4CE399063D50A27",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/sound/fx/ui/smithing/ui_improveweapon.wav",
+      "size": 169804,
+      "sha256": "23860EFF08F369057FB632A61B881790D7711ABC88AF7C206BF6D4652AB2AF46",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/sound/fx/ui/smithing/ui_smithing_creategeneric_01.wav",
+      "size": 552288,
+      "sha256": "13A0238D4A6D1F331E0057196563E2547DF12896957297802AC1EF37674438A3",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/sound/fx/ui/smithing/ui_smithing_creategeneric_02.wav",
+      "size": 552288,
+      "sha256": "20D0C177D4838A6ED09D11CBB483315737FF2AF91592CB8A439657C072EDB4D5",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/sound/fx/ui/smithing/ui_smithing_improvearmor_01.wav",
+      "size": 568104,
+      "sha256": "3D1BE2F85E07B421E057DB327555517BCEC21EBA7800F7C747D5A5A4E329906E",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/sound/fx/ui/smithing/ui_smithing_improvearmor_02.wav",
+      "size": 568104,
+      "sha256": "AE862BBBE8057A53E586D73246F1B4C821856B8F25C36F242EDA0AE7AAEC01B9",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/sound/fx/ui/smithing/ui_smithing_improveweapon_01.wav",
+      "size": 844212,
+      "sha256": "59C0D6AB933A2B911BA777E1D940A53242D9F660F6CD47532CE11EA419E525A0",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/sound/fx/ui/smithing/ui_smithing_improveweapon_02.wav",
+      "size": 844212,
+      "sha256": "3139E4BCA3CC38DFDB6BD37F1BCE2F6ABF12695072329C1BF6815669B3D53B36",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/textures/interface/bg_stars.dds",
+      "size": 1048704,
+      "sha256": "F856A1071C1F59C726438AED5D80DF066E81755EC3547A8E7B28464AB73ABCBF",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/textures/interface/intconstellationimages.dds",
+      "size": 11184976,
+      "sha256": "A730AA533316B77B3DC3140DA943BF2DD2EE6B46EDEEF85667B0EBED05697FAC",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/textures/interface/intfullnebulapanarama01.dds",
+      "size": 16777344,
+      "sha256": "E7893D605196ACAF9FA22CE17105623A5B06C9005039C77AC5DA0407A93F8EAE",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/textures/interface/intfullnebulapanarama02.dds",
+      "size": 16777344,
+      "sha256": "42AAFE314D99EEF0E9618AAC1BB63863F4FCCBC4F9722FD56F6D39E58B9A9CDF",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/textures/interface/intperklines.dds",
+      "size": 8320,
+      "sha256": "26E1450739B2B65EA90A86E3C51921C950AF2FBC4DE681927A942748549A0E36",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/textures/interface/intperkstars01.dds",
+      "size": 1398256,
+      "sha256": "029EE5C75BEFD14E3340352C30F279B4F49AAEFBF297321DFC0C71988A6E9C4D",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/textures/interface/intstarstile01.dds",
+      "size": 1048704,
+      "sha256": "ADC31F22D19F40F0D39DD033BC82E489214BF8A8F72AC9AA5B4EC6CEC54EBA69",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/textures/interface/intstarstile02.dds",
+      "size": 262272,
+      "sha256": "DF756E9E532B23C8A6C1DE42A16067D74EE74356710DACDC10CFBCEEAC565AB3",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/textures/interface/intstarstile03.dds",
+      "size": 1048704,
+      "sha256": "ADC31F22D19F40F0D39DD033BC82E489214BF8A8F72AC9AA5B4EC6CEC54EBA69",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/textures/interface/menu_scene/LAYER_BG.dds",
+      "size": 2097280,
+      "sha256": "EC231E8F6C4CC544AAAA42801527390B9E087559AFCCCD528B2E2C42BF71F297",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/textures/interface/menu_scene/LAYER_FRONT.dds",
+      "size": 2097280,
+      "sha256": "0ED8AFAE76D8B2BE3E3240FB162396E0C935EBD7289EA21A16A9A98A07463A06",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/textures/interface/menu_scene/LAYER_FRONT1.dds",
+      "size": 2097280,
+      "sha256": "4EC03E78359131BBD9B0E33FCEC05C2004C36354E552A05831864B83E8CF2997",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/textures/interface/menu_scene/LAYER_MID.dds",
+      "size": 2097280,
+      "sha256": "8AC7A5B2009E4930D2D873EC4281F889DE3F5A2A6018D523B3C378CADC70C840",
+      "required": true,
+      "mutable": false
+    }
+  ]
+}

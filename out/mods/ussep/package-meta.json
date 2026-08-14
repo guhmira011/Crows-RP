@@ -1,0 +1,15 @@
+{
+  "modId": "ussep",
+  "version": "4.3.8",
+  "package": {
+    "size": 235785376,
+    "fileName": "package.zip",
+    "sha256": "6d73e923a57d22b45117ef19e5bca6abfb54f6035b53e9ad4bb3073b096ef101"
+  },
+  "license": {
+    "proofReference": "CROWS-AUTH-REDIST-2026-08",
+    "redistributionAllowed": true,
+    "type": "authorized-third-party",
+    "source": "author-authorized"
+  }
+}

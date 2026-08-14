@@ -1,0 +1,15 @@
+{
+  "modId": "nordic-ui",
+  "version": "2.4.1",
+  "package": {
+    "sha256": "a2fdfad3d26625bca1da796cebf1d2cf22ecd72625c3f054843827641b22ea92",
+    "size": 28381233,
+    "fileName": "package.zip"
+  },
+  "license": {
+    "type": "third-party-nexus-test",
+    "source": "local-test",
+    "redistributionAllowed": true,
+    "proofReference": "LOCAL-TEST-ONLY"
+  }
+}

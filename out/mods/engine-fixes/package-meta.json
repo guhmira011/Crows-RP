@@ -1,0 +1,15 @@
+{
+  "modId": "engine-fixes",
+  "version": "7.0.20",
+  "package": {
+    "fileName": "package.zip",
+    "sha256": "668b4826ad66ef712bf8f02f791f10228b128596c51c710e53fcd4f64e928a0d",
+    "size": 1037947
+  },
+  "license": {
+    "proofReference": "CROWS-AUTH-REDIST-2026-08",
+    "redistributionAllowed": true,
+    "type": "authorized-third-party",
+    "source": "author-authorized"
+  }
+}

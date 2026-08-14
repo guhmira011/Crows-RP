@@ -1,0 +1,15 @@
+{
+  "modId": "skyui",
+  "version": "5.2.0",
+  "package": {
+    "sha256": "bcf6ee0ccbf8dbbd69b279d8f3e300bcae79c829f081e3567466ec0a97f93cef",
+    "size": 2694860,
+    "fileName": "package.zip"
+  },
+  "license": {
+    "type": "third-party-nexus-test",
+    "source": "local-test",
+    "redistributionAllowed": true,
+    "proofReference": "LOCAL-TEST-ONLY"
+  }
+}

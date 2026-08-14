@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "modId": "engine-fixes",
+  "version": "7.0.20",
+  "files": [
+    {
+      "relativePath": "d3dx9_42.dll",
+      "size": 88576,
+      "sha256": "CF366987DA6237559EB6E113EA717EC21762C9EEC3A87D9DC4FA9DDFE7789C26",
+      "required": true,
+      "mutable": false,
+      "architecture": "x64",
+      "publisher": "authorized-partner"
+    },
+    {
+      "relativePath": "Data/SKSE/Plugins/EngineFixes_preload.txt",
+      "size": 0,
+      "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/SKSE/Plugins/EngineFixes_SNCT.ini",
+      "size": 0,
+      "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+      "required": true,
+      "mutable": true
+    },
+    {
+      "relativePath": "Data/SKSE/Plugins/EngineFixes.dll",
+      "size": 2456064,
+      "sha256": "5D1384ACFB523ABD1333F5AF71AF0B7D131B6EBB1A0EE6B3EDFF86FB4C93ADF3",
+      "required": true,
+      "mutable": false,
+      "architecture": "x64",
+      "publisher": "authorized-partner"
+    },
+    {
+      "relativePath": "Data/SKSE/Plugins/EngineFixes.toml",
+      "size": 9119,
+      "sha256": "65DEE0B5B967415D1D0FFE0E7CB83E509CCC206B40C052C9B45E7F153BA491BE",
+      "required": true,
+      "mutable": false
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "modId": "realistic-nights",
+  "version": "3.0.0",
+  "files": [
+    {
+      "relativePath": "Data/RealisticNights.esp",
+      "size": 181023,
+      "sha256": "2D434965D2F64F2DF0CB190F0CC69709E8A108573CA903ECC2A70D8548A19B88",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/RealisticNightsDB.esp",
+      "size": 25163,
+      "sha256": "482C2ECFE3D32F9D761483B8102F8BF70E98C569703F834E9FB45B09BE0BF0F9",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/RealisticNightsDG.esp",
+      "size": 23570,
+      "sha256": "F61AC952B27F9D5B9C18637B51A79166D4BC924D794737377CB3BC3236B73A63",
+      "required": true,
+      "mutable": false
+    }
+  ]
+}

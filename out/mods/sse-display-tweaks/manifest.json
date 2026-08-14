@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "modId": "sse-display-tweaks",
+  "version": "0.5.16",
+  "files": [
+    {
+      "relativePath": "Data/SKSE/Plugins/SSEDisplayTweaks.dll",
+      "size": 577536,
+      "sha256": "AE83F3A73359E45DE98A39596BA9D96F416AE15F7CD6925DC347D484B9FAF5BB",
+      "required": true,
+      "mutable": false,
+      "architecture": "x64",
+      "publisher": "authorized-partner"
+    },
+    {
+      "relativePath": "Data/SKSE/Plugins/SSEDisplayTweaks.ini",
+      "size": 23395,
+      "sha256": "B0549F93384370408FC26CB2F100EF3D578B710B83B8476372CD5FDBCBAA3834",
+      "required": true,
+      "mutable": false
+    }
+  ]
+}

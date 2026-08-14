@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "modId": "ussep",
+  "version": "4.3.8",
+  "files": [
+    {
+      "relativePath": "Data/Unofficial Skyrim Special Edition Patch - Textures.bsa",
+      "size": 40938343,
+      "sha256": "993ABD14681506CCA8D0551BC41C7FEED7A02F0D67F65F81C5A5CACA9F6469AF",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/Unofficial Skyrim Special Edition Patch.bsa",
+      "size": 217398620,
+      "sha256": "347A9DA1040A21A5A46EED84BCBF038EE86CC27E3D6F7FFDEB6BDDFA1B7D1EFC",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/Unofficial Skyrim Special Edition Patch.esp",
+      "size": 21106651,
+      "sha256": "2DF73DB3622005E04470E3603F804E2FD855AE932A9847073F386BD8013E9D98",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/Unofficial Skyrim Special Edition Patch.ini",
+      "size": 85,
+      "sha256": "E28086806268FD1B91335F8E47964B3E900C3F2B16349F481548CCE18A0ECD89",
+      "required": true,
+      "mutable": false
+    }
+  ]
+}

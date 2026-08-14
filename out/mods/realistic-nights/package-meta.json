@@ -1,0 +1,15 @@
+{
+  "modId": "realistic-nights",
+  "version": "3.0.0",
+  "package": {
+    "fileName": "package.zip",
+    "size": 31376,
+    "sha256": "1e50fc39cbcce075cd4eb859a9a58d04a29bfee59e947c35b2b553cc49740035"
+  },
+  "license": {
+    "source": "author-authorized",
+    "redistributionAllowed": true,
+    "type": "authorized-third-party",
+    "proofReference": "CROWS-AUTH-REDIST-2026-08"
+  }
+}

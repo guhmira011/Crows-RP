@@ -1,0 +1,30 @@
+anchor,npcEditorId,npcName,baseFormDesc,x,y,z,initiallyDisabled,startsDead,deathEvent,crowsTemplate
+42463:skyrim.esm,LvlBanditWizard,"",1e79f:Skyrim.esm,5296.706,198.18079,1602.4463,false,false,true,draugr_wight
+42440:skyrim.esm,LvlBanditMeleeBerserker,"",3decc:Skyrim.esm,3186.622,2376.2366,1066.3868,false,false,false,draugr_wight
+4245c:skyrim.esm,LvlBanditMeleeAny,"",1e79c:Skyrim.esm,3543.1233,1098.4146,1984,false,false,false,draugr_wight
+4245f:skyrim.esm,LvlBanditMissile,"",1e79e:Skyrim.esm,4689.321,1727.4701,1312.1163,false,false,true,draugr_wight
+42461:skyrim.esm,LvlBanditMeleeBerserker,"",3decc:Skyrim.esm,3220.775,2256.2126,1066.3868,false,false,true,draugr_wight
+42475:skyrim.esm,MS08AlikrKematuGuard03,"Guerreiro Alik'r",10f5aa:Skyrim.esm,4529.983,-1883.9933,1681,false,false,false,draugr_wight
+9345b:skyrim.esm,LvlBanditMissileCommonerM,"",1b0be:Skyrim.esm,1281.6951,508.66193,1643.7899,false,false,false,draugr_scourge
+42469:skyrim.esm,LvlBanditBoss,"LÃ­der dos Bandidos",3df17:Skyrim.esm,3839.986,-1507.9873,1719,false,false,false,draugr_scourge
+41856:skyrim.esm,MS08Kematu,"Kematu",21601:Skyrim.esm,5101.9834,-1844.9982,1672,false,false,false,draugr_wight
+4244c:skyrim.esm,LvlBanditMeleeAny,"",1e79c:Skyrim.esm,7273.3125,1913.2955,1546.7689,false,false,false,draugr_wight
+4246d:skyrim.esm,MS08AlikrKematuGuard,"Guerreiro Alik'r",58b3f:Skyrim.esm,5123.9893,-1166.9984,1674,false,false,true,draugr_scourge
+42468:skyrim.esm,LvlBanditMeleeAny,"",1e79c:Skyrim.esm,5421.66,1390.5286,1312.1163,false,false,false,draugr_deathlord
+42447:skyrim.esm,LvlBanditMeleeAny,"",1e79c:Skyrim.esm,5360.7505,1372.3345,1312.1163,false,false,false,draugr_wight
+42443:skyrim.esm,LvlBanditMissile,"",1e79e:Skyrim.esm,4551.925,1723.3948,1312.1163,false,false,false,draugr_scourge
+4246f:skyrim.esm,MS08AlikrKematuGuard03,"Guerreiro Alik'r",10f5aa:Skyrim.esm,4874.9893,-1150.9962,1682,false,false,false,draugr_deathlord
+42459:skyrim.esm,LvlBanditMissile,"",1e79e:Skyrim.esm,4675.982,-1993.9945,1678,false,false,true,draugr_wight
+42464:skyrim.esm,MS08AlikrKematuGuard02,"Guerreiro Alik'r",10f5a1:Skyrim.esm,5185.983,-1859.9989,1679,false,false,false,draugr_scourge
+42471:skyrim.esm,MS08AlikrKematuGuard02,"Guerreiro Alik'r",10f5a1:Skyrim.esm,4562.9893,-1152.9935,1682,false,false,false,draugr_restless
+42453:skyrim.esm,LvlBanditWizard,"",1e79f:Skyrim.esm,5382.059,177.27356,1595.4458,false,false,false,draugr_scourge
+42467:skyrim.esm,LvlBanditMelee1H,"",3decb:Skyrim.esm,5535.924,1067.961,1310.6414,false,false,false,draugr_wight
+42473:skyrim.esm,MS08AlikrKematuGuard,"Guerreiro Alik'r",58b3f:Skyrim.esm,4829.983,-1853.9958,1658,false,false,false,draugr_wight
+4244a:skyrim.esm,LvlBanditMeleeAny,"",1e79c:Skyrim.esm,5439.0986,1072.7393,1312.1163,false,false,false,draugr_wight
+4243c:skyrim.esm,LvlBanditMissile,"",1e79e:Skyrim.esm,3404.7678,1959.9178,1051.3274,false,false,true,draugr_scourge
+42466:skyrim.esm,LvlBanditMissile,"",1e79e:Skyrim.esm,3382.3865,1856.3229,1051.3274,false,false,true,draugr_scourge
+42041:skyrim.esm,LvlBanditMeleeBerserker,"",3decc:Skyrim.esm,1171.2808,1236.3877,1632,false,false,true,draugr_wight
+42462:skyrim.esm,LvlBanditMeleeBerserker,"",3decc:Skyrim.esm,7180.677,1885.8772,1550.8916,false,false,false,draugr
+42450:skyrim.esm,LvlBanditMissile,"",1e79e:Skyrim.esm,7110.462,1557.2871,1614.4003,false,false,false,draugr_scourge
+4246a:skyrim.esm,LvlBanditMissile,"",1e79e:Skyrim.esm,7038.4585,1617.7946,1614.4003,false,false,false,draugr_restless
+42460:skyrim.esm,LvlBanditMeleeEvenTonedM,"",1b060:Skyrim.esm,1646.3088,504.3883,1636.8284,false,false,false,draugr_scourge

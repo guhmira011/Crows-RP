@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "modId": "skyui",
+  "version": "5.2.0",
+  "files": [
+    {
+      "relativePath": "Data/SkyUI_SE.bsa",
+      "size": 2947857,
+      "sha256": "A9E106BEEC4C083C8D8B7A7E108EBBC0593F57A0C12F1E4EFC5CEFDF9AF9CFBF",
+      "required": true,
+      "mutable": false
+    },
+    {
+      "relativePath": "Data/SkyUI_SE.esp",
+      "size": 2433,
+      "sha256": "61EB77164ED3632344AC2CCAC4C8A4E69C62397999E7D8D558C162FD205616CF",
+      "required": true,
+      "mutable": false
+    }
+  ]
+}

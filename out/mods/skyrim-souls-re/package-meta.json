@@ -1,0 +1,15 @@
+{
+  "modId": "skyrim-souls-re",
+  "version": "3.1.2",
+  "package": {
+    "size": 464167,
+    "fileName": "package.zip",
+    "sha256": "287154080af7ad0d21c8119c6a60697f1899e44ec8ca81ef80ac8dd8b1021fa5"
+  },
+  "license": {
+    "proofReference": "CROWS-AUTH-REDIST-2026-08",
+    "redistributionAllowed": true,
+    "type": "authorized-third-party",
+    "source": "author-authorized"
+  }
+}

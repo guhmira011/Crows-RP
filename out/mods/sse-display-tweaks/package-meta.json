@@ -1,0 +1,15 @@
+{
+  "modId": "sse-display-tweaks",
+  "version": "0.5.16",
+  "package": {
+    "fileName": "package.zip",
+    "sha256": "2f62b66a04e738fc05cc162cefaa0ea45c2888192a722bc646528c56628e5c9c",
+    "size": 197796
+  },
+  "license": {
+    "proofReference": "CROWS-AUTH-REDIST-2026-08",
+    "redistributionAllowed": true,
+    "type": "authorized-third-party",
+    "source": "author-authorized"
+  }
+}
