@@ -56,6 +56,14 @@ class AuthContext:
     character_id: UUID | None
 
 
+from app.services.admin_authorization import AdminAuthorizationService
+from app.services.admin_realtime import AdminRealtimePublisher
+from app.services.economy import EconomyService
+from app.services.admin_logs import AdminLogsService
+from app.services.admin_moderation import AdminModerationService
+from app.services.admin_inventory import AdminInventoryService
+
+
 async def get_settings_dep() -> Settings:
     return get_settings()
 
@@ -161,12 +169,26 @@ async def get_admin_audit_service(db: AsyncSession = Depends(get_db)) -> AdminAu
     return AdminAuditService(db)
 
 
+async def get_admin_realtime_publisher(redis=Depends(get_redis)) -> AdminRealtimePublisher:
+    return AdminRealtimePublisher(redis)
+
+
 async def get_authorization_service(
     db: AsyncSession = Depends(get_db),
     redis=Depends(get_redis),
     settings: Settings = Depends(get_settings_dep),
 ) -> AuthorizationService:
     return AuthorizationService(db, redis, settings)
+
+
+async def get_admin_authorization_service(
+    db: AsyncSession = Depends(get_db),
+    settings: Settings = Depends(get_settings_dep),
+    authz: AuthorizationService = Depends(get_authorization_service),
+    audit: AdminAuditService = Depends(get_admin_audit_service),
+    realtime: AdminRealtimePublisher = Depends(get_admin_realtime_publisher),
+) -> AdminAuthorizationService:
+    return AdminAuthorizationService(db, settings, authz, audit, realtime)
 
 
 async def get_role_service(
@@ -203,6 +225,33 @@ async def get_punishment_service(
     elevation: AdminElevationService = Depends(get_admin_elevation_service),
 ) -> PunishmentService:
     return PunishmentService(db, settings, authz, audit, game_admin, elevation)
+
+
+async def get_economy_service(
+    db: AsyncSession = Depends(get_db),
+    settings: Settings = Depends(get_settings_dep),
+    authorization: AdminAuthorizationService = Depends(get_admin_authorization_service),
+    elevation: AdminElevationService = Depends(get_admin_elevation_service),
+    audit: AdminAuditService = Depends(get_admin_audit_service),
+    realtime: AdminRealtimePublisher = Depends(get_admin_realtime_publisher),
+) -> EconomyService:
+    return EconomyService(db, settings, authorization, elevation, audit, realtime)
+
+
+async def get_admin_logs_service(
+    db: AsyncSession = Depends(get_db),
+    authorization: AdminAuthorizationService = Depends(get_admin_authorization_service),
+) -> AdminLogsService:
+    return AdminLogsService(db, authorization)
+
+
+async def get_admin_moderation_service(
+    db: AsyncSession = Depends(get_db),
+    authorization: AdminAuthorizationService = Depends(get_admin_authorization_service),
+    punishments: PunishmentService = Depends(get_punishment_service),
+    elevation: AdminElevationService = Depends(get_admin_elevation_service),
+) -> AdminModerationService:
+    return AdminModerationService(db, authorization, punishments, elevation)
 
 
 _inventory_adapter_override: GameInventoryAdapter | None = None
@@ -247,6 +296,17 @@ async def get_inventory_transaction_service(
         audit=InventoryAuditService(db),
         lock=InventoryDistributedLock(redis),
     )
+
+
+async def get_admin_inventory_service(
+    db: AsyncSession = Depends(get_db),
+    authorization: AdminAuthorizationService = Depends(get_admin_authorization_service),
+    query: InventoryQueryService = Depends(get_inventory_query_service),
+    transactions: InventoryTransactionService = Depends(get_inventory_transaction_service),
+    catalog: ItemCatalogService = Depends(get_item_catalog_service),
+    realtime: AdminRealtimePublisher = Depends(get_admin_realtime_publisher),
+) -> AdminInventoryService:
+    return AdminInventoryService(db, authorization, query, transactions, catalog, realtime)
 
 
 async def get_inventory_sync_service(

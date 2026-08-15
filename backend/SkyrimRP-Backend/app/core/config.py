@@ -82,6 +82,10 @@ class Settings(BaseSettings):
     party_xp_require_same_cell: bool = True
     # Distância 3D do SkyMP existe (worldOrCell/pos), mas a 1ª versão usa só a mesma CELL.
     party_xp_share_range_enabled: bool = False
+    admin_panel_enabled: bool = False
+    admin_trace_enabled: bool = False
+    economy_admin_elevation_threshold: int = 100_000
+    economy_suspicious_transaction_threshold: int = 500_000
 
     @model_validator(mode="before")
     @classmethod

@@ -217,6 +217,11 @@ from app.models.trade import (  # noqa: E402
     TradeSessionRow,
 )
 from app.models.party import PartyInviteRow, PartyMemberRow, PartyRow  # noqa: E402
+from app.models.economy import (  # noqa: E402
+    CharacterWallet,
+    EconomyTransaction,
+    EconomyTransactionType,
+)
 
 __all__ = [
     "Account",
@@ -265,4 +270,7 @@ __all__ = [
     "RolePermission",
     "ServerPolicy",
     "XpTransactionRow",
+    "CharacterWallet",
+    "EconomyTransaction",
+    "EconomyTransactionType",
 ]

@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
-from app.api.routes import adapter, admin, admin_inventory, admin_progression, auth, characters, game, party, progression, trade
+from app.api.routes import adapter, admin, admin_inventory, admin_progression, auth, characters, game, internal_admin, party, progression, trade
 from app.core.config import get_settings
 from app.core.errors import AppError, VALIDATION_ERROR
 from app.database.redis import close_redis, get_redis
@@ -104,6 +104,7 @@ def create_app() -> FastAPI:
     app.include_router(admin_progression.router)
     app.include_router(admin.router)
     app.include_router(adapter.router)
+    app.include_router(internal_admin.router)
     return app
 
 

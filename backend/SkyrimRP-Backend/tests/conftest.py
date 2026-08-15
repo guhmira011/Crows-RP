@@ -69,6 +69,7 @@ async def client(engine_and_sessionmaker, redis_client) -> AsyncIterator[AsyncCl
         rate_limit_login_per_minute=1000,
         rate_limit_register_per_minute=1000,
         rate_limit_ticket_per_minute=1000,
+        admin_panel_enabled=True,
     )
 
     def _settings() -> Settings:

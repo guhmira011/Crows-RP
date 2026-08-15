@@ -55,6 +55,18 @@ class PermissionCodes:
 
     ECONOMY_READ = "economy.read"
     ECONOMY_ADJUST = "economy.adjust"
+    ECONOMY_CREDIT = "economy.credit"
+    ECONOMY_DEBIT = "economy.debit"
+
+    GAME_PLAYERS_READ = "game.players.read"
+    GAME_PLAYER_SPECTATE = "game.player.spectate"
+    GAME_PLAYER_NOCLIP = "game.player.noclip"
+    GAME_PLAYER_TELEPORT_TO = "game.player.teleport_to"
+    GAME_PLAYER_BRING = "game.player.bring"
+    GAME_PLAYER_FREEZE = "game.player.freeze"
+    GAME_PLAYER_HEAL = "game.player.heal"
+    GAME_PLAYER_REVIVE = "game.player.revive"
+    GAME_PLAYER_KILL = "game.player.kill"
 
     PROGRESSION_VIEW = "progression.view"
     PROGRESSION_HISTORY_VIEW = "progression.history.view"
@@ -126,6 +138,17 @@ ALL_PERMISSIONS: Final[tuple[tuple[str, str, str], ...]] = (
     (PermissionCodes.INVENTORY_CANCEL_PENDING, "Cancelar comando pendente", "Cancelar comandos de inventário ainda não aplicados"),
     (PermissionCodes.ECONOMY_READ, "Ler economia", ""),
     (PermissionCodes.ECONOMY_ADJUST, "Ajustar economia", ""),
+    (PermissionCodes.ECONOMY_CREDIT, "Creditar economia", "Criar crédito transacional"),
+    (PermissionCodes.ECONOMY_DEBIT, "Debitar economia", "Criar débito transacional"),
+    (PermissionCodes.GAME_PLAYERS_READ, "Listar jogadores online", "Consultar presença administrativa"),
+    (PermissionCodes.GAME_PLAYER_SPECTATE, "Espectar jogador", "Iniciar e encerrar spectate administrativo"),
+    (PermissionCodes.GAME_PLAYER_NOCLIP, "Noclip administrativo", "Ativar e desativar noclip autorizado"),
+    (PermissionCodes.GAME_PLAYER_TELEPORT_TO, "Ir até jogador", "Teleportar staff até um jogador"),
+    (PermissionCodes.GAME_PLAYER_BRING, "Puxar jogador", "Teleportar jogador até a staff"),
+    (PermissionCodes.GAME_PLAYER_FREEZE, "Congelar jogador", "Freeze operacional de jogador"),
+    (PermissionCodes.GAME_PLAYER_HEAL, "Curar jogador", "Restaurar vida de jogador"),
+    (PermissionCodes.GAME_PLAYER_REVIVE, "Reviver jogador", "Reviver jogador"),
+    (PermissionCodes.GAME_PLAYER_KILL, "Matar jogador", "Aplicar morte administrativa"),
     (PermissionCodes.PROGRESSION_VIEW, "Ver progressão", "Consultar XP/Level de personagens"),
     (PermissionCodes.PROGRESSION_HISTORY_VIEW, "Ver histórico de XP", "Consultar ledger de transações de XP"),
     (PermissionCodes.PROGRESSION_XP_GRANT, "Conceder XP", "Conceder experiência administrativamente"),
@@ -204,6 +227,17 @@ _ADMIN_EXTRA = (
     PermissionCodes.INVENTORY_VIEW_AUDIT,
     PermissionCodes.INVENTORY_CANCEL_PENDING,
     PermissionCodes.ECONOMY_READ,
+    PermissionCodes.ECONOMY_CREDIT,
+    PermissionCodes.ECONOMY_DEBIT,
+    PermissionCodes.GAME_PLAYERS_READ,
+    PermissionCodes.GAME_PLAYER_SPECTATE,
+    PermissionCodes.GAME_PLAYER_NOCLIP,
+    PermissionCodes.GAME_PLAYER_TELEPORT_TO,
+    PermissionCodes.GAME_PLAYER_BRING,
+    PermissionCodes.GAME_PLAYER_FREEZE,
+    PermissionCodes.GAME_PLAYER_HEAL,
+    PermissionCodes.GAME_PLAYER_REVIVE,
+    PermissionCodes.GAME_PLAYER_KILL,
     PermissionCodes.PROGRESSION_VIEW,
     PermissionCodes.PROGRESSION_HISTORY_VIEW,
     PermissionCodes.PROGRESSION_XP_GRANT,
