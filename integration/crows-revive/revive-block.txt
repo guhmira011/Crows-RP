@@ -1,0 +1,28 @@
+
+  try {
+    if (typeof mp === "undefined") return;
+    let reviveAttach = null;
+    let dir = process.cwd();
+    for (let i = 0; i < 8; i++) {
+      const probe = path.join(dir, "integration", "crows-revive", "gamemode", "attach-crows-revive.js");
+      if (fs.existsSync(probe)) {
+        reviveAttach = probe;
+        break;
+      }
+      const parent = path.dirname(dir);
+      if (parent === dir) break;
+      dir = parent;
+    }
+    if (!reviveAttach) {
+      console.warn("[CROWS_REVIVE] attach-crows-revive.js nao encontrado");
+    } else {
+      // Animações de downed/revive são configuráveis via env (ver README do módulo):
+      //   CROWS_REVIVE_DOWNED_ANIM, CROWS_REVIVE_REVIVE_ANIM,
+      //   CROWS_REVIVE_BLEEDOUT_SECONDS, CROWS_REVIVE_HOLD_SECONDS,
+      //   CROWS_REVIVE_HEALTH_FRACTION — ajustar quando as animações finais entrarem.
+      global.__crowsRevive = require(reviveAttach)(mp);
+      console.log("[CROWS_REVIVE] Revive System anexado");
+    }
+  } catch (e) {
+    console.error("[CROWS_REVIVE] falha ao anexar:", e && e.stack ? e.stack : e);
+  }

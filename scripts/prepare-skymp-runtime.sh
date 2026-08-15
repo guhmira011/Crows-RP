@@ -37,6 +37,7 @@ rsync -a --delete \
   --exclude crows-loot \
   --exclude crows-spawn \
   --exclude crows-trade \
+  --exclude crows-revive \
   --exclude skymp-ui-server \
   "${ART}/" "${WORK}/"
 
@@ -153,6 +154,20 @@ if [[ -f "$TRADE_SRC" ]]; then
   mkdir -p "${WORK}/crows-trade"
   cp -a "$TRADE_SRC" "${WORK}/crows-trade/attach-crows-trade.js"
   log "crows-trade copiado"
+fi
+
+# revive system (downed/bleedout)
+REVIVE_ROOT="${REPO_ROOT}/integration/crows-revive"
+if [[ -f "${REVIVE_ROOT}/gamemode/attach-crows-revive.js" ]]; then
+  build_npm_pkg "$REVIVE_ROOT" || true
+  if [[ -f "${REVIVE_ROOT}/dist/src/index.js" ]]; then
+    mkdir -p "${WORK}/crows-revive/gamemode" "${WORK}/crows-revive/dist"
+    cp -a "${REVIVE_ROOT}/gamemode/attach-crows-revive.js" "${WORK}/crows-revive/gamemode/attach-crows-revive.js"
+    cp -a "${REVIVE_ROOT}/dist/." "${WORK}/crows-revive/dist/"
+    log "crows-revive copiado"
+  else
+    warn "crows-revive dist ausente — rode npm run build em integration/crows-revive"
+  fi
 fi
 
 # player party/group (autoridade = backend)
@@ -361,6 +376,14 @@ cat >"${WORK}/gamemode.js" <<JS
       console.log("[CROWS_TRADE] trade bridge anexado");
     } catch (e) {
       console.warn("[CROWS_TRADE] nao carregado:", e && e.message);
+    }
+
+    try {
+      const attachRevive = require("/work/crows-revive/gamemode/attach-crows-revive.js");
+      global.__crowsRevive = attachRevive(mp);
+      console.log("[CROWS_REVIVE] Revive System anexado");
+    } catch (e) {
+      console.warn("[CROWS_REVIVE] nao carregado:", e && e.message);
     }
 
     try {
