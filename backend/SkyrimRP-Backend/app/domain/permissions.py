@@ -206,6 +206,10 @@ _MOD_EXTRA = (
     PermissionCodes.PUNISHMENTS_SUSPEND_SHORT,
     PermissionCodes.REPORTS_READ,
     PermissionCodes.REPORTS_MANAGE,
+    PermissionCodes.GAME_PLAYERS_READ,
+    PermissionCodes.GAME_PLAYER_SPECTATE,
+    PermissionCodes.GAME_PLAYER_TELEPORT_TO,
+    PermissionCodes.GAME_PLAYER_BRING,
 )
 
 _ADMIN_EXTRA = (
@@ -229,11 +233,7 @@ _ADMIN_EXTRA = (
     PermissionCodes.ECONOMY_READ,
     PermissionCodes.ECONOMY_CREDIT,
     PermissionCodes.ECONOMY_DEBIT,
-    PermissionCodes.GAME_PLAYERS_READ,
-    PermissionCodes.GAME_PLAYER_SPECTATE,
     PermissionCodes.GAME_PLAYER_NOCLIP,
-    PermissionCodes.GAME_PLAYER_TELEPORT_TO,
-    PermissionCodes.GAME_PLAYER_BRING,
     PermissionCodes.GAME_PLAYER_FREEZE,
     PermissionCodes.GAME_PLAYER_HEAL,
     PermissionCodes.GAME_PLAYER_REVIVE,

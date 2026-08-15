@@ -136,30 +136,45 @@ class AdminInventoryService:
         authorization = await self._authorization.authorize(request)
         if request.targetCharacterId is None:
             raise AppError(TARGET_NOT_FOUND, "Personagem alvo não informado.", status_code=404)
-        item = await self._catalog.resolve(request.baseId)
-        if item.is_unknown:
-            raise AppError(VALIDATION_ERROR, "ITEM_NOT_CATALOGED", status_code=422)
-        if request.action == AdminActionCode.INVENTORY_REMOVE and "QUEST" in (item.item_type or "").upper():
+        # A rota admin so conhece baseId (sem pluginName no schema): busca direta
+        # na tabela, sem exigir match de plugin, ao contrario do resolve()
+        # generico (que usa DEFAULT_PLUGIN quando plugin_name nao e informado).
+        catalog_row = await self._db.scalar(
+            select(InventoryItemCatalog).where(InventoryItemCatalog.base_id == request.baseId)
+        )
+        if catalog_row is None:
+            item = await self._catalog.resolve(request.baseId)
+            if item.is_unknown:
+                raise AppError(VALIDATION_ERROR, "ITEM_NOT_CATALOGED", status_code=422)
+            item_type = item.item_type
+            admin_only = False
+        else:
+            item_type = catalog_row.item_type
+            admin_only = catalog_row.admin_only
+        if request.action == AdminActionCode.INVENTORY_REMOVE and "QUEST" in (item_type or "").upper():
             raise AppError("QUEST_ITEM_REMOVAL_DENIED", "Remoção de item de quest bloqueada.", status_code=403)
         actor = InventoryOperationActor(
             created_by_type=CreatedByType.ADMIN,
             created_by_id=str(authorization.actorAccountId),
             account_id=authorization.actorAccountId,
             can_grant_admin_only=RoleCodes.SUPERADMIN in authorization.roles,
-            request_id=request.requestId,
-            idempotency_key=request.idempotencyKey or request.requestId,
-            server_id=request.serverId,
         )
+        # Encaminha o pluginName real (quando conhecido) para o resolvedor
+        # compartilhado do inventario, senao ele cai no DEFAULT_PLUGIN e nao
+        # encontra itens custom cadastrados sob outro plugin (ex: CrowsRP.esp).
+        item_ref = {"baseId": request.baseId}
+        if catalog_row is not None and catalog_row.plugin_name:
+            item_ref["pluginName"] = catalog_row.plugin_name
         try:
             if request.action == AdminActionCode.INVENTORY_GRANT:
                 result = await self._transactions.grant_item(
-                    character_id=request.targetCharacterId, item={"baseId": request.baseId}, quantity=request.quantity,
+                    character_id=request.targetCharacterId, item=item_ref, quantity=request.quantity,
                     actor=actor, reason=request.reason, idempotency_key=request.idempotencyKey or request.requestId,
                     correlation_id=request.requestId,
                 )
             elif request.action == AdminActionCode.INVENTORY_REMOVE:
                 result = await self._transactions.remove_item(
-                    character_id=request.targetCharacterId, item={"baseId": request.baseId}, quantity=request.quantity,
+                    character_id=request.targetCharacterId, item=item_ref, quantity=request.quantity,
                     actor=actor, reason=request.reason, idempotency_key=request.idempotencyKey or request.requestId,
                     correlation_id=request.requestId, allow_remove_equipped=False,
                 )

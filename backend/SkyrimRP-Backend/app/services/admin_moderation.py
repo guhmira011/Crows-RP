@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import ADMIN_ELEVATION_REQUIRED, TARGET_NOT_FOUND, VALIDATION_ERROR, AppError
 from app.core.security_utils import utcnow
-from app.models import Account, AccountRole, Character, EngineProfile, Punishment, PunishmentStatus, Role
+from app.models import Account, AccountRole, AdminAction, Character, EngineProfile, Punishment, PunishmentStatus, Role
 from app.schemas.admin_protocol import (
     AdminActionCode,
     AdminModerationTargetOut,
@@ -100,21 +100,52 @@ class AdminModerationService:
         if target is None:
             raise AppError(TARGET_NOT_FOUND, "Personagem alvo não encontrado.", status_code=404)
 
+        # Dedup de idempotencia: o PunishmentService compartilhado nao rastreia
+        # idempotency_key (feature que nao existia antes do painel de admin). Em
+        # vez de alterar o servico compartilhado, checa o log de auditoria (que
+        # ja tem idempotency_key desde a migration 0017) por uma execucao previa
+        # bem-sucedida da MESMA acao antes de criar/revogar de novo.
+        if request.idempotencyKey:
+            prior = await self._db.scalar(
+                select(AdminAction)
+                .where(
+                    AdminAction.actor_account_id == authorization.actorAccountId,
+                    AdminAction.correlation_id == request.idempotencyKey,
+                    AdminAction.result == "success",
+                    AdminAction.action_type.like("punishment.%"),
+                )
+                .order_by(AdminAction.created_at.desc())
+            )
+            if prior is not None and prior.metadata_json and prior.metadata_json.get("punishmentId"):
+                punishment = await self._db.get(Punishment, UUID(prior.metadata_json["punishmentId"]))
+                if punishment is not None:
+                    return InternalAdminModerationActionResponse(
+                        requestId=request.requestId,
+                        success=True,
+                        idempotentReplay=True,
+                        punishmentId=punishment.id,
+                        punishmentType=punishment.type.value,
+                        status=punishment.status.value,
+                        targetCharacterId=target.id,
+                        eventSequence=None,
+                        requiresKickConfirmation=request.action == AdminActionCode.KICK,
+                    )
+
         if request.action == AdminActionCode.UNBAN:
             if request.punishmentId is None:
                 raise AppError(VALIDATION_ERROR, "Punição ativa não informada.", status_code=422)
             existing = await self._db.get(Punishment, request.punishmentId)
             if existing is None or existing.account_id != target.account_id:
                 raise AppError(TARGET_NOT_FOUND, "Punição não pertence ao alvo.", status_code=404)
-            punishment, replay, sequence = await self._punishments.revoke(
+            punishment = await self._punishments.revoke(
                 actor_id=authorization.actorAccountId,
                 punishment_id=request.punishmentId,
                 reason=request.reason,
-                request_id=request.requestId,
-                idempotency_key=request.idempotencyKey,
-                server_id=request.serverId,
-                game_session_id=request.gameSessionId,
+                correlation_id=request.requestId,
             )
+            # A PunishmentService atual nao rastreia idempotencia/sequencia de
+            # eventos realtime (feature do painel original que nao existe aqui).
+            replay, sequence = False, None
         else:
             type_by_action = {
                 AdminActionCode.WARN: "WARNING",
@@ -143,7 +174,7 @@ class AdminModerationService:
                     actor, request.elevationPassword, scopes=["punishments.permanent_ban"]
                 )
                 elevation_token = elevated["elevationToken"]
-            punishment, replay, sequence = await self._punishments.create(
+            punishment = await self._punishments.create(
                 actor_id=authorization.actorAccountId,
                 target_id=target.account_id,
                 punishment_type=punishment_type,
@@ -153,12 +184,9 @@ class AdminModerationService:
                 expires_at=expires_at,
                 character_id=target.id,
                 elevation_token=elevation_token,
-                request_id=request.requestId,
-                idempotency_key=request.idempotencyKey,
-                server_id=request.serverId,
-                game_session_id=request.gameSessionId,
-                category=request.category,
+                correlation_id=request.requestId,
             )
+            replay, sequence = False, None
         return InternalAdminModerationActionResponse(
             requestId=request.requestId,
             success=True,
