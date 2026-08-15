@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Input;
@@ -963,6 +964,43 @@ public sealed partial class MainViewModel : ViewModelBase
         await LaunchSelectedAsync().ConfigureAwait(true);
     }
 
+    private static readonly string[] RequiredBaseSkyrimScripts =
+    {
+        "Cell.pex", "ColorForm.pex", "Enchantment.pex", "Form.pex",
+        "HeadPart.pex", "ObjectReference.pex", "Potion.pex", "Race.pex",
+    };
+
+    private const string SkyrimSeSteamAppId = "489830";
+
+    private static List<string> FindMissingBaseSkyrimScripts(string skyrimPath)
+    {
+        var missing = new List<string>();
+        var scriptsDir = Path.Combine(skyrimPath, "Data", "Scripts");
+        foreach (var script in RequiredBaseSkyrimScripts)
+        {
+            if (!File.Exists(Path.Combine(scriptsDir, script)))
+            {
+                missing.Add(script);
+            }
+        }
+        return missing;
+    }
+
+    private void TryTriggerSteamVerify()
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo($"steam://validate/{SkyrimSeSteamAppId}")
+            {
+                UseShellExecute = true,
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.Warning("Não foi possível disparar steam://validate: " + ex.Message);
+        }
+    }
+
     private async Task LaunchSelectedAsync()
     {
         ClearMessage();
@@ -974,6 +1012,22 @@ public sealed partial class MainViewModel : ViewModelBase
             if (string.IsNullOrWhiteSpace(skyrimPath) || !Directory.Exists(skyrimPath))
             {
                 ShowMessage("Pasta do Skyrim inválida.", isError: true);
+                return;
+            }
+
+            // 0) Scripts base do Skyrim (não distribuídos por nós) — se faltarem, o
+            // jogo não puxa pro multiplayer (fica preso no menu principal). Detecta e
+            // tenta reparo automático via Steam antes de deixar o jogador prosseguir.
+            var missingBaseScripts = FindMissingBaseSkyrimScripts(skyrimPath);
+            if (missingBaseScripts.Count > 0)
+            {
+                _logger.Warning(
+                    "Scripts base do Skyrim ausentes/corrompidos: " + string.Join(", ", missingBaseScripts));
+                TryTriggerSteamVerify();
+                ShowMessage(
+                    "Faltam arquivos base do Skyrim (" + string.Join(", ", missingBaseScripts) +
+                    "). Disparamos a verificação de integridade do Steam — aguarde ela terminar e tente novamente.",
+                    isError: true);
                 return;
             }
 

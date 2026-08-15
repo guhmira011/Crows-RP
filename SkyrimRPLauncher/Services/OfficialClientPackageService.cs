@@ -73,7 +73,28 @@ public sealed class OfficialClientPackageService : IOfficialClientPackageService
             RemoteClientPackageInfo remote;
             try
             {
-                remote = await FetchRemotePackageInfoAsync(cancellationToken).ConfigureAwait(false);
+                Exception? lastError = null;
+                remote = null!;
+                const int maxAttempts = 3;
+                for (var attempt = 1; attempt <= maxAttempts; attempt++)
+                {
+                    try
+                    {
+                        remote = await FetchRemotePackageInfoAsync(cancellationToken).ConfigureAwait(false);
+                        lastError = null;
+                        break;
+                    }
+                    catch (Exception attemptEx) when (attempt < maxAttempts)
+                    {
+                        lastError = attemptEx;
+                        _logger.Warning($"Falha ao consultar feed remoto (tentativa {attempt}/{maxAttempts}): {attemptEx.Message}");
+                        await Task.Delay(TimeSpan.FromSeconds(attempt), cancellationToken).ConfigureAwait(false);
+                    }
+                }
+                if (lastError is not null)
+                {
+                    throw lastError;
+                }
             }
             catch (Exception ex) when (localOk)
             {
